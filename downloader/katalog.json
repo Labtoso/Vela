@@ -14,6 +14,18 @@
    "move '/config/vela/entpackt/switch/' /switch/"
   ]
  ],
+ "Switchfin": [
+  "1.0.1",
+  [
+   "download 'https://github.com/dragonflylee/switchfin/releases/download/1.0.1/Switchfin.nro' '/switch/Switchfin/Switchfin.nro'"
+  ]
+ ],
+ "Akira": [
+  "v1.2.0",
+  [
+   "download 'https://github.com/chiaki-ng/akira/releases/download/v1.2.0/akira.nro' '/switch/Akira/akira.nro'"
+  ]
+ ],
  "NX-Shell": [
   "4.01",
   [
@@ -33,9 +45,89 @@
   ]
  ],
  "NX Activity Log": [
-  "v1.4.0",
+  "v1.6.0",
   [
-   "download 'https://github.com/tallbl0nde/NX-Activity-Log/releases/download/v1.4.0/NX-Activity-Log.nro' '/switch/NX-Activity-Log/NX-Activity-Log.nro'"
+   "download 'https://github.com/zdm65477730/NX-Activity-Log/releases/download/v1.6.0/NX-Activity-Log.nro' '/switch/NX-Activity-Log/NX-Activity-Log.nro'"
+  ]
+ ],
+ "Goldleaf": [
+  "1.2.1",
+  [
+   "download 'https://github.com/XorTroll/Goldleaf/releases/download/1.2.1/Goldleaf.nro' '/switch/Goldleaf/Goldleaf.nro'"
+  ]
+ ],
+ "Awoo Installer": [
+  "1.3.6",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/Huntereb/Awoo-Installer/releases/download/1.3.6/Awoo-Installer.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/switch/' /switch/"
+  ]
+ ],
+ "Neumann": [
+  "0.0.33",
+  [
+   "download 'https://github.com/turtle-insect/Neumann/releases/download/0.0.33/Neumann.nro' '/switch/Neumann/Neumann.nro'"
+  ]
+ ],
+ "emuiibo": [
+  "1.1.3",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/XorTroll/emuiibo/releases/download/1.1.3/emuiibo.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/SdOut/atmosphere/' /atmosphere/",
+   "move '/config/vela/entpackt/SdOut/emuiibo/' /emuiibo/",
+   "move '/config/vela/entpackt/SdOut/switch/' /switch/"
+  ]
+ ],
+ "Amiigo": [
+  "2.5.0",
+  [
+   "download 'https://github.com/CompSciOrBust/Amiigo/releases/download/2.5.0/Amiigo.nro' '/switch/Amiigo/Amiigo.nro'"
+  ]
+ ],
+ "Amiibo Generator": [
+  "v2.2.1",
+  [
+   "download 'https://github.com/yakguel/amiibo-generator/releases/download/v2.2.1/AmiiboGenerator.nro' '/switch/AmiiboGenerator/AmiiboGenerator.nro'"
+  ]
+ ],
+ "Hekate Toolbox": [
+  "v4.0.4",
+  [
+   "download 'https://github.com/WerWolv/Hekate-Toolbox/releases/download/v4.0.4/HekateToolbox.nro' '/switch/HekateToolbox/HekateToolbox.nro'"
+  ]
+ ],
+ "Linkalho": [
+  "v2.0.2",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/impeeza/linkalho/releases/download/v2.0.2/linkalho-v2.0.2.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/switch/linkalho/linkalho.nro' '/switch/linkalho/linkalho.nro'"
+  ]
+ ],
+ "Fizeau": [
+  "v2.8.3",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/averne/Fizeau/releases/download/v2.8.3/Fizeau-2.8.3-5bf3f0d.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/Fizeau-2.8.3-5bf3f0d/atmosphere/' /atmosphere/",
+   "move '/config/vela/entpackt/Fizeau-2.8.3-5bf3f0d/config/' /config/",
+   "move '/config/vela/entpackt/Fizeau-2.8.3-5bf3f0d/switch/' /switch/"
+  ]
+ ],
+ "SysDVR": [
+  "v1.0.16",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/zdm65477730/sysdvr-overlay/releases/download/v1.0.16/SysDVR.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/atmosphere/' /atmosphere/",
+   "move '/config/vela/entpackt/switch/' /switch/"
   ]
  ],
  "MissionControl": [
@@ -59,26 +151,52 @@
    "move '/config/vela/entpackt/switch/' /switch/"
   ]
  ],
- "Fizeau": [
-  "v2.8.3",
+ "ldn_mitm": [
+  "v1.22.3",
   [
    "delete /config/vela/entpackt/",
-   "download 'https://github.com/averne/Fizeau/releases/download/v2.8.3/Fizeau-2.8.3-5bf3f0d.zip' /config/vela/laden.zip",
+   "download 'https://github.com/DefenderOfHyrule/ldn_mitm/releases/download/v1.22.3/ldn_mitm.zip' /config/vela/laden.zip",
    "unzip /config/vela/laden.zip /config/vela/entpackt/",
-   "move '/config/vela/entpackt/Fizeau-2.8.3-5bf3f0d/atmosphere/' /atmosphere/",
-   "move '/config/vela/entpackt/Fizeau-2.8.3-5bf3f0d/config/' /config/",
-   "move '/config/vela/entpackt/Fizeau-2.8.3-5bf3f0d/switch/' /switch/"
+   "move '/config/vela/entpackt/atmosphere/' /atmosphere/",
+   "move '/config/vela/entpackt/switch/' /switch/"
   ]
  ],
- "emuiibo": [
-  "1.1.3",
+ "NX-FanControl": [
+  "1.0.3",
   [
    "delete /config/vela/entpackt/",
-   "download 'https://github.com/XorTroll/emuiibo/releases/download/1.1.3/emuiibo.zip' /config/vela/laden.zip",
+   "download 'https://github.com/auggeythecat/NX-FanControl-recomp/releases/download/1.0.3/NXFanControl.zip' /config/vela/laden.zip",
    "unzip /config/vela/laden.zip /config/vela/entpackt/",
-   "move '/config/vela/entpackt/SdOut/atmosphere/' /atmosphere/",
-   "move '/config/vela/entpackt/SdOut/emuiibo/' /emuiibo/",
-   "move '/config/vela/entpackt/SdOut/switch/' /switch/"
+   "move '/config/vela/entpackt/atmosphere/' /atmosphere/",
+   "move '/config/vela/entpackt/switch/' /switch/"
+  ]
+ ],
+ "sys-botbase": [
+  "v2.5",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/olliz0r/sys-botbase/releases/download/v2.5/sys-botbase25.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/atmosphere/' /atmosphere/"
+  ]
+ ],
+ "TriPlayer": [
+  "v2.2.6",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/DefenderOfHyrule/TriPlayer/releases/download/v2.2.6/triplayer-1.2.1.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/atmosphere/' /atmosphere/",
+   "move '/config/vela/entpackt/switch/' /switch/"
+  ]
+ ],
+ "Memory Kit": [
+  "v1.0.2",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/ppkantorski/Memory-Kit/releases/download/v1.0.2/Memory.Kit.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/switch/' /switch/"
   ]
  ],
  "RetroArch": [
@@ -87,6 +205,12 @@
    "download https://github.com/Labtoso/Vela/releases/download/lager/retroarch_1.22.2_1von1.zip /config/vela/laden.zip",
    "unzip /config/vela/laden.zip /",
    "delete /config/vela/laden.zip"
+  ]
+ ],
+ "tico": [
+  "0.8.2",
+  [
+   "download 'https://github.com/ticohq/tico/releases/download/0.8.2/tico.nro' '/switch/tico/tico.nro'"
   ]
  ],
  "mGBA": [
@@ -104,6 +228,12 @@
    "download 'https://github.com/Hydr8gon/NooDS/releases/download/release/noods-switch.zip' /config/vela/laden.zip",
    "unzip /config/vela/laden.zip /config/vela/entpackt/",
    "move '/config/vela/entpackt/noods.nro' '/switch/NooDS/NooDS.nro'"
+  ]
+ ],
+ "melonDS": [
+  "7.2.1",
+  [
+   "download 'https://github.com/ArcDelta/melonDS/releases/download/7.2.1/melonDS.nro' '/switch/melonDS/melonDS.nro'"
   ]
  ],
  "PPSSPP": [
