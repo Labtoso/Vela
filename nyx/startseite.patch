@@ -1,8 +1,21 @@
 diff --git a/nyx/nyx_gui/frontend/gui.c b/nyx/nyx_gui/frontend/gui.c
-index f1bff0b..a616ed2 100644
+index f1bff0b..0d9a841 100644
 --- a/nyx/nyx_gui/frontend/gui.c
 +++ b/nyx/nyx_gui/frontend/gui.c
-@@ -1489,6 +1489,10 @@ static launch_menu_entries_t launch_ctxt;
+@@ -912,6 +912,12 @@ static void _launch_hos(u8 autoboot, u8 autoboot_list)
+ 
+ 	sd_end();
+ 
++	// HOS boots with the screen off if the charger or an alarm is latched as power on source.
++	// These registers clear on read, so HOS sees a normal boot.
++	(void)i2c_recv_byte(I2C_5, MAX77620_I2C_ADDR, MAX77620_REG_ONOFFIRQ);
++	(void)i2c_recv_byte(I2C_5, MAX77620_I2C_ADDR, MAX77620_REG_NVERC);
++	(void)i2c_recv_byte(I2C_5, MAX77620_RTC_I2C_ADDR, MAX77620_RTC_RTCINT_REG);
++
+ 	hw_deinit(false);
+ 
+ 	(*main_ptr)();
+@@ -1489,6 +1495,10 @@ static launch_menu_entries_t launch_ctxt;
  static lv_obj_t *launch_bg = NULL;
  static bool launch_bg_done = false;
  
@@ -13,7 +26,7 @@ index f1bff0b..a616ed2 100644
  static lv_res_t _launch_more_cfg_action(lv_obj_t *btn)
  {
  	lv_btn_ext_t *ext = lv_obj_get_ext_attr(btn);
-@@ -1675,7 +1679,11 @@ static lv_res_t _create_window_home_launch(lv_obj_t *btn)
+@@ -1675,7 +1685,11 @@ static lv_res_t _create_window_home_launch(lv_obj_t *btn)
  
  	bool more_cfg = false;
  	bool combined_cfg = false;
@@ -26,7 +39,7 @@ index f1bff0b..a616ed2 100644
  	{
  		if (strcmp(lv_label_get_text(lv_obj_get_child(btn, NULL)) + 8,"Launch#"))
  			more_cfg = true;
-@@ -1697,6 +1705,8 @@ static lv_res_t _create_window_home_launch(lv_obj_t *btn)
+@@ -1697,6 +1711,8 @@ static lv_res_t _create_window_home_launch(lv_obj_t *btn)
  		win = create_window_launch(SYMBOL_GPS" hekate - Launch");
  	else if (!more_cfg)
  		win = create_window_launch(SYMBOL_GPS" Launch");
@@ -35,7 +48,7 @@ index f1bff0b..a616ed2 100644
  	else
  		win = create_window_launch(SYMBOL_GPS" More Configurations");
  
-@@ -1794,6 +1804,7 @@ ini_parsing:
+@@ -1794,6 +1810,7 @@ ini_parsing:
  
  		icon_path = NULL;
  		bool payload = false;
@@ -43,7 +56,7 @@ index f1bff0b..a616ed2 100644
  		bool img_colorize = false;
  		bool img_noborder = false;
  		lv_img_dsc_t *bmp = NULL;
-@@ -1806,6 +1817,15 @@ ini_parsing:
+@@ -1806,6 +1823,15 @@ ini_parsing:
  				icon_path = kv->val;
  			else if (!strcmp("payload", kv->key))
  				payload = true;
@@ -59,7 +72,7 @@ index f1bff0b..a616ed2 100644
  		}
  
  		// If icon not found, check res folder for section_name.bmp.
-@@ -1999,6 +2019,13 @@ failed_sd_mount:
+@@ -1999,6 +2025,13 @@ failed_sd_mount:
  	return LV_RES_OK;
  }
  
@@ -73,7 +86,7 @@ index f1bff0b..a616ed2 100644
  static void _create_tab_home(lv_theme_t *th, lv_obj_t *parent)
  {
  	lv_page_set_scrl_layout(parent, LV_LAYOUT_OFF);
-@@ -2081,6 +2108,11 @@ static void _create_tab_home(lv_theme_t *th, lv_obj_t *parent)
+@@ -2081,6 +2114,11 @@ static void _create_tab_home(lv_theme_t *th, lv_obj_t *parent)
  	lv_btn_set_action(btn_nyx_options, LV_BTN_ACTION_CLICK, create_win_nyx_options);
  	lv_obj_align(btn_nyx_options, NULL, LV_ALIGN_IN_BOTTOM_LEFT, LV_DPI / 4, -LV_DPI / 12);
  
