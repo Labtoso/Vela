@@ -24,6 +24,30 @@ hashes = "https://download.switchroot.org/ubuntu-noble/hashes.txt"
 ordner = ["switchroot", "bootloader"]
 
 [[archiv]]
+name = "ubuntu-jammy"
+index = "https://download.switchroot.org/ubuntu-jammy/"
+muster = 'theofficialgman-ubuntu-jammy-([\w.-]+?)\.7z"'
+url = "https://download.switchroot.org/ubuntu-jammy/theofficialgman-ubuntu-jammy-{version}.7z"
+hashes = "https://download.switchroot.org/ubuntu-jammy/hashes.txt"
+ordner = ["switchroot", "bootloader"]
+
+[[archiv]]
+name = "ubuntu-bionic"
+index = "https://download.switchroot.org/ubuntu-bionic/"
+muster = 'switchroot-ubuntu-([\w.-]+?)\.7z"'
+url = "https://download.switchroot.org/ubuntu-bionic/switchroot-ubuntu-{version}.7z"
+hashes = "https://download.switchroot.org/ubuntu-bionic/hashes.txt"
+ordner = ["switchroot", "bootloader"]
+
+[[archiv]]
+name = "fedora"
+index = "https://download.switchroot.org/fedora-42/"
+muster = 'switch-fedora-kde-([\w.-]+?)\.7z"'
+url = "https://download.switchroot.org/fedora-42/switch-fedora-kde-{version}.7z"
+hashes = "https://download.switchroot.org/fedora-42/switch-fedora-kde-{version}.7z.sha256"
+ordner = ["switchroot", "bootloader"]
+
+[[archiv]]
 name = "mgba"
 index = "https://github.com/mgba-emu/mgba/releases/latest"
 muster = '/mgba-emu/mgba/releases/tag/(\d+\.\d+\.\d+)"'

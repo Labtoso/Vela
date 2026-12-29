@@ -1,466 +1,492 @@
 # Inhalt der Listen im Vela-Downloader.
 #
+# menue   Untermenü, muss nach den direkten Einträgen stehen
+# gruppe  Überschrift über den direkten Einträgen
 # repo    GitHub-Repo, es zählt das neueste Release
 # asset   regulärer Ausdruck, der genau eine Datei des Releases trifft
-# nro     Ziel, wenn es um eine einzelne .nro geht (auch aus einem ZIP heraus)
+# pick    regulärer Ausdruck für die eine Datei, die aus dem ZIP gebraucht wird
+# nro     Ziel, wenn es um eine einzelne Datei geht (auch aus einem ZIP heraus)
 #         Ohne nro wird das ZIP in das Hauptverzeichnis der SD-Karte entpackt.
 # ordner  Ziel, wenn das ZIP nur den Inhalt des App-Ordners enthält
-# titel   kürzerer Name in der Liste
 # teile   Bestandteile aus pack.toml, zum erneuten Laden
 # neustart  Hinweis, dass erst ein Neustart das Programm aktiviert
 # lager   Archiv aus mirror.toml, das hier als ZIP bereitliegt
+# l4t     GitHub-Repo mit einem Linux in Teilen, wie hekate es schreibt
 
 [[apps]]
-gruppe = "Noch mehr Auswahl"
-name = "Homebrew App Store"
-repo = 'fortheusers/hb-appstore'
-asset = '(?i)^appstore\.nro$'
-nro = 'switch/appstore/appstore.nro'
+gruppe = "Homebrew Apps"
+name = "AIO-Switch-Updater"
+teile = ["AIO-Switch-Updater"]
 
 [[apps]]
-gruppe = "Streaming und Medien"
-name = "Moonlight"
-repo = "XITRIX/Moonlight-Switch"
-asset = '(?i)^moonlight-switch(?!.*(nx2|switch-?2|ns2)).*\.nro$'
-nro = "switch/Moonlight-Switch/Moonlight-Switch.nro"
-
-[[apps]]
-gruppe = "Streaming und Medien"
-name = "SwitchWave"
-repo = "averne/SwitchWave"
-asset = '(?i)^switchwave.*\.zip$'
-
-[[apps]]
-gruppe = "Streaming und Medien"
-name = "Switchfin"
-repo = "dragonflylee/switchfin"
-asset = '^Switchfin\.nro$'
-nro = "switch/Switchfin/Switchfin.nro"
-
-[[apps]]
-gruppe = "Streaming und Medien"
-name = "NXMP"
-repo = "proconsule/nxmp"
-asset = '(?i)^nxmp.*\.zip$'
-ordner = "switch/nxmp"
-
-[[apps]]
-gruppe = "Streaming und Medien"
+gruppe = "Homebrew Apps"
 name = "Akira"
 repo = "xlanor/akira"
 asset = '(?i)^akira\.nro$'
 nro = "switch/Akira/akira.nro"
 
 [[apps]]
-gruppe = "Streaming und Medien"
-name = "pPlay"
-repo = 'Cpasjuste/pplay'
-asset = '(?i)^pplay.*switch.*\.zip$'
-
-[[apps]]
-gruppe = "Dateien und Spielstände"
-name = "NX-Shell"
-repo = "joel16/NX-Shell"
-asset = '(?i)^nx-shell.*\.nro$'
-nro = "switch/NX-Shell/NX-Shell.nro"
-
-[[apps]]
-gruppe = "Dateien und Spielstände"
-name = "Checkpoint"
-repo = "BernardoGiordano/Checkpoint"
-asset = '(?i)^checkpoint.*\.nro$'
-nro = "switch/Checkpoint/Checkpoint.nro"
-
-[[apps]]
-gruppe = "Dateien und Spielstände"
-name = "nxdumptool"
-repo = "DarkMatterCore/nxdumptool"
-asset = '(?i)^nxdumptool(?!.*rewrite).*\.nro$'
-nro = "switch/nxdumptool/nxdumptool.nro"
-
-[[apps]]
-gruppe = "Dateien und Spielstände"
-name = "NX Activity Log"
-repo = "zdm65477730/NX-Activity-Log"
-asset = '(?i)^nx-activity-log.*\.nro$'
-nro = "switch/NX-Activity-Log/NX-Activity-Log.nro"
-
-[[apps]]
-gruppe = "Dateien und Spielstände"
-name = "Goldleaf"
-repo = "XorTroll/Goldleaf"
-asset = '(?i)^goldleaf.*\.nro$'
-nro = "switch/Goldleaf/Goldleaf.nro"
-
-[[apps]]
-gruppe = "Dateien und Spielstände"
-name = "Awoo Installer"
-repo = "Huntereb/Awoo-Installer"
-asset = '(?i)^awoo.*\.zip$'
-
-[[apps]]
-gruppe = "Dateien und Spielstände"
-name = "Neumann"
-repo = "turtle-insect/Neumann"
-asset = '(?i)^neumann.*\.nro$'
-nro = "switch/Neumann/Neumann.nro"
-
-[[apps]]
-gruppe = "Dateien und Spielstände"
-name = "ezRemote Client"
-repo = 'cy33hc/switch-ezremote-client'
-asset = '(?i)\.nro$'
-nro = 'switch/ezremote-client/ezremote-client.nro'
-
-[[apps]]
-gruppe = "Amiibo"
-name = "emuiibo"
-repo = "XorTroll/emuiibo"
-asset = '(?i)^emuiibo.*\.zip$'
-neustart = true
-
-[[apps]]
-gruppe = "Amiibo"
-name = "Amiigo"
-repo = "CompSciOrBust/Amiigo"
-asset = '(?i)^amiigo.*\.nro$'
-nro = "switch/Amiigo/Amiigo.nro"
-
-[[apps]]
-gruppe = "Amiibo"
+gruppe = "Homebrew Apps"
 name = "Amiibo Generator"
 repo = "yusufakg/AmiiboGenerator"
 asset = '(?i)^amiibogenerator.*\.nro$'
 nro = "switch/AmiiboGenerator/AmiiboGenerator.nro"
 
 [[apps]]
-gruppe = "System"
+gruppe = "Homebrew Apps"
+name = "Amiigo"
+repo = "CompSciOrBust/Amiigo"
+asset = '(?i)^amiigo.*\.nro$'
+nro = "switch/Amiigo/Amiigo.nro"
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "Awoo Installer"
+repo = "Huntereb/Awoo-Installer"
+asset = '(?i)^awoo.*\.zip$'
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "Checkpoint"
+repo = "BernardoGiordano/Checkpoint"
+asset = '(?i)^checkpoint.*\.nro$'
+nro = "switch/Checkpoint/Checkpoint.nro"
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "Daybreak"
+repo = "Atmosphere-NX/Atmosphere"
+newest = true
+asset = '^atmosphere-.*\.zip$'
+pick = '^daybreak\.nro$'
+nro = "switch/daybreak.nro"
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "DBI (Deutsch)"
+teile = ["DBI", "DBI (Deutsch)"]
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "DBI (Englisch)"
+teile = ["DBI"]
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "DNS-Tester"
+teile = ["DNS-Tester"]
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "emuiibo"
+repo = "XorTroll/emuiibo"
+asset = '(?i)^emuiibo.*\.zip$'
+neustart = true
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "Goldleaf"
+repo = "XorTroll/Goldleaf"
+asset = '(?i)^goldleaf.*\.nro$'
+nro = "switch/Goldleaf/Goldleaf.nro"
+
+[[apps]]
+gruppe = "Homebrew Apps"
 name = "Hekate Toolbox"
 repo = "WerWolv/Hekate-Toolbox"
 asset = '(?i)\.nro$'
 nro = "switch/HekateToolbox/HekateToolbox.nro"
 
 [[apps]]
-gruppe = "System"
+gruppe = "Homebrew Apps"
+name = "JKSV"
+teile = ["JKSV"]
+
+[[apps]]
+gruppe = "Homebrew Apps"
 name = "Linkalho"
 repo = "impeeza/linkalho"
 asset = '(?i)^linkalho.*\.(zip|nro)$'
 nro = "switch/linkalho/linkalho.nro"
 
 [[apps]]
-gruppe = "System"
-name = "IconGrabber"
-repo = 'Slluxx/IconGrabber'
+gruppe = "Homebrew Apps"
+name = "Moonlight"
+repo = "XITRIX/Moonlight-Switch"
+asset = '(?i)^moonlight-switch(?!.*(nx2|switch-?2|ns2)).*\.nro$'
+nro = "switch/Moonlight-Switch/Moonlight-Switch.nro"
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "Neumann"
+repo = "turtle-insect/Neumann"
+asset = '(?i)^neumann.*\.nro$'
+nro = "switch/Neumann/Neumann.nro"
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "NX Activity Log"
+repo = "zdm65477730/NX-Activity-Log"
+asset = '(?i)^nx-activity-log.*\.nro$'
+nro = "switch/NX-Activity-Log/NX-Activity-Log.nro"
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "NXMP"
+repo = "proconsule/nxmp"
+asset = '(?i)^nxmp.*\.zip$'
+ordner = "switch/nxmp"
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "NXThemes Installer"
+teile = ["NXThemes Installer"]
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "Sphaira"
+teile = ["Sphaira"]
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "Switchfin"
+repo = "dragonflylee/switchfin"
+asset = '^Switchfin\.nro$'
+nro = "switch/Switchfin/Switchfin.nro"
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "Themezer"
+teile = ["Themezer"]
+
+[[apps]]
+menue = "Weitere Apps"
+name = "Homebrew App Store"
+repo = "fortheusers/hb-appstore"
+asset = '(?i)^appstore\.nro$'
+nro = "switch/appstore/appstore.nro"
+
+[[apps]]
+menue = "Weitere Apps"
+name = "Breeze"
+teile = ["Breeze"]
+
+[[apps]]
+menue = "Weitere Apps"
+name = "ezRemote Client"
+repo = "cy33hc/switch-ezremote-client"
 asset = '(?i)\.nro$'
-nro = 'switch/IconGrabber/IconGrabber.nro'
+nro = "switch/ezremote-client/ezremote-client.nro"
 
-[[overlays]]
-gruppe = "Overlays"
-name = "Fizeau"
-repo = "averne/Fizeau"
-asset = '(?i)^fizeau.*\.zip$'
-neustart = true
+[[apps]]
+menue = "Weitere Apps"
+name = "ftpd"
+teile = ["ftpd"]
 
-[[overlays]]
-gruppe = "Overlays"
-name = "SysDVR"
-repo = "zdm65477730/sysdvr-overlay"
-asset = '(?i)\.zip$'
-neustart = true
+[[apps]]
+menue = "Weitere Apps"
+name = "Furmark-NX"
+teile = ["Furmark-NX"]
 
-[[overlays]]
-gruppe = "Overlays"
-name = "MasterVolume"
-repo = 'averne/MasterVolume'
-asset = '(?i)\.(zip|ovl)$'
-nro = 'switch/.overlays/MasterVolume.ovl'
+[[apps]]
+menue = "Weitere Apps"
+name = "IconGrabber"
+repo = "Slluxx/IconGrabber"
+asset = '(?i)\.nro$'
+nro = "switch/IconGrabber/IconGrabber.nro"
 
-[[overlays]]
-gruppe = "Overlays"
-name = "Tetris"
-repo = 'ppkantorski/Tetris-Overlay'
-asset = '(?i)\.ovl$'
-nro = 'switch/.overlays/tetris.ovl'
+[[apps]]
+menue = "Weitere Apps"
+name = "NX-Shell"
+repo = "joel16/NX-Shell"
+asset = '(?i)^nx-shell.*\.nro$'
+nro = "switch/NX-Shell/NX-Shell.nro"
 
-[[module]]
-gruppe = "Module"
-name = "MissionControl"
-repo = "ndeadly/MissionControl"
-asset = '(?i)^missioncontrol.*\.zip$'
-neustart = true
+[[apps]]
+menue = "Weitere Apps"
+name = "nxdumptool"
+repo = "DarkMatterCore/nxdumptool"
+asset = '(?i)^nxdumptool(?!.*rewrite).*\.nro$'
+nro = "switch/nxdumptool/nxdumptool.nro"
 
-[[module]]
-gruppe = "Module"
-name = "sys-con"
-repo = "o0Zz/sys-con"
-asset = '(?i)^sys-con.*\.zip$'
-neustart = true
+[[apps]]
+menue = "Weitere Apps"
+name = "NXGallery"
+teile = ["NXGallery"]
 
-[[module]]
-gruppe = "Module"
-name = "ldn_mitm"
-repo = "DefenderOfHyrule/ldn_mitm"
-asset = '(?i)^ldn.*\.zip$'
-neustart = true
+[[apps]]
+menue = "Weitere Apps"
+name = "SimpleModAlchemist"
+teile = ["SimpleModAlchemist"]
 
-[[module]]
-gruppe = "Module"
-name = "NX-FanControl"
-repo = "auggeythecat/NX-FanControl-recomp"
-asset = '(?i)\.zip$'
-neustart = true
+[[apps]]
+menue = "Weitere Apps"
+name = "SimpleModDownloader"
+teile = ["SimpleModDownloader"]
 
-[[module]]
-gruppe = "Module"
-name = "Switch Frame Tap"
-repo = "TomasUribe/switch-frame-tap"
-asset = '(?i)-switch\.zip$'
-neustart = true
+[[apps]]
+menue = "Weitere Apps"
+name = "SwitchWave"
+repo = "averne/SwitchWave"
+asset = '(?i)^switchwave.*\.zip$'
 
-[[module]]
-gruppe = "Module"
-name = "sys-botbase"
-repo = "olliz0r/sys-botbase"
-asset = '(?i)^sys-?botbase.*\.zip$'
-neustart = true
+[[systeme]]
+menue = "Payloads"
+name = "DumpNX"
+host = "git.niklascfw.de"
+repo = "OmniNX/DumpNX"
+asset = '(?i)^dumpnx\.bin$'
+nro = "bootloader/payloads/DumpNX.bin"
 
-[[module]]
-gruppe = "Module"
-name = "TriPlayer"
-repo = "DefenderOfHyrule/TriPlayer"
-asset = '(?i)^triplayer.*\.zip$'
-neustart = true
+[[systeme]]
+menue = "Android"
+name = "Android Tablet"
+lineage = "nx_tab"
 
-[[module]]
-gruppe = "Pakete"
-name = "Memory Kit"
-repo = "ppkantorski/Memory-Kit"
-asset = '(?i)^memory.?kit\.zip$'
+[[systeme]]
+menue = "Android"
+name = "Android TV"
+lineage = "nx"
 
-[[emulatoren]]
-gruppe = "Viele Konsolen"
-name = "RetroArch"
-lager = "retroarch"
+[[systeme]]
+menue = "Android"
+name = "CrDroid"
+crdroid = "nx_tab"
 
-[[emulatoren]]
-gruppe = "Viele Konsolen"
-name = "tico"
-repo = "ticohq/tico"
-asset = '(?i)^tico.*\.nro$'
-nro = "switch/tico/tico.nro"
+[[systeme]]
+menue = "Linux"
+name = "Armada OS"
+l4t = "ETCHDEV/armada"
+dateien = "armada-switch-sd-files.zip"
 
-[[emulatoren]]
-gruppe = "Viele Konsolen"
-name = "pEMU"
-repo = 'Cpasjuste/pemu'
-asset = '(?i)switch.*\.zip$'
+[[systeme]]
+menue = "Linux"
+name = "Fedora"
+lager = "fedora"
 
-[[emulatoren]]
-gruppe = "Nintendo"
-name = "mGBA"
-lager = "mgba"
+[[systeme]]
+menue = "Linux"
+name = "Ubuntu Bionic"
+lager = "ubuntu-bionic"
 
-[[emulatoren]]
-gruppe = "Nintendo"
-name = "NooDS"
-repo = "Hydr8gon/NooDS"
-asset = '(?i)^noods.*switch.*\.(zip|nro)$'
-nro = "switch/NooDS/NooDS.nro"
+[[systeme]]
+menue = "Linux"
+name = "Ubuntu Jammy"
+lager = "ubuntu-jammy"
+
+[[systeme]]
+menue = "Linux"
+name = "Ubuntu Noble"
+lager = "ubuntu"
+
+[[systeme]]
+menue = "Weitere Systeme"
+name = "Vanilla"
+repo = "vanilla-wiiu/vanilla"
+asset = '^vanilla-nintendoswitch-image\.zip$'
 
 [[emulatoren]]
-gruppe = "Nintendo"
+gruppe = "Emulatoren"
+name = "Lakka"
+lager = "lakka"
+
+[[emulatoren]]
+gruppe = "Emulatoren"
 name = "melonDS"
 repo = "ArcDelta/melonDS"
 asset = '(?i)\.nro$'
 nro = "switch/melonDS/melonDS.nro"
 
 [[emulatoren]]
-gruppe = "Nintendo"
-name = "rokuyon"
-repo = 'Hydr8gon/rokuyon'
-asset = '(?i)switch.*\.(zip|nro)$'
-nro = 'switch/rokuyon/rokuyon.nro'
+gruppe = "Emulatoren"
+name = "mGBA"
+lager = "mgba"
 
 [[emulatoren]]
-gruppe = "Nintendo"
-name = "3Beans"
-repo = 'Hydr8gon/3Beans'
-asset = '(?i)switch.*\.(zip|nro)$'
-nro = 'switch/3Beans/3Beans.nro'
-
-[[emulatoren]]
-gruppe = "Sony und Sega"
+gruppe = "Emulatoren"
 name = "PPSSPP"
 repo = "NaGaa95/ppsspp-nx"
 asset = '^PPSSPP\.nro$'
 nro = "switch/ppsspp-nx/PPSSPP.nro"
 
 [[emulatoren]]
-gruppe = "Sony und Sega"
+gruppe = "Emulatoren"
+name = "RetroArch"
+lager = "retroarch"
+
+[[emulatoren]]
+gruppe = "Emulatoren"
+name = "tico"
+repo = "ticohq/tico"
+asset = '(?i)^tico.*\.nro$'
+nro = "switch/tico/tico.nro"
+
+[[emulatoren]]
+menue = "Weitere Emulatoren"
 name = "Flycast"
 repo = "flyinghead/flycast"
 asset = '(?i)^flycast.*(switch.*\.(zip|nro)|\.nro)$'
 nro = "switch/Flycast/Flycast.nro"
 
-[[spiele]]
-gruppe = "Mit eigenen Spieldateien"
-name = "DevilutionX"
-repo = 'diasurgical/devilutionX'
+[[emulatoren]]
+menue = "Weitere Emulatoren"
+name = "NooDS"
+repo = "Hydr8gon/NooDS"
+asset = '(?i)^noods.*switch.*\.(zip|nro)$'
+nro = "switch/NooDS/NooDS.nro"
+
+[[emulatoren]]
+menue = "Weitere Emulatoren"
+name = "pFBNeo"
+repo = "Cpasjuste/pemu"
+asset = '^pfbneo\.nro$'
+nro = "switch/pfbneo/pfbneo.nro"
+
+[[emulatoren]]
+menue = "Weitere Emulatoren"
+name = "rokuyon"
+repo = "Hydr8gon/rokuyon"
 asset = '(?i)switch.*\.(zip|nro)$'
+nro = "switch/rokuyon/rokuyon.nro"
 
-[[spiele]]
-gruppe = "Mit eigenen Spieldateien"
+[[emulatoren]]
+menue = "Spiele"
+name = "DevilutionX"
+repo = "diasurgical/devilutionX"
+asset = '(?i)switch.*\.(zip|nro)$'
+nro = "switch/devilutionx/devilutionx.nro"
+
+[[emulatoren]]
+menue = "Spiele"
 name = "fheroes2"
-repo = 'ihhub/fheroes2'
+repo = "ihhub/fheroes2"
 asset = '(?i)switch.*\.zip$'
+ordner = "switch/fheroes2"
 
-[[systeme]]
-gruppe = "Android"
-name = "Android Tablet"
-titel = "Tablet"
-lineage = "nx_tab"
+[[module]]
+gruppe = "System Module"
+name = "Alchemist"
+teile = ["Alchemist"]
 
-[[systeme]]
-gruppe = "Android"
-name = "Android TV"
-titel = "TV"
-lineage = "nx"
+[[module]]
+gruppe = "System Module"
+name = "ldn_mitm"
+repo = "DefenderOfHyrule/ldn_mitm"
+asset = '(?i)^ldn.*\.zip$'
+neustart = true
 
-[[systeme]]
-gruppe = "Linux"
-name = "Ubuntu"
-lager = "ubuntu"
+[[module]]
+gruppe = "System Module"
+name = "Memory Kit"
+repo = "ppkantorski/Memory-Kit"
+asset = '(?i)^memory.?kit\.zip$'
 
-[[systeme]]
-gruppe = "Linux"
-name = "Lakka"
-lager = "lakka"
+[[module]]
+gruppe = "System Module"
+name = "MissionControl"
+repo = "ndeadly/MissionControl"
+asset = '(?i)^missioncontrol.*\.zip$'
+neustart = true
 
-[[systeme]]
-gruppe = "Weitere"
-name = "Vanilla"
-repo = 'vanilla-wiiu/vanilla'
-asset = '^vanilla-nintendoswitch-image\.zip$'
+[[module]]
+gruppe = "System Module"
+name = "NX-FanControl"
+repo = "auggeythecat/NX-FanControl-recomp"
+asset = '(?i)\.zip$'
+neustart = true
 
-[[systeme]]
-gruppe = "Weitere"
-name = "DumpNX"
-host = 'git.niklascfw.de'
-repo = 'OmniNX/DumpNX'
-asset = '(?i)^dumpnx\.bin$'
-nro = 'bootloader/payloads/DumpNX.bin'
-
-[[pack]]
-gruppe = "Apps"
-name = "Sphaira"
-teile = ["Sphaira"]
-
-[[pack]]
-gruppe = "Apps"
-name = "JKSV"
-teile = ["JKSV"]
-
-[[pack]]
-gruppe = "Apps"
-name = "DBI"
-teile = ["DBI"]
-
-[[pack]]
-gruppe = "Apps"
-name = "DBI (Deutsch)"
-teile = ["DBI", "DBI (Deutsch)"]
-
-[[pack]]
-gruppe = "Apps"
-name = "ftpd"
-teile = ["ftpd"]
-
-[[pack]]
-gruppe = "Apps"
-name = "Breeze"
-teile = ["Breeze"]
-
-[[pack]]
-gruppe = "Apps"
-name = "AIO-Switch-Updater"
-teile = ["AIO-Switch-Updater"]
-
-[[pack]]
-gruppe = "Apps"
-name = "DNS-Tester"
-teile = ["DNS-Tester"]
-
-[[pack]]
-gruppe = "Apps"
-name = "Themezer"
-teile = ["Themezer"]
-
-[[pack]]
-gruppe = "Apps"
-name = "NXThemes Installer"
-teile = ["NXThemes Installer"]
-
-[[pack]]
-gruppe = "Apps"
-name = "SimpleModDownloader"
-teile = ["SimpleModDownloader"]
-
-[[pack]]
-gruppe = "Apps"
-name = "SimpleModAlchemist"
-teile = ["SimpleModAlchemist"]
-
-[[pack]]
-gruppe = "Apps"
-name = "NXGallery"
-teile = ["NXGallery"]
-
-[[pack]]
-gruppe = "Apps"
-name = "Furmark-NX"
-teile = ["Furmark-NX"]
-
-[[pack]]
-gruppe = "Overlays"
-name = "Status Monitor"
-teile = ["Status Monitor"]
-
-[[pack]]
-gruppe = "Overlays"
-name = "EdiZon Overlay"
-teile = ["EdiZon Overlay"]
-
-[[pack]]
-gruppe = "Overlays"
-name = "FPSLocker"
-teile = ["FPSLocker"]
-
-[[pack]]
-gruppe = "Overlays"
-name = "ReverseNX-RT"
-teile = ["ReverseNX-RT"]
-
-[[pack]]
-gruppe = "Overlays"
-name = "Sysmodules"
-teile = ["Sysmodules"]
-
-[[pack]]
-gruppe = "Overlays"
-name = "QuickNTP"
-teile = ["QuickNTP"]
-
-[[pack]]
-gruppe = "Overlays"
-name = "DNS-MITM Manager"
-teile = ["DNS-MITM Manager"]
-
-[[pack]]
-gruppe = "Module und Pakete"
+[[module]]
+gruppe = "System Module"
 name = "SaltyNX"
 teile = ["SaltyNX"]
 
-[[pack]]
-gruppe = "Module und Pakete"
-name = "Alchemist"
-teile = ["Alchemist"]
+[[module]]
+gruppe = "System Module"
+name = "Switch Frame Tap"
+repo = "TomasUribe/switch-frame-tap"
+asset = '(?i)-switch\.zip$'
+neustart = true
+
+[[module]]
+gruppe = "System Module"
+name = "sys-botbase"
+repo = "olliz0r/sys-botbase"
+asset = '(?i)^sys-?botbase.*\.zip$'
+neustart = true
+
+[[module]]
+gruppe = "System Module"
+name = "TriPlayer"
+repo = "DefenderOfHyrule/TriPlayer"
+asset = '(?i)^triplayer.*\.zip$'
+neustart = true
+
+[[module]]
+menue = "Weitere Module"
+name = "sys-con"
+repo = "o0Zz/sys-con"
+asset = '(?i)^sys-con.*\.zip$'
+neustart = true
+
+[[overlays]]
+gruppe = "Ultrahand Overlays"
+name = "DNS-MITM Manager"
+teile = ["DNS-MITM Manager"]
+
+[[overlays]]
+gruppe = "Ultrahand Overlays"
+name = "EdiZon Overlay"
+teile = ["EdiZon Overlay"]
+
+[[overlays]]
+gruppe = "Ultrahand Overlays"
+name = "Fizeau"
+repo = "averne/Fizeau"
+asset = '(?i)^fizeau.*\.zip$'
+neustart = true
+
+[[overlays]]
+gruppe = "Ultrahand Overlays"
+name = "FPSLocker"
+teile = ["FPSLocker"]
+
+[[overlays]]
+gruppe = "Ultrahand Overlays"
+name = "QuickNTP"
+teile = ["QuickNTP"]
+
+[[overlays]]
+gruppe = "Ultrahand Overlays"
+name = "ReverseNX-RT"
+teile = ["ReverseNX-RT"]
+
+[[overlays]]
+gruppe = "Ultrahand Overlays"
+name = "Status Monitor"
+teile = ["Status Monitor"]
+
+[[overlays]]
+gruppe = "Ultrahand Overlays"
+name = "SysDVR"
+repo = "zdm65477730/sysdvr-overlay"
+asset = '(?i)\.zip$'
+neustart = true
+
+[[overlays]]
+menue = "Weitere Overlays"
+name = "MasterVolume"
+repo = "averne/MasterVolume"
+asset = '(?i)\.(zip|ovl)$'
+nro = "switch/.overlays/MasterVolume.ovl"
+
+[[overlays]]
+menue = "Weitere Overlays"
+name = "Sysmodules"
+teile = ["Sysmodules"]
+
+[[overlays]]
+menue = "Weitere Overlays"
+name = "Tetris"
+repo = "ppkantorski/Tetris-Overlay"
+asset = '(?i)\.ovl$'
+nro = "switch/.overlays/tetris.ovl"

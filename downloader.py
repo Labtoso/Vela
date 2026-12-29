@@ -36,7 +36,7 @@ ANDROID_BILDER = "https://wiki.lineageos.org/images/device_specific/nx/"
 
 def short(version):
     """Kurze Angabe für den rechten Rand, damit links der ganze Name Platz hat."""
-    if day := re.fullmatch(r"20\d\d-(\d\d)-(\d\d)", version):
+    if day := re.search(r"^\D*20\d\d[-.](\d\d)[-.](\d\d)$", version):
         return f"{day[2]}.{day[1]}."
     number = re.search(r"\d+(?:\.\d+){0,2}", version)
     return number[0] if number and len(number[0]) <= 8 else version[:8].strip(" -_.")
@@ -135,15 +135,67 @@ def from_store(entry):
     if not done:
         raise BuildError("liegt noch nicht vollständig im Lager")
     version, _ = key = max(done, key=lambda k: max(a["updated_at"] for a in done[k].values()))
+    if not (OUT / "ini" / f"{entry['name']}.ini").exists() and entry["lager"] not in ("retroarch", "mgba"):
+        save_ini(entry["name"], zipfile.ZipFile(io.BytesIO(fetch(done[key][1]["browser_download_url"]))))
     steps = []
     for number in sorted(done[key]):
         steps += [f"download {done[key][number]['browser_download_url']} {TEMP}", f"unzip {TEMP} /", f"delete {TEMP}"]
     return version, steps
 
 
+def from_l4t(entry):
+    """Linux-Image in Teilen (l4t.00, l4t.01, ...), das hekate mit Flash Linux auf die Karte schreibt."""
+    releases = [r for r in api("github.com", f"{entry['l4t']}/releases") if any(a["name"] == "l4t.00" for a in r["assets"])]
+    if not releases:
+        raise BuildError("kein Release mit l4t.00")
+    urls = {a["name"]: a["browser_download_url"] for a in releases[0]["assets"]}
+    parts = sorted(n for n in urls if re.fullmatch(r"l4t\.\d\d", n))
+    if parts != [f"l4t.{i:02}" for i in range(len(parts))]:
+        raise BuildError(f"Teile unvollständig: {parts}")
+    boot = zipfile.ZipFile(io.BytesIO(fetch(urls[entry["dateien"]])))
+    layout = lay_out(boot.namelist(), None)
+    save_ini(entry["name"], boot)
+    steps = [f"download {quote(urls[entry['dateien']])} {TEMP}", *layout]
+    return releases[0]["tag_name"], steps + [f"download {quote(urls[n])} /switchroot/install/{n}" for n in parts]
+
+
+def from_crdroid(entry):
+    device = entry["crdroid"]
+    build = json.loads(fetch(f"https://raw.githubusercontent.com/crdroidandroid/android_vendor_crDroidOTA/15.0/{device}.json"))["response"][0]
+    date = re.search(r"-(20\d{6})-", build["filename"])[1]
+    feed = fetch(f"https://sourceforge.net/projects/crdroid/rss?path=/{device}/11.x/recovery").decode()
+    base = f"https://downloads.sourceforge.net/project/crdroid/{device}/11.x/"
+    steps = []
+    for target in ("switchroot/install/boot.img", "switchroot/install/recovery.img", "switchroot/install/nx-plat.dtimg",
+                   "switchroot/android/bl31.bin", "switchroot/android/bl33.bin", "switchroot/android/boot.scr",
+                   "switchroot/android/bootlogo_android.bmp", "switchroot/android/icon_android_hue.bmp", "bootloader/ini/android.ini"):
+        stem, kind = target.rsplit("/", 1)[1].rsplit(".", 1)
+        name = f"{stem}-{date}.{kind}"
+        if f"/{name}/" not in feed:
+            raise BuildError(f"{name} fehlt")
+        steps.append(f"download {quote(f'{base}recovery/{name}')} /{target}")
+        if kind == "ini":
+            save_ini(entry["name"], fetch(f"{base}recovery/{name}"))
+    return build["version"], [*steps, f"download {quote(base + build['filename'])} /switchroot/install/{build['filename']}"]
+
+
+def save_ini(name, source):
+    """Hebt den Starteintrag eines Systems auf, damit er sich einzeln wiederherstellen lässt."""
+    if isinstance(source, zipfile.ZipFile):
+        hits = [n for n in source.namelist() if re.fullmatch(r"bootloader/ini/[^/]+\.ini", n)]
+        if len(hits) != 1:
+            print(f"::warning::{name}: {len(hits)} Starteinträge")
+            return
+        target, source = hits[0].split("/")[-1], source.read(hits[0])
+    else:
+        target = "android.ini"
+    (OUT / "ini").mkdir(exist_ok=True)
+    (OUT / "ini" / f"{name}.ini").write_bytes(f"; {target}\n".encode() + source.replace(b"\r\n", b"\n"))
+
+
 def item(entry, version, steps):
     name = entry["name"]
-    done = f"{name} ist installiert." + (" Aktiv nach einem Neustart." if entry.get("neustart") else "")
+    done = (f"{name} ist geladen. Weiter in hekate, siehe Anleitung." if entry.get("menue") in ("Android", "Linux") else f"{name} ist installiert.") + (" Aktiv nach einem Neustart." if entry.get("neustart") else "")
     clean = [f"delete {TEMP}", f"delete {STAGE}"]
     return "\n".join([
         f"[{entry.get('titel', name)} - {short(version)}]", "try:", *steps, *clean, f"notify {quote(done)}",
@@ -179,40 +231,118 @@ def firmware_url(limit, known):
     return ".".join(map(str, newest)), hits[0]
 
 
-def firmware_page(known):
-    """Seite Firmware. Sie bietet nur Versionen an, die Atmosphère im Pack kennt, und nie eine ältere als die installierte."""
+TABLE = [";mode=table", ";alignment=left", ";spacing=4", ";wrapping_mode=word", ";section_text_color=text"]
+GAP = ["[gap]", ";mode=table", ";background=false", ";gap=30", ""]
+BOOT = "/switch/.packages/Vela-Downloader/boot_package.ini"
+RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
+
+
+def text_box(title, *lines):
+    return [f"[{title}]", *TABLE, *(f"{quote(line)} = ''" for line in lines), ""]
+
+
+def firmware_steps(version, url):
+    return ["try:", f"delete {FIRMWARE}", f"delete {TEMP}", f"download {quote(url)} {TEMP}", f"unzip {TEMP} {FIRMWARE}", f"delete {TEMP}",
+            f"notify 'Firmware {version} liegt bereit. Weiter in Daybreak, Ordner Vela-Firmware.' 22 left word 9000",
+            "try:", f"delete {TEMP}", f"delete {FIRMWARE}",
+            "notify 'Nicht geladen. Bitte WLAN prüfen, es braucht 1 GB freien Speicher.' 22 left word 9000", "force_failure", ""]
+
+
+def changelog():
+    """Neuerungen je Version aus den Commit-Texten."""
+    releases = [r for r in api("github.com", f"{REPO}/releases?per_page=30") if re.fullmatch(r"\d\.\d+\.\d+", r["tag_name"])]
+    releases.sort(key=lambda r: r["created_at"], reverse=True)
+    commits = api("github.com", f"{REPO}/commits?per_page=100")
+    text = [";title=Neueste Änderungen", ""]
+    shown = 0
+    for number, release in enumerate(releases):
+        before = releases[number + 1]["created_at"] if number + 1 < len(releases) else ""
+        lines = [c["commit"]["message"].splitlines()[0].replace("'", "’") for c in commits
+                 if before < c["commit"]["committer"]["date"] <= release["created_at"]]
+        lines = [line for line in lines if not re.match(r"Listen aktualisiert|Versionsstand|Merge ", line)]
+        if lines and shown < 6:
+            text += text_box(f"Vela {release['tag_name']}", *lines)
+            shown += 1
+    return text
+
+
+def updater_page(known):
+    """Seite Vela Updater. Die Firmware ist auf das begrenzt, was Atmosphère im Pack kennt."""
     versions_file = DIST / "versions.json"
     versions = json.loads((versions_file if versions_file.exists() else ROOT / "versions.json").read_text(encoding="utf-8"))
     ams = versions["Atmosphère"]
-    newest = firmware_url(supported_firmware(ams), known)
-    offers = [(f"Firmware {newest[0]}", newest)]
+    limit = supported_firmware(ams)
+    releases = {tuple(map(int, r["tag_name"].split("."))): r for r in api("github.com", f"{FIRMWARE_REPO}/releases?per_page=100")
+                if re.fullmatch(r"\d+\.\d+\.\d+", r["tag_name"])}
+    newest, url = firmware_url(limit, known)
     hoc = fetch(HOC_VERSION.format(versions["Horizon OC"])).decode().strip()
-    if hoc != ams:
-        tuned = firmware_url(supported_firmware(hoc), known)
-        if tuned != newest:
-            offers.append((f"Firmware {tuned[0]} mit Übertaktung", tuned))
-    table = [";mode=table", ";alignment=left", ";spacing=4", ";section_text_color=text"]
+    tuned = supported_firmware(hoc)
+    pack = api("github.com", f"{REPO}/releases/latest")["tag_name"]
+    version_table = [";mode=table", ";background=true", ";gap=20"]
 
-    text = [";title=Firmware", "", "[Installiert]", ";mode=table", "'Firmware' = '{hos_version}'", "'Atmosphère' = '{ams_version}'", "",
-            "[Erst Vela aktualisieren]", f";ams_version=<{ams}", *table,
-            "'Diese Atmosphère ist zu alt für die' = ''", "'neue Firmware. Danach neu starten.' = ''", "",
-            "[Alles aktuell]", f";hos_version=>={newest[0]}", *table, "'Neuer kann das Pack noch nicht.' = ''", "",
-            "[Herunterladen]", ""]
-    for title, (version, url) in offers:
-        text += [f"[{title}]", f";ams_version=>={ams}", f";hos_version=<{version}", "try:", f"delete {FIRMWARE}", f"delete {TEMP}",
-                 f"download {quote(url)} {TEMP}", f"unzip {TEMP} {FIRMWARE}", f"delete {TEMP}",
-                 f"notify 'Firmware {version} liegt bereit. Jetzt in Sphaira Daybreak öffnen.' 22 left word 9000",
-                 "try:", f"delete {TEMP}", f"delete {FIRMWARE}",
-                 "notify 'Nicht geladen. Bitte WLAN prüfen, es braucht 1 GB freien Speicher.' 22 left word 9000", "force_failure", ""]
-    text += ["[Hilfe]", "[*Anleitung]", "[Danach in Daybreak]", *table, "'1. Install, Ordner Vela-Firmware' = ''", "'2. Continue, Preserve settings' = ''",
-             "'3. Install (FAT32 + exFAT)' = ''", "'4. Continue, am Ende Reboot' = ''",
-             "'Niemals Reset to factory settings,' = ''", "'das löscht Spiele und Spielstände.' = ''", ""]
-    if len(offers) > 1:
-        text += ["[Übertaktung]", *table, f"'Horizon OC kennt erst Firmware {offers[1][1][0]}.' = ''",
-                 "'Startet die CFW danach nicht: in hekate' = ''", "'More Configs, emuMMC ohne OC.' = ''", ""]
-    (OUT / "firmware.ini").write_text("\n".join(text), encoding="utf-8")
-    print("  Firmware           " + ", ".join(o[1][0] for o in offers))
-    return [o[1][1] for o in offers]
+    text = [";title=Vela Updater", "", "[@CFW Pack]", "[Version]", *version_table, "ini_file /config/vela/version.ini",
+            "'Installierte Version' = '{ini_file(vela,version)}'", "",
+            f"[Vela - {pack}]", f"exec aktualisieren {BOOT}", "", *GAP,
+            "[Version]", *version_table, "'Installierte Firmware Version' = '{hos_version}'", "",
+            f"[Switch Firmware - {newest}]", f";ams_version=>={ams}", f";hos_version=<{newest}", *firmware_steps(newest, url),
+            "[Switch Firmware - warten]", f";ams_version=<{ams}",
+            "notify 'Bitte zuerst Vela aktualisieren und neu starten. Diese Firmware braucht das neue Atmosphère.' 22 left word 9000", "force_failure", "",
+            "[Switch Firmware - aktuell]", f";hos_version=>={newest}", f";ams_version=>={ams}",
+            "notify 'Die Firmware ist aktuell. Neuere Versionen kann das Pack noch nicht.' 22 left word 6000", ""]
+    text += [*GAP, "[Changelog]", *version_table, "'Changelog' = ''", "",
+             "[*Neueste Änderungen]", ";mode=forwarder", "package_source /switch/.packages/Vela-Downloader/listen/changelog.ini",
+             f"download-no-retry {RAW}downloader/changelog.ini /switch/.packages/Vela-Downloader/listen/changelog.ini", ""]
+    # Ein Untermenü reicht bis zur nächsten Seite, deshalb steht es am Ende.
+    text += ["[*Anleitung]", *text_box("Danach in Daybreak", "1. In Sphaira Daybreak öffnen, Install", "2. Ordner Vela-Firmware, Continue",
+                                      "3. Preserve settings", "4. Install (FAT32 + exFAT), Continue", "5. Am Ende Reboot",
+                                      "Niemals Reset to factory settings. Das löscht Spiele und Spielstände.")]
+    if tuned < limit:
+        text += text_box("Übertaktung", f"Horizon OC kennt erst Firmware {'.'.join(map(str, tuned))}.",
+                         "Startet die CFW danach nicht: in hekate More Configs, emuMMC ohne OC.")
+    text += ["[@Erweitert]", "[Vela-Downloader]", f"exec selbst_aktualisieren {BOOT}", "", *GAP,
+             "[*Firmware Archiv]", ""]
+    for version in sorted((v for v in releases if (18, 0, 0) <= v <= limit), reverse=True):
+        hits = [a["browser_download_url"] for a in releases[version]["assets"] if a["name"].lower().endswith(".zip")]
+        if len(hits) == 1:
+            name = ".".join(map(str, version))
+            text += [f"[Firmware {name}]", *firmware_steps(name, hits[0])]
+    text += text_box("Hinweis", "Ein Wechsel auf eine ältere Firmware kann das emuMMC unbrauchbar machen. Vorher in hekate sichern.",
+                     f"Das Pack unterstützt höchstens {newest}.")
+    (OUT / "updater.ini").write_text("\n".join(text), encoding="utf-8")
+    (OUT / "changelog.ini").write_text("\n".join(changelog()), encoding="utf-8")
+    print(f"  Firmware           {newest}")
+    return [url]
+
+
+def single_parts(steps):
+    """Untermenü mit den einzelnen Teilen von Armada OS, falls der große Download abbricht."""
+    text = ["[*Armada OS einzeln]", ""]
+    for step in steps:
+        if part := re.search(r"/switchroot/install/l4t\.(\d\d)$", step):
+            text += [f"[Teil {int(part[1]) + 1}]", "try:", step, f"notify 'Teil {int(part[1]) + 1} ist geladen.'",
+                     "try:", "notify 'Nicht geladen. Bitte WLAN und Speicherplatz prüfen.'", "force_failure", ""]
+    return text
+
+
+def boot_entries():
+    """Untermenü Hekate INIs: stellt gelöschte Starteinträge der Systeme wieder her."""
+    text = ["[*Hekate INIs]", ""]
+    for name in ("Android Tablet", "CrDroid", "Armada OS", "Fedora", "Lakka", "Ubuntu Bionic", "Ubuntu Jammy", "Ubuntu Noble"):
+        file = OUT / "ini" / f"{name}.ini"
+        if name == "Android Tablet":
+            source, target, title = "sd/switch/.packages/Vela-Downloader/dateien/android.ini", "android.ini", "Android LineageOS"
+        elif file.exists():
+            source, title = f"downloader/ini/{name.replace(' ', '%20')}.ini", name
+            target = file.read_text(encoding="utf-8").split("\n", 1)[0][2:]
+        else:
+            continue
+        text += [f"[{title} - SD]", "try:", f"download {RAW}{source} {quote(f'/bootloader/ini/{target}')}",
+                 f"notify {quote(f'{title} steht wieder unter More Configs.')}", "try:", "notify 'Nicht geladen. Bitte WLAN prüfen.'", "force_failure", ""]
+    return text
+
+
+SOURCES = {"teile": from_pack, "repo": from_github, "lineage": from_lineage, "lager": from_store, "l4t": from_l4t, "crdroid": from_crdroid}
+TITLES = {"apps": "Apps", "systeme": "Systeme & Payloads", "emulatoren": "Emulatoren", "module": "System Module", "overlays": "Overlays"}
 
 
 def main():
@@ -222,9 +352,11 @@ def main():
     cache = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.exists() else {}
     fresh = {}
     for title, entries in config.items():
-        text, group = [f";title={title.capitalize()}", ""], None
+        text, group, menu = [f";title={TITLES[title]}", ""], None, None
+        if "menue" in entries[0]:
+            text += [f"[{TITLES[title]}]", ""]
         for entry in entries:
-            source = from_pack if "teile" in entry else from_github if "repo" in entry else from_lineage if "lineage" in entry else from_store
+            source = next(function for key, function in SOURCES.items() if key in entry)
             try:
                 version, steps = source(entry)
                 print(f"  {entry['name']:<18} {version}")
@@ -235,23 +367,31 @@ def main():
                     continue
                 version, steps = kept
             fresh[entry["name"]] = [version, steps]
-            if entry["gruppe"] != group:
+            if entry.get("menue") != menu:
+                # Hekate INIs steht wie die Systeme vor den weiteren Systemen.
+                if entry["menue"] == "Weitere Systeme":
+                    text += single_parts(fresh.get("Armada OS", ["", []])[1]) + boot_entries()
+                menu = entry["menue"]
+                text += [f"[*{menu}]", ""]
+            # Eine leere Überschrift beendet ein Untermenü, deshalb gibt es sie nur davor.
+            if not menu and entry["gruppe"] != group:
                 group = entry["gruppe"]
                 text += [f"[{group}]", ""]
             text.append(item(entry, version, steps))
-        # Hinweise liegen in einem Untermenü, damit die Liste übersichtlich bleibt.
         if title == "module":
-            text += ["[Hilfe]", "[*Anleitung]", "[Gut zu wissen]", ";mode=table", ";alignment=left", ";spacing=4", ";section_text_color=text",
-                     "'Module starten mit der Konsole.' = ''", "'Bleibt der Start danach hängen: den neuen' = ''",
-                     "'Ordner in atmosphere/contents löschen.' = ''", ""]
+            text += ["[*Anleitung]", *text_box("Gut zu wissen", "Module starten mit der Konsole.",
+                                               "Bleibt der Start danach hängen: den neuen Ordner in atmosphere/contents löschen.")]
         if title == "systeme":
-            text += ["[Hilfe]", "[*Anleitung]", "[Danach in hekate]", ";mode=table", ";alignment=left", ";spacing=4", ";section_text_color=text",
-                     "'Android und Ubuntu brauchen eine eigene' = ''", "'Partition: Tools, Partition SD Card.' = ''",
-                     "'Das löscht die Karte. Erst sichern!' = ''", "'Ablauf: docs/DOWNLOADER.md im Repo.' = ''", ""]
+            text += ["[*Anleitung]", *text_box("Vor dem Laden", "In hekate: Tools, Partition SD Card. Das löscht die ganze Karte samt emuMMC. Erst sichern!",
+                                               "Android braucht 10 GB, Ubuntu und Fedora 16 GB, Armada OS 32 GB."),
+                     *text_box("Nach dem Laden", "Wieder Partition SD Card, dann Flash Linux oder Flash Android.",
+                               "Danach Dump Joy-Con BT. Start über More Configs."),
+                     *text_box("Armada OS", "Lädt rund 20 GB. Die Konsole am Ladekabel lassen, sie darf nicht in den Standby.",
+                               "Nur auf der OLED getestet. Läuft langsam, kein Bild am Fernseher.")]
         (OUT / f"{title}.ini").write_text("\n".join(text), encoding="utf-8")
     known = cache.get("Firmware", [])
     try:
-        fresh["Firmware"] = firmware_page(known)
+        fresh["Firmware"] = updater_page(known)
     except (BuildError, KeyError, ValueError, zipfile.BadZipFile) as error:
         print(f"::warning::Firmware: {error} (alter Stand bleibt)")
         if known:

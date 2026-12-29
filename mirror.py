@@ -30,8 +30,8 @@ def newest(archive):
     return max(found, key=lambda v: [int(n) for n in re.findall(r"\d+", v)])
 
 
-def check_hash(archive, path):
-    listing = fetch(archive["hashes"]).decode()
+def check_hash(archive, path, version):
+    listing = fetch(archive["hashes"].format(version=version)).decode()
     hashes = re.findall(rf"\b([0-9a-fA-F]{{32,128}})\b[^\n]*{re.escape(path.name)}", listing)
     kinds = {32: "md5", 40: "sha1", 64: "sha256", 128: "sha512"}
     usable = [h for h in hashes if len(h) in kinds]
@@ -54,7 +54,7 @@ def convert(archive, present):
     source = WORK / url.rsplit("/", 1)[-1]
     subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", source, url], check=True)
     if "hashes" in archive:
-        check_hash(archive, source)
+        check_hash(archive, source, version)
     subprocess.run(["7z", "x", "-y", "-bd", f"-o{tree}", source], check=True, stdout=subprocess.DEVNULL)
     source.unlink()
 
