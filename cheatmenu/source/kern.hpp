@@ -43,6 +43,7 @@ struct Cheat {
     bool stored = false;    // steht in der Datenbank
     s32 slot = -1;          // Nummer bei Atmosphère, -1 = nicht geladen
     bool on = false;
+    std::vector<u16> needs; // Grundlagen, ohne die er nicht läuft
 };
 
 struct Patch {              // ein fester Wert im Programmcode des Spiels
@@ -105,21 +106,32 @@ inline size_t length(u32 w) {
     }
 }
 
+// Register, die ein Befehl beschreibt, eins je Bit.
+inline u32 written(u32 w) {
+    const u32 op = w >> 28, target = 1u << (w >> 16 & 15);
+    if (op == 4 || op == 5 || op == 7 || op == 9 || op == 3) return target;
+    if ((op == 6 || op == 10) && (w >> 12 & 15)) return target;
+    return op == 12 && (w >> 24 & 15) >= 1 && (w >> 24 & 15) <= 3 ? 0xFFFF : 0;
+}
+
+inline bool inProgram(u32 w) { const u32 region = w >> 20 & 15; return region == 0 || region > 4; }
+
 inline std::vector<Patch> patches(const std::vector<u32> &code) {
     std::vector<Patch> out;
     int depth = 0;
+    u32 known = 0;
     for (size_t i = 0; i < code.size(); i += length(code[i])) {
         const u32 w = code[i], op = w >> 28;
         if (i + length(w) > code.size()) break;
         if (op == 1 || op == 8 || (op == 12 && ((w >> 24 & 15) == 0 || (w >> 24 & 15) == 4))) depth++;
         if (op == 2 && (w >> 24 & 15) == 0 && depth) depth--;
-        const u32 region = w >> 20 & 15;
-        // Ein Versatz-Register (R != 0) macht die Adresse erst zur Laufzeit bekannt.
-        if (op == 0 && (region == 0 || region > 3) && (w >> 16 & 15) == 0) {
+        // Ein Register, das der Cheat vorher selbst füllt, macht die Adresse erst zur Laufzeit bekannt.
+        if (op == 0 && inProgram(w) && !(known >> (w >> 16 & 15) & 1)) {
             const u8 width = w >> 24 & 15;
             const u64 value = width == 8 ? (u64)code[i + 2] << 32 | code[i + 3] : code[i + 2];
             out.push_back({(u64)(w & 0xFF) << 32 | code[i + 1], value, width, depth == 0});
         }
+        known |= written(w);
     }
     return out;
 }
@@ -166,7 +178,7 @@ template <typename IsCode> std::vector<Value> values(const std::vector<u32> &cod
         } else if (op == 9 && (w >> 8 & 15) && (w >> 20 & 15) == 2) {      // Faktor
             plain(i + length(w) - 1, width == 8 ? 4 : width);
         } else if (op == 0) {
-            const bool fixed = (w >> 16 & 15) == 0 && ((w >> 20 & 15) == 0 || (w >> 20 & 15) > 3);
+            const bool fixed = (w >> 16 & 15) == 0 && inProgram(w);
             if (!fixed || !isCode((u64)(w & 0xFF) << 32 | code[i + 1])) {
                 if (width < 8) plain(i + 2, width);
                 else { if (code[i + 2]) plain(i + 2, 4); plain(i + 3, 4); }
@@ -224,10 +236,141 @@ inline std::string number(double value) {
     return out;
 }
 
-inline bool usesKeys(const std::vector<u32> &code) {
-    for (size_t i = 0; i < code.size(); i += length(code[i])) if (code[i] >> 28 == 8 || code[i] >> 24 == 0xC4) return true;
-    return false;
+// Tasten, auf die ein Cheat von sich aus wartet.
+inline u32 builtInKeys(const std::vector<u32> &code) {
+    for (size_t i = 0; i < code.size(); i += length(code[i])) {
+        if (code[i] >> 28 == 8) return code[i] & 0x0FFFFFFF;
+        if (code[i] >> 24 == 0xC4 && i + 2 < code.size()) return code[i + 2];
+    }
+    return 0;
 }
+inline bool usesKeys(const std::vector<u32> &code) { return builtInKeys(code) != 0; }
+
+// Ziel eines Sprungbefehls, gerechnet ab Programmanfang.
+inline bool jump(u64 at, u32 x, u64 &to) {
+    if ((x & 0x7C000000) == 0x14000000) to = at + (s64)((s32)(x << 6) >> 6) * 4;
+    else if ((x & 0xFF000010) == 0x54000000 || (x & 0x7E000000) == 0x34000000) to = at + (s64)((s32)(x << 8) >> 13) * 4;
+    else return false;
+    return true;
+}
+
+// Spielt einen Cheat einmal durch wie Atmosphère, ohne etwas zu schreiben.
+struct Write { u64 address, value; u8 width; u16 word; bool exact; };
+struct Trace { std::vector<Write> writes; bool keys = false, lost = false; };   // lost = ein Zeiger führte ins Leere
+
+template <typename Memory> Trace trace(const std::vector<u32> &code, const DmntCheatProcessMetadata &meta, u64 held, Memory memory) {
+    Trace out;
+    u64 r[16]{}, saved[16]{};
+    size_t top[16]{};
+    u32 fromGame = 0;               // Register, deren Inhalt aus dem Spiel stammt
+    const auto place = [&](u32 region, u64 offset) {
+        return (region == 1 ? meta.heap_extents.base : region == 2 ? meta.alias_extents.base : region == 3 ? meta.address_space_extents.base
+                : region == 4 ? 0 : meta.main_nso_extents.base) + offset;
+    };
+    const auto cut = [](u64 value, u32 width) { return width >= 8 ? value : value & ((1ull << width * 8) - 1); };
+    const auto compare = [](u32 how, u64 a, u64 b) {
+        return how == 1 ? a > b : how == 2 ? a >= b : how == 3 ? a < b : how == 4 ? a <= b : how == 5 ? a == b : how == 6 && a != b;
+    };
+    const auto read = [&](u64 address, u64 &value, u32 width) {
+        const bool ok = memory(address, value, width);
+        out.lost |= !ok;
+        return ok;
+    };
+    const auto opens = [](u32 w) { const u32 op = w >> 28, t = w >> 24 & 15; return op == 1 || op == 8 || (op == 12 && (t == 0 || t == 4)); };
+    size_t i = 0;
+    // Bis zum passenden Ende oder, nach einer nicht erfüllten Bedingung, bis zum Else.
+    const auto skip = [&](bool toElse) {
+        for (int depth = 1; i < code.size() && depth;) {
+            const u32 w = code[i];
+            i += length(w);
+            if (opens(w)) depth++;
+            else if (w >> 28 == 2) { if ((w >> 24 & 15) != 1) depth--; else if (toElse && depth == 1) return; }
+        }
+    };
+    for (size_t steps = 0; i < code.size() && steps < 20000 && out.writes.size() < 4000; steps++) {
+        const size_t at = i;
+        const u32 w = code[i], op = w >> 28, t = w >> 24 & 15, m = w >> 20 & 15, d = w >> 16 & 15, a = w >> 12 & 15, b = w >> 8 & 15, c = w >> 4 & 15, e = w & 15;
+        const size_t n = length(w);
+        if (i + n > code.size()) break;
+        i += n;
+        const u64 low = n > 1 ? code[at + 1] : 0, far = (u64)(w & 0xFF) << 32 | low, near = (u64)e << 32 | low;
+        const auto number = [&](size_t from, u32 width) { return width == 8 ? (u64)code[from] << 32 | code[from + 1] : cut(code[from], width); };
+        const auto wide = [&] { return (u64)code[at + 1] << 32 | code[at + 2]; };
+        const auto store = [&](u64 address, u64 value, bool exact) { out.writes.push_back({address, cut(value, t), (u8)t, (u16)at, exact}); };
+        switch (op) {
+            case 0: store(place(m, far + r[d]), number(at + 2, t), true); break;
+            case 1: { u64 now = 0; read(place(m, far + (a ? r[b] : 0)), now, t); if (!compare(d, now, number(at + 2, t))) skip(true); break; }
+            case 2: if (t == 1) skip(false); break;
+            case 3:
+                if (!t) { r[d] = low; top[d] = i; }
+                else if (--r[d]) i = top[d];
+                break;
+            case 4: r[d] = wide(); fromGame &= ~(1u << d); break;
+            case 5: read(a == 1 ? r[d] + far : a == 2 ? r[b] + far : place(m, a == 3 ? r[b] + far : far), r[d], t); fromGame |= 1u << d; break;
+            case 6: store(r[d] + (b ? r[c] : 0), wide(), true); if (a) r[d] += t; break;
+            case 7: r[d] = cut(a == 0 ? r[d] + low : a == 1 ? r[d] - low : a == 2 ? r[d] * low : a == 3 ? r[d] << (low & 63) : a == 4 ? r[d] >> (low & 63) : r[d], t); break;
+            case 8: out.keys = true; if ((held & (w & 0x0FFFFFFF)) != (w & 0x0FFFFFFF)) skip(true); break;
+            case 9: {
+                const u64 x = r[a], y = b ? number(at + 1, t) : r[c];
+                const auto decimal = [&](auto how) -> u64 {
+                    if (t == 4) return fromFloat(how(asFloat(x), asFloat(y)));
+                    if (t != 8) return 0;
+                    double p, q; memcpy(&p, &x, 8); memcpy(&q, &y, 8);
+                    p = how(p, q); u64 raw; memcpy(&raw, &p, 8); return raw;
+                };
+                u64 z = 0;
+                switch (m) {
+                    case 0: z = x + y; break;
+                    case 1: z = x - y; break;
+                    case 2: z = x * y; break;
+                    case 3: z = x << (y & 63); break;
+                    case 4: z = x >> (y & 63); break;
+                    case 5: z = x & y; break;
+                    case 6: z = x | y; break;
+                    case 7: z = ~x; break;
+                    case 8: z = x ^ y; break;
+                    case 9: z = x; break;
+                    case 10: z = decimal([](auto p, auto q) { return p + q; }); break;
+                    case 11: z = decimal([](auto p, auto q) { return p - q; }); break;
+                    case 12: z = decimal([](auto p, auto q) { return p * q; }); break;
+                    case 13: z = decimal([](auto p, auto q) { return p / q; }); break;
+                }
+                r[d] = cut(z, t);
+                const bool mixed = (fromGame >> a & 1) || (!b && (fromGame >> c & 1));
+                fromGame = (fromGame & ~(1u << d)) | (u32)mixed << d;
+                break;
+            }
+            case 10:
+                store(b == 1 ? r[d] + r[c] : b == 2 ? r[d] + near : b == 3 ? place(c, r[d]) : b == 4 ? place(c, near) : b == 5 ? place(c, r[d] + near) : r[d],
+                      r[m], !(fromGame >> m & 1));
+                if (a) r[d] += t;
+                break;
+            case 12:
+                if (t == 0) {
+                    u64 other = 0;
+                    if (b == 4) other = number(at + 1, m);
+                    else if (b == 5) other = cut(r[c], m);
+                    else read(b == 0 ? place(c, near) : b == 1 ? place(c, r[e]) : b == 2 ? r[c] + near : r[c] + r[e], other, m);
+                    if (!compare(d, cut(r[a], m), other)) skip(true);
+                } else if (t == 1 || t == 2) {
+                    for (u32 k = 0; k < 16; k++) {
+                        if (t == 1 ? k != d : !(w >> k & 1)) continue;
+                        const u32 what = t == 1 ? c : m, from = t == 1 ? b : k;
+                        if (what == 3) r[k] = 0; else if (what == 2) saved[k] = 0; else if (what == 1) saved[k] = r[from]; else r[k] = saved[from];
+                    }
+                } else if (t == 4) { out.keys = true; const u64 mask = wide(); if ((held & mask) != mask) skip(true); }
+                break;
+            default: break;
+        }
+    }
+    return out;
+}
+
+inline Trace trace(const std::vector<u32> &code, const DmntCheatProcessMetadata &meta, u64 held) {
+    return trace(code, meta, held, [](u64 address, u64 &value, u32 width) { return R_SUCCEEDED(dmntchtReadCheatProcessMemory(address, &value, width)); });
+}
+
+enum class Effect : u8 { Off, Works, Partly, Overwritten, Key, Waiting, NoAddress };
 
 class Game {
 public:
@@ -261,8 +404,9 @@ public:
             readOriginals();
             readAdded();
             readChanges();
-        }
-        sync();
+            sync();
+            renew();
+        } else sync();
         return true;
     }
 
@@ -303,6 +447,7 @@ public:
     }
 
     // Eigener Cheat aus der Werte-Suche.
+    static constexpr const char *OwnName = "Eigener Wert";
     static std::vector<u32> fixedCheat(u64 offset, u32 value, u8 width) {
         return {(u32)width << 24 | (u32)(offset >> 32 & 0xFF), (u32)offset, value};
     }
@@ -338,38 +483,37 @@ public:
 
     // Was an der Stelle gerade im Spiel steht, für Cheats, die einem Zeiger folgen.
     bool live(const Cheat &cheat, const Value &value, u32 &now) const {
+        if (value.type > Value::Float) return false;
         const auto &code = original(cheat);
-        u64 registers[16]{};
-        const u64 bases[] = {meta.main_nso_extents.base, meta.heap_extents.base, meta.alias_extents.base, meta.address_space_extents.base};
-        for (size_t i = 0; i < code.size(); i += length(code[i])) {
-            const u32 w = code[i], op = w >> 28;
-            const size_t n = length(w);
-            if (i + n > code.size()) return false;
-            const bool here = value.word >= i && value.word < i + n;
-            u64 address = 0;
-            if (op == 5) {
-                const u32 mode = w >> 12 & 15, target = w >> 16 & 15;
-                const u64 offset = (u64)(w & 0xFF) << 32 | code[i + 1];
-                const u64 base = bases[(w >> 20 & 15) > 3 ? 0 : w >> 20 & 15];
-                address = mode == 1 ? registers[target] + offset : mode == 2 ? registers[w >> 8 & 15] + offset
-                        : mode == 3 ? base + registers[w >> 8 & 15] + offset : base + offset;
-                u64 loaded = 0;
-                if (R_FAILED(dmntchtReadCheatProcessMemory(address, &loaded, w >> 24 & 15))) return false;
-                registers[target] = loaded;
-            } else if (op == 7) {
-                u64 &r = registers[w >> 16 & 15];
-                switch (w >> 12 & 15) { case 0: r += code[i + 1]; break; case 1: r -= code[i + 1]; break; case 2: r *= code[i + 1]; break; default: return false; }
-            } else if (op == 4) registers[w >> 16 & 15] = (u64)code[i + 1] << 32 | code[i + 2];
-            else if (op == 6) {
-                address = registers[w >> 16 & 15] + ((w >> 8 & 15) ? registers[w >> 4 & 15] : 0);
-                if (here) { now = 0; return address && R_SUCCEEDED(dmntchtReadCheatProcessMemory(address, &now, value.width)); }
-                if (w >> 12 & 15) registers[w >> 16 & 15] += w >> 24 & 15;
-            } else if (op == 0) {
-                address = bases[(w >> 20 & 15) > 3 ? 0 : w >> 20 & 15] + registers[w >> 16 & 15] + ((u64)(w & 0xFF) << 32 | code[i + 1]);
-                if (here) { now = 0; return value.type <= Value::Float && R_SUCCEEDED(dmntchtReadCheatProcessMemory(address, &now, value.width)); }
-            } else if (op != 8 && op != 2 && op != 12 && op != 1) return false;
-        }
+        for (const auto &write : trace(code, meta, ~0ull).writes)
+            if (value.word > write.word && value.word < write.word + length(code[write.word])) {
+                now = 0;
+                // Bei acht Bytes steht das höhere Wort zuerst im Cheat.
+                const bool high = write.width == 8 && value.word + 1u < write.word + length(code[write.word]);
+                return R_SUCCEEDED(dmntchtReadCheatProcessMemory(write.address + (high ? 4 : 0), &now, value.width));
+            }
         return false;
+    }
+
+    // Sieht im Spiel nach, ob ein eingeschalteter Cheat angekommen ist.
+    Effect effect(size_t index) const {
+        const Cheat &cheat = cheats[index];
+        if (!cheat.on) return Effect::Off;
+        const auto run = trace(cheat.code, meta, 0);
+        if (run.writes.empty()) {
+            if (run.keys && !trace(cheat.code, meta, ~0ull).writes.empty()) return Effect::Key;
+            return run.lost ? Effect::NoAddress : run.keys ? Effect::Key : Effect::Waiting;
+        }
+        std::map<u64, Write> last;      // nur der letzte Wert je Adresse zählt
+        for (const auto &write : run.writes) last.insert_or_assign(write.address, write);
+        size_t there = 0, right = 0;
+        for (const auto &[address, write] : last) {
+            u64 now = 0;
+            if (R_FAILED(dmntchtReadCheatProcessMemory(address, &now, write.width))) continue;
+            there++;
+            right += !write.exact || now == write.value;
+        }
+        return !there ? Effect::NoAddress : right == last.size() ? Effect::Works : right ? Effect::Partly : Effect::Overwritten;
     }
 
     bool isOwn(const Cheat &cheat) const { return cheat.group < groups.size() && groups[cheat.group] == "Eigene"; }
@@ -394,7 +538,7 @@ public:
             const auto &def = entry->definition;
             if (!def.num_opcodes || def.num_opcodes > MaxWords) continue;
             std::vector<u32> code(def.opcodes, def.opcodes + def.num_opcodes);
-            const std::string label(def.readable_name, std::find(def.readable_name, def.readable_name + sizeof(def.readable_name) - 1, 0) - def.readable_name);
+            const std::string label(def.readable_name, strnend(def.readable_name, sizeof(def.readable_name)));
             const auto same = [&](const Cheat &c) {
                 return c.slot < 0 && c.code.size() >= code.size() && std::equal(code.begin(), code.end(), c.code.begin()) &&
                        std::all_of(c.code.begin() + code.size(), c.code.end(), [](u32 w) { return w == 0x20000000; });
@@ -495,6 +639,15 @@ private:
             at += label + words * 4;
             cheats.push_back(std::move(cheat));
         }
+        for (u16 i = 0; i < total; i++) {
+            if (at >= raw.size() || at + 1 + raw[at] * 2 > raw.size()) return false;
+            for (u8 k = 0; k < raw[at]; k++) {
+                const u16 need = raw[at + 1 + k * 2] | raw[at + 2 + k * 2] << 8;
+                if (need >= total || cheats[need].role != Required) return false;
+                cheats[i].needs.push_back(need);
+            }
+            at += 1 + raw[at] * 2;
+        }
         return true;
     }
 
@@ -512,12 +665,52 @@ private:
         return def;
     }
 
-    // Ohne eingeschaltete Cheats braucht auch die Grundlagen niemand mehr.
+    // Grundlagen gehen aus, sobald kein eingeschalteter Cheat sie mehr braucht.
     void dropBasics() {
-        if (active()) return;
+        std::set<u16> wanted;
+        for (const auto &cheat : cheats) if (cheat.on) wanted.insert(cheat.needs.begin(), cheat.needs.end());
         for (size_t i = 0; i < cheats.size(); i++)
-            if (cheats[i].role != Normal && cheats[i].stored && cheats[i].on) disable(i);
+            if (cheats[i].role == Required && cheats[i].stored && cheats[i].on && !wanted.count(i)) disable(i);
     }
+
+    // Cheats, die eine ältere Fassung der Datenbank eingeschaltet hat, durch die neue Fassung ersetzen.
+    void renew() {
+        if (added.empty()) return;
+        u64 total = 0;
+        if (R_FAILED(dmntchtGetCheatCount(&total))) return;
+        auto entry = std::make_unique<DmntCheatEntry>();
+        std::vector<u32> ours;
+        std::vector<size_t> wanted;
+        std::vector<Patch> past;
+        bool outdated = false;
+        for (u64 i = 0; i < total; i++) {
+            u64 got = 0;
+            if (R_FAILED(dmntchtGetCheats(entry.get(), 1, i, &got)) || got != 1) break;
+            const auto &def = entry->definition;
+            const std::string label(def.readable_name, strnend(def.readable_name, sizeof(def.readable_name)));
+            if (entry->cheat_id ? !added.count(label) || label.starts_with(OwnName) : !added.count("{}")) continue;
+            ours.push_back(entry->cheat_id);
+            const std::vector<u32> code(def.opcodes, def.opcodes + std::min<size_t>(def.num_opcodes, MaxWords));
+            auto hit = std::find_if(cheats.begin(), cheats.end(), [&](const Cheat &c) { return c.stored && c.name == label; });
+            outdated |= hit == cheats.end() || hit->code != code;
+            if (hit == cheats.end()) hit = std::find_if(cheats.begin(), cheats.end(), [&](const Cheat &c) { return c.stored && c.code == code; });
+            if (hit != cheats.end() && hit->role == Normal && entry->enabled) wanted.push_back(hit - cheats.begin());
+            const auto spots = patches(code);
+            past.insert(past.end(), spots.begin(), spots.end());
+        }
+        if (!outdated) return;
+        for (u32 id : ours) dmntchtRemoveCheat(id);
+        std::erase_if(cheats, [&](const Cheat &c) { return !c.stored && c.slot >= 0 && std::count(ours.begin(), ours.end(), (u32)c.slot); });
+        for (const auto &spot : past)
+            for (u64 at = spot.offset & ~3ull; at < spot.offset + spot.width; at += 4)
+                if (const auto old = originals.find(at); old != originals.end()) dmntchtWriteCheatProcessMemory(meta.main_nso_extents.base + at, &old->second, 4);
+        sync();
+        for (size_t index : wanted) enable(index);
+        dropBasics();
+        save();
+    }
+
+    static const char *strnend(const char *from, size_t most) { return std::find(from, from + most - 1, 0); }
 
     std::string change(size_t index, const std::map<u16, u32> &edits, u32 keys) {
         Cheat &cheat = cheats[index];
@@ -546,7 +739,7 @@ private:
         if (usesKeys(out)) return "Dieser Cheat hat schon eine Taste";
         // Beim Loslassen kommt der ursprüngliche Programmcode zurück.
         std::vector<u32> back;
-        const auto spots = patches(out);
+        const auto spots = codeSpots(out);
         keepOriginals(spots);
         std::set<u64> done;
         for (const auto &spot : spots)
@@ -581,6 +774,11 @@ private:
         u32 keys = 0;
         const auto apply = [&] {
             std::vector<u32> code;
+            if (cheat && !edits.empty()) {
+                // Nach einer neuen Datenbank kann an der Stelle etwas anderes stehen.
+                const auto values = adjustable(*cheat);
+                std::erase_if(edits, [&](const auto &edit) { return std::none_of(values.begin(), values.end(), [&](const Value &v) { return v.word == edit.first; }); });
+            }
             if (cheat && (keys || !edits.empty()) && compose(*cheat, edits, keys, code).empty()) {
                 cheat->base = cheat->code; cheat->code = std::move(code); cheat->edits = edits; cheat->keys = keys;
             }
@@ -601,26 +799,24 @@ private:
         apply();
     }
 
-    bool hasMaster() const { return std::any_of(cheats.begin(), cheats.end(), [](const Cheat &c) { return c.role == Master && c.on; }); }
-
     std::string enable(size_t index) {
         if (cheats[index].on) return {};
-        if (cheats[index].role == Normal)
-            for (size_t i = 0; i < cheats.size(); i++)
-                if (cheats[i].stored && cheats[index].stored && cheats[i].role != Normal && !cheats[i].on)
-                    if (cheats[i].role != Master || !hasMaster())
-                        if (auto why = enable(i); !why.empty()) return why;
-        Cheat &cheat = cheats[index];
-        const auto spots = patches(cheat.code);
+        const auto spots = patches(cheats[index].code);
         for (const auto &spot : spots)
             if (spot.offset + spot.width > meta.main_nso_extents.size) return "Passt nicht zu dieser Spielversion";
-        // Zwei Cheats auf derselben Stelle würden sich gegenseitig überschreiben.
-        if (cheat.role == Normal)
+        if (cheats[index].role == Normal) {
+            if (jumpsIntoNothing(index)) return "Diesem Cheat fehlt ein Teil, das Spiel würde abstürzen";
+            // Zwei Cheats auf derselben Stelle würden sich gegenseitig überschreiben.
+            const auto mine = footprint(index);
             for (size_t i = 0; i < cheats.size(); i++)
-                if (i != index && cheats[i].on && cheats[i].role == Normal && clash(spots, patches(cheats[i].code)))
-                    if (auto why = disable(i); !why.empty()) return why;
+                if (i != index && cheats[i].on && cheats[i].role == Normal && clash(index, mine, i))
+                    if (auto why = disable(i); !why.empty() && cheats[i].on) return why;
+            dropBasics();
+            for (u16 need : cheats[index].needs) if (auto why = enable(need); !why.empty()) return why;
+        }
+        Cheat &cheat = cheats[index];
         if (load_words() + cheat.code.size() > MaxProgram) return "Zu viele auf einmal, erst andere ausschalten";
-        keepOriginals(spots);
+        keepOriginals(codeSpots(cheat.code));
         auto def = definition(cheat);
         if (cheat.role == Master) {
             if (R_FAILED(dmntchtSetMasterCheat(&def))) return "Atmosphère lehnt den Cheat ab";
@@ -633,7 +829,69 @@ private:
             cheat.slot = slot;
         }
         cheat.on = true;
+        for (u16 need : cheat.needs) if (cheat.slot > 0 && cheats[need].slot > cheat.slot) return arrange();
         return {};
+    }
+
+    // Atmosphère arbeitet nach Nummern: Grundlagen müssen vor den Cheats stehen, die sie brauchen.
+    std::string arrange() {
+        std::vector<size_t> order;
+        for (int role : {(int)Required, (int)Normal})
+            for (size_t i = 0; i < cheats.size(); i++)
+                if (cheats[i].on && cheats[i].slot > 0 && cheats[i].stored && cheats[i].role == role) order.push_back(i);
+        for (size_t i : order) dmntchtRemoveCheat(cheats[i].slot);
+        std::string problem;
+        for (size_t i : order) {
+            auto def = definition(cheats[i]);
+            u32 slot = 0;
+            if (R_SUCCEEDED(dmntchtAddCheat(&def, true, &slot))) cheats[i].slot = slot;
+            else { cheats[i].slot = -1; cheats[i].on = false; problem = "Kein Platz mehr, erst andere ausschalten"; }
+        }
+        return problem;
+    }
+
+    // Byte -> Wert und Grundlage, aus der er stammt (-1 = aus dem Cheat selbst). Statt des Spiels
+    // antwortet ein erfundener Speicher: Gleiche Zeigerwege enden so an derselben Stelle, auch
+    // wenn der Spielstand noch nicht geladen ist.
+    using Footprint = std::map<u64, std::pair<u8, int>>;
+    Footprint footprint(size_t index) const {
+        Footprint out;
+        const auto put = [&](const Cheat &from, int source) {
+            const auto run = trace(from.code, meta, 0, [](u64 address, u64 &value, u32) { value = (address * 0x9E3779B97F4A7C15ull >> 8 & ~0xFFFull) | 1ull << 60; return true; });
+            for (const auto &write : run.writes)
+                if (write.exact) for (u8 i = 0; i < write.width; i++) out[write.address + i] = {(u8)(write.value >> i * 8), source};
+        };
+        for (u16 need : cheats[index].needs) put(cheats[need], need);
+        put(cheats[index], -1);
+        return out;
+    }
+
+    bool clash(size_t a, const Footprint &mine, size_t b) const {
+        const auto has = [&](size_t cheat, int need) { return need >= 0 && std::count(cheats[cheat].needs.begin(), cheats[cheat].needs.end(), need); };
+        for (const auto &[at, theirs] : footprint(b)) {
+            const auto own = mine.find(at);
+            // Der eine darf überschreiben, was beide als gemeinsame Grundlage haben.
+            if (own != mine.end() && own->second.first != theirs.first && !has(a, theirs.second) && !has(b, own->second.second)) return true;
+        }
+        return false;
+    }
+
+    // Springt der Cheat in Code, den er nicht mitbringt und der im Spiel nicht steht?
+    bool jumpsIntoNothing(size_t index) const {
+        std::set<u64> own;
+        std::vector<Patch> spots = patches(cheats[index].code);
+        for (u16 need : cheats[index].needs) { const auto more = patches(cheats[need].code); spots.insert(spots.end(), more.begin(), more.end()); }
+        for (const auto &spot : spots) for (u64 at = spot.offset; at < spot.offset + spot.width; at += 4) own.insert(at);
+        for (const auto &spot : spots) {
+            if (spot.width < 4 || !isCode(meta.main_nso_extents.base + spot.offset)) continue;
+            for (int half = 0; half < spot.width / 4; half++) {
+                u64 to = 0;
+                if (!jump(spot.offset + half * 4, spot.value >> half * 32, to) || own.count(to)) continue;
+                u32 there = 0;
+                if (to >= meta.main_nso_extents.size || R_FAILED(dmntchtReadCheatProcessMemory(meta.main_nso_extents.base + to, &there, 4)) || !there) return true;
+            }
+        }
+        return false;
     }
 
     std::string disable(size_t index) {
@@ -653,17 +911,25 @@ private:
         return restore(index);
     }
 
-    static bool clash(const std::vector<Patch> &a, const std::vector<Patch> &b) {
-        for (const auto &x : a)
-            for (const auto &y : b)
-                if (x.always && y.always && x.offset < y.offset + y.width && y.offset < x.offset + x.width) return true;
-        return false;
-    }
-
     // --- ursprünglicher Programmcode, damit Ausschalten sofort wirkt -------
     bool isCode(u64 address) const {
         MemoryInfo info{};
         return R_SUCCEEDED(dmntchtQueryCheatProcessMemory(&info, address)) && (info.perm & Perm_X);
+    }
+
+    // Alle Stellen im Programmcode, die ein Cheat ändert, auch über berechnete Adressen.
+    std::vector<Patch> codeSpots(const std::vector<u32> &code) const {
+        auto out = patches(code);
+        const size_t fixed = out.size();
+        const auto &main = meta.main_nso_extents;
+        for (const u64 held : {0ull, ~0ull})
+            for (const auto &write : trace(code, meta, held).writes) {
+                if (write.address < main.base || write.address + write.width > main.base + main.size) continue;
+                const u64 offset = write.address - main.base;
+                const auto known = [&](const Patch &p) { return p.offset == offset && p.width == write.width; };
+                if (std::none_of(out.begin(), out.begin() + fixed, known) && isCode(write.address)) out.push_back({offset, write.value, write.width, false});
+            }
+        return out;
     }
 
     std::string originalsFile() const { return text("%s/%016lX.org", StateDir, build); }
@@ -701,14 +967,14 @@ private:
 
     std::string restore(size_t index) {
         bool missing = false;
-        for (const auto &spot : patches(cheats[index].code)) {
-            const u64 base = meta.main_nso_extents.base;
+        const u64 base = meta.main_nso_extents.base;
+        std::set<u64> shared;       // hier schreibt noch ein anderer eingeschalteter Cheat
+        for (const auto &other : cheats)
+            if (other.on) for (const auto &p : codeSpots(other.code)) for (u64 at = p.offset & ~3ull; at < p.offset + p.width; at += 4) shared.insert(at);
+        for (const auto &spot : codeSpots(cheats[index].code)) {
             if (!isCode(base + spot.offset)) continue;
             for (u64 at = spot.offset & ~3ull; at < spot.offset + spot.width; at += 4) {
-                bool shared = false;
-                for (const auto &other : cheats)
-                    if (other.on) for (const auto &p : patches(other.code)) shared |= p.offset < at + 4 && at < p.offset + p.width;
-                if (shared) continue;
+                if (shared.count(at)) continue;
                 const auto old = originals.find(at);
                 if (old == originals.end()) { missing = true; continue; }
                 const u32 value = old->second;

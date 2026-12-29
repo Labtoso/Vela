@@ -67,6 +67,49 @@ protected:
     }
 };
 
+struct Button { u32 mask; const char *name; };
+static constexpr Button Buttons[] = {
+    {KEY_L, "L"}, {KEY_R, "R"}, {KEY_ZL, "ZL"}, {KEY_ZR, "ZR"}, {KEY_A, "A"}, {KEY_B, "B"}, {KEY_X, "X"}, {KEY_Y, "Y"},
+    {KEY_DUP, "Hoch"}, {KEY_DDOWN, "Runter"}, {KEY_DLEFT, "Links"}, {KEY_DRIGHT, "Rechts"},
+    {KEY_LSTICK, "Linker Stick"}, {KEY_RSTICK, "Rechter Stick"}, {KEY_PLUS, "Plus"}, {KEY_MINUS, "Minus"}};
+
+static std::string keyNames(u32 keys) {
+    std::string out;
+    for (const auto &button : Buttons) if (keys & button.mask) out += (out.empty() ? "" : " + ") + std::string(button.name);
+    return out.empty() ? "Immer an" : out;
+}
+
+// Was ein eingeschalteter Cheat gerade tut, kurz für Listen und als Satz.
+static std::string effectName(size_t index, bool sentence) {
+    using kern::Effect;
+    const auto &cheat = game.cheats[index];
+    switch (game.effect(index)) {
+        case Effect::Off: return "Aus";
+        case Effect::Works: return sentence ? "Wirkt" : "wirkt";
+        case Effect::Partly: return sentence ? "Wirkt nur zum Teil" : "teilweise";
+        case Effect::Overwritten: return sentence ? "Das Spiel überschreibt den Wert" : "überschrieben";
+        case Effect::Key: { const auto names = keyNames(kern::builtInKeys(cheat.code)); return sentence ? "Wirkt, solange du drückst: " + names : names; }
+        case Effect::Waiting: return sentence ? "Wartet auf den passenden Moment im Spiel" : "wartet";
+        default: return sentence ? "Wirkt erst, wenn dein Spielstand läuft" : "Spielstand laden";
+    }
+}
+
+// Kurz nach dem Einschalten nachsehen und melden, wenn noch etwas fehlt.
+static size_t checkIndex = 0;
+static u32 checkIn = 0;
+static void checkSoon(size_t index) { checkIndex = index; checkIn = 40; }
+static void checkNow() {
+    if (!checkIn || --checkIn) return;
+    if (checkIndex >= game.cheats.size() || !game.cheats[checkIndex].on) return;
+    const auto effect = game.effect(checkIndex);
+    if (effect != kern::Effect::Works && effect != kern::Effect::Off) tell(effectName(checkIndex, true));
+}
+
+static void switchCheat(size_t index, bool on) {
+    if (auto why = game.toggle(index, on); !why.empty()) tell(why);
+    else if (on) checkSoon(index);
+}
+
 static void openAdjust(size_t index);
 
 // --- Cheats einer Gruppe ----------------------------------------------------
@@ -76,6 +119,7 @@ public:
 
     void update() override {
         if (gone()) return;
+        checkNow();
         // Ein Cheat kann einen anderen abschalten, deshalb alle Schalter abgleichen.
         for (auto &[index, item] : items)
             if (index < game.cheats.size() && item->getState() != game.cheats[index].on) item->setState(game.cheats[index].on);
@@ -86,9 +130,7 @@ protected:
         header(label + "   \uE0E2 Anpassen");
         for (size_t index : which) {
             auto *item = new tsl::elm::ToggleListItem(game.cheats[index].name, game.cheats[index].on, "An", "Aus");
-            item->setStateChangedListener([index](bool on) {
-                if (auto why = game.toggle(index, on); !why.empty()) tell(why);
-            });
+            item->setStateChangedListener([index](bool on) { switchCheat(index, on); });
             item->setClickListener([index](u64 keys) {
                 if (!only(keys, KEY_X)) return false;
                 openAdjust(index);
@@ -192,18 +234,6 @@ private:
 };
 
 // --- Cheat anpassen -----------------------------------------------------------
-struct Button { u32 mask; const char *name; };
-static constexpr Button Buttons[] = {
-    {KEY_L, "L"}, {KEY_R, "R"}, {KEY_ZL, "ZL"}, {KEY_ZR, "ZR"}, {KEY_A, "A"}, {KEY_B, "B"}, {KEY_X, "X"}, {KEY_Y, "Y"},
-    {KEY_DUP, "Hoch"}, {KEY_DDOWN, "Runter"}, {KEY_DLEFT, "Links"}, {KEY_DRIGHT, "Rechts"},
-    {KEY_LSTICK, "Linker Stick"}, {KEY_RSTICK, "Rechter Stick"}, {KEY_PLUS, "Plus"}, {KEY_MINUS, "Minus"}};
-
-static std::string keyNames(u32 keys) {
-    std::string out;
-    for (const auto &button : Buttons) if (keys & button.mask) out += (out.empty() ? "" : " + ") + std::string(button.name);
-    return out.empty() ? "Immer an" : out;
-}
-
 class KeyPage : public Page {
 public:
     explicit KeyPage(size_t index) : index(index) {}
@@ -258,8 +288,9 @@ public:
         if (gone()) return;
         auto &cheat = game.cheats[index];
         if (power && power->getState() != cheat.on) power->setState(cheat.on);
-        if (keys) if (auto now = keyNames(cheat.keys); now != shownKeys) keys->setValue(shownKeys = now);
+        if (keys) if (auto now = keyText(); now != shownKeys) keys->setValue(shownKeys = now);
         if (++frame % 30) return;
+        if (state) state->setValue(effectName(index, false));
         for (auto &row : rows) row.item->setValue(show(row.value));
     }
 
@@ -268,11 +299,18 @@ protected:
         auto &cheat = game.cheats[index];
         header(cheat.name);
         power = new tsl::elm::ToggleListItem("Eingeschaltet", cheat.on, "An", "Aus");
-        power->setStateChangedListener([index = index](bool on) { if (auto why = game.toggle(index, on); !why.empty()) tell(why); });
+        power->setStateChangedListener([index = index](bool on) { switchCheat(index, on); });
         list->addItem(power);
+        state = new tsl::elm::ListItem("Zustand", effectName(index, false));
+        state->setClickListener([index = index](u64 pressed) {
+            if (!only(pressed, KEY_A)) return false;
+            tell(effectName(index, true));
+            return true;
+        });
+        list->addItem(state);
         const bool stored = cheat.stored;
         if (stored) {
-            keys = new tsl::elm::ListItem("Taste", shownKeys = keyNames(cheat.keys));
+            keys = new tsl::elm::ListItem("Taste", shownKeys = keyText());
             keys->setClickListener([index = index](u64 pressed) {
                 if (!only(pressed, KEY_A)) return false;
                 if (kern::usesKeys(kern::Game::original(game.cheats[index]))) tell("Dieser Cheat hat schon eine Taste");
@@ -312,8 +350,9 @@ private:
     struct Row { kern::Value value; tsl::elm::ListItem *item; };
     size_t index;
     tsl::elm::ToggleListItem *power = nullptr;
-    tsl::elm::ListItem *keys = nullptr;
+    tsl::elm::ListItem *keys = nullptr, *state = nullptr;
     std::string shownKeys;
+    std::string keyText() const { const auto &cheat = game.cheats[index]; return keyNames(cheat.keys ? cheat.keys : kern::builtInKeys(cheat.code)); }
     std::vector<Row> rows;
     u32 frame = 0;
 
@@ -508,6 +547,36 @@ private:
     void ready() { if (state) state->setValue(found()); }
 };
 
+// --- Prüfen: Was tun die eingeschalteten Cheats gerade? -------------------------
+class CheckPage : public Page {
+public:
+    void update() override {
+        if (gone() || ++frame % 30) return;
+        for (auto &[index, item] : items) item->setValue(effectName(index, false));
+    }
+protected:
+    void fill() override {
+        header("Eingeschaltete Cheats");
+        for (size_t i = 0; i < game.cheats.size(); i++) {
+            if (!game.cheats[i].on || game.cheats[i].role != kern::Normal) continue;
+            auto *item = new tsl::elm::ListItem(game.cheats[i].name, effectName(i, false));
+            item->setClickListener([i](u64 keys) {
+                if (only(keys, KEY_A)) tell(effectName(i, true));
+                else if (only(keys, KEY_X)) openAdjust(i);
+                else return false;
+                return true;
+            });
+            list->addItem(item);
+            items.emplace_back(i, item);
+        }
+        if (items.empty()) note({"Es ist noch kein Cheat eingeschaltet."});
+        else note({"wirkt: steht so im Speicher des Spiels.", "überschrieben: das Spiel rechnet den Wert neu.", "Spielstand laden: im Hauptmenü noch ohne Ziel."});
+    }
+private:
+    std::vector<std::pair<size_t, tsl::elm::ListItem *>> items;
+    u32 frame = 0;
+};
+
 // --- Einstellungen ------------------------------------------------------------
 class SettingsPage : public Page {
 protected:
@@ -568,6 +637,7 @@ protected:
             note(lines);
         }
         header("Mehr");
+        link("Cheats prüfen", "", [] { tsl::changeTo<CheckPage>(); });
         link("Werte suchen", "", [] { tsl::changeTo<SearchPage>(); });
         link("Alle ausschalten", "", [] { const auto why = game.allOff(); tell(why.empty() ? "Alle Cheats sind aus" : why); });
         link("Einstellungen", "", [] { tsl::changeTo<SettingsPage>(); });

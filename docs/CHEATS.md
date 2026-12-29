@@ -1,15 +1,28 @@
 # Vela Cheats
 
-Ein eigenes Cheat-Menü mit eigener Datenbank: rund 227.000 Cheats für 4.800 Spiele in 9.100 Spielversionen. Im Spiel Ultrahand öffnen (*ZL + ZR + Steuerkreuz unten*), zu den Overlays wechseln, *Vela Cheats*.
+Ein eigenes Cheat-Menü mit eigener Datenbank: rund 226.000 Cheats für 4.800 Spiele in 9.100 Spielversionen. Im Spiel Ultrahand öffnen (*ZL + ZR + Steuerkreuz unten*), zu den Overlays wechseln, *Vela Cheats*.
 
 | Taste | Wirkung |
 | --- | --- |
 | A | Cheat an oder aus |
 | X | Cheat anpassen |
 
-- **An und aus:** Beim Ausschalten kommt der ursprüngliche Programmcode zurück, das Spiel muss dafür nicht neu starten. Schreiben zwei Cheats auf dieselbe Stelle, geht der ältere aus.
+- **An und aus:** Beim Ausschalten kommt der ursprüngliche Programmcode zurück, das Spiel muss dafür nicht neu starten. Schreiben zwei Cheats Verschiedenes auf dieselbe Stelle, etwa *480p* und *720p*, geht der ältere aus.
 - **Merken:** Eingeschaltete Cheats sind beim nächsten Start des Spiels wieder an. Abschaltbar unter *Einstellungen*.
 - **Hängt ein Spiel beim Start:** *L* halten und das Spiel starten, dann lädt es ohne Cheats. Danach *Alle ausschalten*.
+
+## Wirkt er?
+
+Kurz nach dem Einschalten sieht das Menü im Spiel nach und meldet, wenn noch etwas fehlt. *Cheats prüfen* zeigt das für alle eingeschalteten.
+
+| Anzeige | Bedeutung |
+| --- | --- |
+| wirkt | Der Wert steht im Speicher des Spiels |
+| Name einer Taste | Wirkt nur, solange du sie drückst |
+| Spielstand laden | Im Hauptmenü gibt es Figur und Inventar noch nicht |
+| wartet | Der Cheat wartet auf eine Situation im Spiel, etwa einen Kampf |
+| überschrieben | Das Spiel rechnet den Wert laufend neu, der Cheat kommt nicht dagegen an |
+| teilweise | Ein Teil der Werte kommt an |
 
 ## Anpassen
 
@@ -32,7 +45,7 @@ Leben ist oft eine Kommazahl, dafür *Art der Zahl* umstellen. Für Balken ohne 
 ## Grenzen
 
 - Ein Cheat passt immer nur zu genau einer Version eines Spiels. Nach einem Spiel-Update fehlen Cheats oft, bis jemand neue macht.
-- Jeder Cheat ist auf gültigen Aufbau geprüft, fehlerhafte sind aussortiert. Ob er im Spiel das tut, was sein Name sagt, kann nur das Spiel zeigen.
+- Jeder Cheat läuft vor der Veröffentlichung durch die Cheat-Engine von Atmosphère, in einem nachgestellten Spiel. Cheats, denen Teile fehlen, werden ergänzt oder aussortiert. Ob er im Spiel das tut, was sein Name sagt, kann nur das Spiel zeigen.
 - Keine Cheats in Online-Spielen. Das verdirbt anderen das Spiel und führt zur Sperre.
 
 ## Herkunft

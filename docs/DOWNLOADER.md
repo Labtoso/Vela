@@ -10,7 +10,7 @@ Die Konsole braucht WLAN. Die Listen lädt der Downloader frisch, sobald du sie 
 
 | Menü | Inhalt |
 | --- | --- |
-| Vela Updater | Pack und Firmware aktualisieren, Änderungen lesen. Rechts: *Erweitert* mit Downloader-Update und Firmware-Archiv |
+| Vela Updater | Pack und Firmware aktualisieren, neue Cheats laden, Änderungen lesen. Rechts: *Erweitert* mit Downloader-Update und Firmware-Archiv |
 | Apps | Homebrew, dazu *Weitere Apps* |
 | Systeme & Payloads | Payloads, Android, Linux, verlorene Starteinträge, weitere Systeme |
 | Emulatoren | RetroArch, Lakka und andere, dazu *Spiele* |
