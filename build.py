@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Baut das CFW-Pack: Releases laden, zusammenstellen, prüfen, als ZIP ausgeben.
 
-Aufruf:  python build.py [--version 2026.01.01] [--repo Besitzer/Name] [--check]
+Aufruf:  python build.py [--version 1.0.0] [--repo Besitzer/Name] [--check]
 Ein GITHUB_TOKEN in der Umgebung erhöht das Abruflimit der GitHub-API.
 """
 import argparse
-import datetime
 import hashlib
 import io
 import json
@@ -264,13 +263,14 @@ def pack(path):
 
 def main():
     parser = argparse.ArgumentParser(description="Baut das CFW-Pack.")
-    parser.add_argument("--version", default=datetime.date.today().strftime("%Y.%m.%d"))
+    parser.add_argument("--version", help="ohne Angabe: Reihe aus pack.toml mit .0")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "Labtoso/Vela"))
     parser.add_argument("--check", action="store_true", help="nur Versionen ermitteln, nichts bauen")
     args = parser.parse_args()
 
     config = tomllib.loads((ROOT / "pack.toml").read_text(encoding="utf-8"))
     name = config["pack"]["name"]
+    version = args.version or f"{config['pack']['version']}.0"
     shutil.rmtree(SD, ignore_errors=True)
     DIST.mkdir(exist_ok=True)
 
@@ -294,7 +294,7 @@ def main():
     try:
         cheat_version, titles = install_cheats(config["pack"]["cheats"])
         print(f"  {'Cheats':<22} {cheat_version} ({titles} Titel)")
-        finish(name, args.version, args.repo)
+        finish(name, version, args.repo)
         verify()
     except (BuildError, ValueError) as error:
         sys.exit(f"Fehler: {error}")
@@ -302,7 +302,7 @@ def main():
     pack(archive)
     rows = "\n".join(f"| {key} | {value} |" for key, value in versions.items())
     (DIST / "notes.md").write_text(f"| Bestandteil | Version |\n| --- | --- |\n{rows}\n", encoding="utf-8")
-    print(f"\n{archive.relative_to(ROOT)}  {archive.stat().st_size / 2**20:.1f} MiB  Version {args.version}")
+    print(f"\n{archive.relative_to(ROOT)}  {archive.stat().st_size / 2**20:.1f} MiB  Version {version}")
 
 
 if __name__ == "__main__":

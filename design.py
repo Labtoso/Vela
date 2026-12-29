@@ -1,7 +1,6 @@
 """Zeichnet alle Grafiken des Packs: Bootlogos, Nyx-Hintergrund und Icons."""
 import io
 import math
-import random
 import struct
 from pathlib import Path
 
@@ -13,62 +12,50 @@ CLAY = (158, 74, 20)
 CORE = (250, 196, 140)
 BONE = (242, 237, 232)
 ASH = (163, 155, 147)
-FONT = Path(__file__).parent / "assets" / "MuseoModerno.ttf"
+FONT = Path(__file__).parent / "assets" / "Megrim.ttf"
 SCALE = 4
 
 
-def galaxy(width, height, radius, count, dot, background=NIGHT, colors=(CORE, EMBER, CLAY), center=None):
-    """Spiralgalaxie aus einzelnen Punkten, gestreut entlang zweier logarithmischer Arme."""
-    rng = random.Random(11)
+def galaxy(width, height, radius, background=NIGHT, colors=(CORE, EMBER, CLAY), center=None):
+    """Spiralgalaxie aus wenigen geschwungenen Flächen, zwei gleiche Arme um einen Kern."""
     big = Image.new("RGBA", (width * SCALE, height * SCALE), (*background, 255) if background else (0, 0, 0, 0))
     draw = ImageDraw.Draw(big)
     cx, cy = center or (width / 2, height / 2)
-    tilt = math.radians(-27)
-    cells = {}
+    unit = radius / 262
+    tilt = math.radians(-25)
 
-    for _ in range(count):
-        kind = rng.random()
-        flat = 0.42
-        if kind < 0.20:  # Kern
-            r, angle, flat = radius * abs(rng.gauss(0, 0.085)), rng.uniform(0, math.tau), 0.58
-        elif kind < 0.90:  # Arme
-            r = radius * (0.07 + 0.93 * rng.random() ** 1.25)
-            angle = rng.choice((0, math.pi)) + 2.03 * math.log(r / (radius * 0.07))
-            angle += rng.gauss(0, 0.17 + 0.10 * (1 - r / radius))
-            r *= 1 + rng.gauss(0, 0.03)
-        else:  # lose Sterne dazwischen
-            r, angle = radius * 1.05 * rng.random() ** 0.7, rng.uniform(0, math.tau)
-        x, y = r * math.cos(angle), r * math.sin(angle) * flat
-        px = cx + x * math.cos(tilt) - y * math.sin(tilt)
-        py = cy + x * math.sin(tilt) + y * math.cos(tilt)
-        size = dot * (rng.uniform(0.55, 1.0) + (0.9 if rng.random() < 0.035 else 0))
+    def place(r, angle):
+        x, y = r * math.cos(angle) * unit, r * math.sin(angle) * 0.5 * unit
+        return ((cx + x * math.cos(tilt) - y * math.sin(tilt)) * SCALE,
+                (cy + x * math.sin(tilt) + y * math.cos(tilt)) * SCALE)
 
-        # Punkte dürfen sich nicht berühren, sonst verklumpt die Zeichnung.
-        cell = (int(px / 4), int(py / 4))
-        near = (q for i in (-1, 0, 1) for j in (-1, 0, 1) for q in cells.get((cell[0] + i, cell[1] + j), ()))
-        if any((px - qx) ** 2 + (py - qy) ** 2 < (size + qs) ** 2 * 1.05 for qx, qy, qs in near):
-            continue
-        cells.setdefault(cell, []).append((px, py, size))
-        far = min(r / radius, 1)
-        color = colors[0] if far < 0.09 else colors[1] if rng.random() > far * 0.75 else colors[2]
-        draw.ellipse([v * SCALE for v in (px - size, py - size, px + size, py + size)], fill=color)
+    # Winkel und Radius am Anfang und Ende, größte Breite, Farbe.
+    strokes = ((0.2, 4.3, 58, 262, 27, colors[1]), (1.5, 4.7, 66, 214, 9, colors[2]), (-0.6, 1.9, 44, 92, 8, colors[2]))
+    for arm in (0, math.pi):
+        for a0, a1, r0, r1, thick, color in strokes:
+            outer, inner = [], []
+            for step in range(300):
+                t = step / 299
+                angle = arm + a0 + (a1 - a0) * t
+                r = r0 + (r1 - r0) * t ** 1.15
+                half = thick * math.sin(math.pi * t ** 0.62) ** 1.1 / 2 if 0 < t < 1 else 0
+                outer.append(place(r + half, angle))
+                inner.append(place(r - half, angle))
+            draw.polygon(outer + inner[::-1], fill=color)
+    core = 19 * unit
+    draw.ellipse([v * SCALE for v in (cx - core, cy - core, cx + core, cy + core)], fill=colors[0])
     return big.resize((width, height), Image.LANCZOS)
-
-
-def font(size, weight):
-    face = ImageFont.truetype(str(FONT), size)
-    face.set_variation_by_axes([weight])
-    return face
 
 
 def boot_image(name=None, version=None):
     """Mit Name und Version für hekate, ohne Text für die Stufen danach."""
-    image = galaxy(1280, 720, 265, 13000, 1.25, center=(640, 310 if name else 360))
+    image = galaxy(1280, 720, 262, center=(640, 290 if name else 360))
     draw = ImageDraw.Draw(image)
+    # Megrim ist sehr dünn, die Kontur hält die Schrift auf dem kleinen Panel lesbar.
     if name:
-        draw.text((640, 560), name, font=font(68, 700), fill=BONE, anchor="ms")
+        draw.text((640, 610), name, font=ImageFont.truetype(str(FONT), 112), fill=BONE, anchor="ms", stroke_width=1)
     if version:
-        draw.text((1280 - 40, 720 - 36), version, font=font(20, 600), fill=ASH, anchor="rs")
+        draw.text((1236, 680), version, font=ImageFont.truetype(str(FONT), 28), fill=ASH, anchor="rs", stroke_width=1)
     return image
 
 
@@ -101,7 +88,7 @@ def splash(package3):
 
 def system_logo_patches(offsets):
     """IPS-Patches, die das Logo beim Systemstart ersetzen (308 x 350, RGBA)."""
-    pixels = galaxy(308, 350, 146, 5200, 0.95, background=None).tobytes()
+    pixels = galaxy(308, 350, 146, background=None).tobytes()
     for build_id, offset in offsets.items():
         out = io.BytesIO()
         out.write(b"PATCH")
@@ -174,24 +161,24 @@ def _gauge(line, ring, box):
 
 
 def icons():
-    yield "emummc_nobox", galaxy(192, 192, 88, 2400, 0.95, background=None)
+    yield "emummc_nobox", galaxy(192, 192, 88, background=None)
     for name, paint in (("overclock", _gauge), ("repair", _repair), ("files", _files), ("key", _key), ("chip", _chip), ("pulse", _pulse)):
         yield f"{name}_nobox", _icon(paint)
 
 
 def nyx_background():
     # Sehr zurückhaltend, damit die Menütexte lesbar bleiben.
-    return galaxy(1280, 720, 420, 16000, 1.5, colors=((52, 34, 20), (38, 26, 17), (26, 20, 16)), center=(960, 430))
+    return galaxy(1280, 720, 420, colors=((52, 34, 20), (38, 26, 17), (26, 20, 16)), center=(960, 430))
 
 
 if __name__ == "__main__":
     out = Path("dist/design")
     out.mkdir(parents=True, exist_ok=True)
-    boot_image("Vela", "2026.01.01").convert("RGB").save(out / "bootlogo.png")
+    boot_image("Vela", "1.0.0").convert("RGB").save(out / "bootlogo.png")
     boot_image().convert("RGB").save(out / "logo.png")
     nyx_background().convert("RGB").save(out / "nyx.png")
     system = Image.new("RGBA", (308, 350), (0, 0, 0, 255))
-    system.alpha_composite(galaxy(308, 350, 146, 5200, 0.95, background=None))
+    system.alpha_composite(galaxy(308, 350, 146, background=None))
     system.convert("RGB").save(out / "system.png")
     sheet = Image.new("RGBA", (192 * 7, 192), (*NIGHT, 255))
     for i, (_, icon) in enumerate(icons()):

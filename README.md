@@ -115,9 +115,11 @@ Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`.
 
 Der Build bricht ab, wenn ein Starteintrag keine emuMMC erzwingt, die Seriennummer nicht ausgeblendet wird oder die DNS-Sperre fehlt.
 
+Versionen folgen dem Muster `1.0.0`. Die letzte Stelle zählt jeder Lauf selbst hoch, die ersten beiden stehen als `version` in `pack.toml`.
+
 ## Bekannte Grenzen
 
 - Das Logo beim Systemstart ist an die Firmware gebunden. Für eine neue Firmware erscheint das Nintendo-Logo, bis [switch-logo-patcher](https://github.com/friedkeenan/switch-logo-patcher) sie kennt. Das Bootlogo mit Version ist davon unabhängig.
 - Themes für das Home-Menü brauchen nach jedem Firmware-Update neue Patches.
 
-Alle Programme gehören ihren Autoren und stehen unter deren Lizenzen. Schrift im Bootlogo: MuseoModerno, SIL Open Font License.
+Alle Programme gehören ihren Autoren und stehen unter deren Lizenzen. Schrift im Bootlogo: Megrim, SIL Open Font License.
