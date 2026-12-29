@@ -4,6 +4,7 @@
 # asset   regulärer Ausdruck, der genau eine Datei des Releases trifft
 # nro     Ziel, wenn es um eine einzelne .nro geht (auch aus einem ZIP heraus)
 #         Ohne nro wird das ZIP in das Hauptverzeichnis der SD-Karte entpackt.
+# seite   zweite Seite der Liste, umschaltbar mit links und rechts
 # neustart  Hinweis, dass erst ein Neustart das Programm aktiviert
 # lager   Archiv aus mirror.toml, das hier als ZIP bereitliegt
 
@@ -19,6 +20,26 @@ gruppe = "Streaming und Medien"
 name = "SwitchWave"
 repo = "averne/SwitchWave"
 asset = '(?i)^switchwave.*\.zip$'
+
+[[apps]]
+gruppe = "Streaming und Medien"
+name = "Switchfin"
+repo = "dragonflylee/switchfin"
+asset = '^Switchfin\.nro$'
+nro = "switch/Switchfin/Switchfin.nro"
+
+[[apps]]
+gruppe = "Streaming und Medien"
+name = "NXMP"
+repo = "proconsule/nxmp"
+asset = '(?i)^nxmp.*\.zip$'
+
+[[apps]]
+gruppe = "Streaming und Medien"
+name = "Akira"
+repo = "xlanor/akira"
+asset = '(?i)^akira\.nro$'
+nro = "switch/Akira/akira.nro"
 
 [[apps]]
 gruppe = "Dateien und Spielstände"
@@ -44,42 +65,155 @@ nro = "switch/nxdumptool/nxdumptool.nro"
 [[apps]]
 gruppe = "Dateien und Spielstände"
 name = "NX Activity Log"
-repo = "tallbl0nde/NX-Activity-Log"
+repo = "zdm65477730/NX-Activity-Log"
 asset = '(?i)^nx-activity-log.*\.nro$'
 nro = "switch/NX-Activity-Log/NX-Activity-Log.nro"
 
 [[apps]]
-gruppe = "Controller und Anzeige"
-name = "MissionControl"
-repo = "ndeadly/MissionControl"
-asset = '(?i)^missioncontrol.*\.zip$'
+gruppe = "Dateien und Spielstände"
+name = "Goldleaf"
+repo = "XorTroll/Goldleaf"
+asset = '(?i)^goldleaf.*\.nro$'
+nro = "switch/Goldleaf/Goldleaf.nro"
+
+[[apps]]
+gruppe = "Dateien und Spielstände"
+name = "Awoo Installer"
+repo = "Huntereb/Awoo-Installer"
+asset = '(?i)^awoo.*\.zip$'
+
+[[apps]]
+gruppe = "Dateien und Spielstände"
+name = "Neumann"
+repo = "turtle-insect/Neumann"
+asset = '(?i)^neumann.*\.nro$'
+nro = "switch/Neumann/Neumann.nro"
+
+[[apps]]
+gruppe = "Amiibo"
+name = "emuiibo"
+repo = "XorTroll/emuiibo"
+asset = '(?i)^emuiibo.*\.zip$'
 neustart = true
 
 [[apps]]
-gruppe = "Controller und Anzeige"
-name = "sys-con"
-repo = "o0Zz/sys-con"
-asset = '(?i)^sys-con.*\.zip$'
-neustart = true
+gruppe = "Amiibo"
+name = "Amiigo"
+repo = "CompSciOrBust/Amiigo"
+asset = '(?i)^amiigo.*\.nro$'
+nro = "switch/Amiigo/Amiigo.nro"
 
 [[apps]]
-gruppe = "Controller und Anzeige"
+gruppe = "Amiibo"
+name = "Amiibo Generator"
+repo = "yusufakg/AmiiboGenerator"
+asset = '(?i)^amiibogenerator.*\.nro$'
+nro = "switch/AmiiboGenerator/AmiiboGenerator.nro"
+
+[[apps]]
+gruppe = "System"
+name = "Hekate Toolbox"
+repo = "WerWolv/Hekate-Toolbox"
+asset = '(?i)\.nro$'
+nro = "switch/HekateToolbox/HekateToolbox.nro"
+
+[[apps]]
+gruppe = "System"
+name = "Linkalho"
+repo = "impeeza/linkalho"
+asset = '(?i)^linkalho.*\.(zip|nro)$'
+nro = "switch/linkalho/linkalho.nro"
+
+[[apps]]
+seite = "Overlays und Module"
+gruppe = "Overlays"
 name = "Fizeau"
 repo = "averne/Fizeau"
 asset = '(?i)^fizeau.*\.zip$'
 neustart = true
 
 [[apps]]
-gruppe = "Controller und Anzeige"
-name = "emuiibo"
-repo = "XorTroll/emuiibo"
-asset = '(?i)^emuiibo.*\.zip$'
+seite = "Overlays und Module"
+gruppe = "Overlays"
+name = "SysDVR"
+repo = "zdm65477730/sysdvr-overlay"
+asset = '(?i)\.zip$'
 neustart = true
+
+[[apps]]
+seite = "Overlays und Module"
+gruppe = "Module"
+name = "MissionControl"
+repo = "ndeadly/MissionControl"
+asset = '(?i)^missioncontrol.*\.zip$'
+neustart = true
+
+[[apps]]
+seite = "Overlays und Module"
+gruppe = "Module"
+name = "sys-con"
+repo = "o0Zz/sys-con"
+asset = '(?i)^sys-con.*\.zip$'
+neustart = true
+
+[[apps]]
+seite = "Overlays und Module"
+gruppe = "Module"
+name = "ldn_mitm"
+repo = "DefenderOfHyrule/ldn_mitm"
+asset = '(?i)^ldn.*\.zip$'
+neustart = true
+
+[[apps]]
+seite = "Overlays und Module"
+gruppe = "Module"
+name = "NX-FanControl"
+repo = "auggeythecat/NX-FanControl-recomp"
+asset = '(?i)\.zip$'
+neustart = true
+
+[[apps]]
+seite = "Overlays und Module"
+gruppe = "Module"
+name = "Switch Frame Tap"
+repo = "TomasUribe/switch-frame-tap"
+asset = '(?i)\.zip$'
+neustart = true
+
+[[apps]]
+seite = "Overlays und Module"
+gruppe = "Module"
+name = "sys-botbase"
+repo = "olliz0r/sys-botbase"
+asset = '(?i)^sys-?botbase.*\.zip$'
+neustart = true
+
+[[apps]]
+seite = "Overlays und Module"
+gruppe = "Module"
+name = "TriPlayer"
+repo = "DefenderOfHyrule/TriPlayer"
+asset = '(?i)^triplayer.*\.zip$'
+neustart = true
+
+[[apps]]
+seite = "Overlays und Module"
+gruppe = "Pakete"
+name = "Memory Kit"
+repo = "ppkantorski/Memory-Kit"
+asset = '(?i)^memory.?kit\.zip$'
 
 [[emulatoren]]
 gruppe = "Viele Konsolen"
 name = "RetroArch"
 lager = "retroarch"
+
+[[emulatoren]]
+gruppe = "Viele Konsolen"
+name = "tico"
+repo = "ticohq/tico"
+asset = '(?i)^tico.*\.nro$'
+nro = "switch/tico/tico.nro"
 
 [[emulatoren]]
 gruppe = "Nintendo"
@@ -92,6 +226,13 @@ name = "NooDS"
 repo = "Hydr8gon/NooDS"
 asset = '(?i)^noods.*switch.*\.(zip|nro)$'
 nro = "switch/NooDS/NooDS.nro"
+
+[[emulatoren]]
+gruppe = "Nintendo"
+name = "melonDS"
+repo = "ArcDelta/melonDS"
+asset = '(?i)\.nro$'
+nro = "switch/melonDS/melonDS.nro"
 
 [[emulatoren]]
 gruppe = "Sony und Sega"

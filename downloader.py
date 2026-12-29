@@ -129,7 +129,8 @@ def main():
     cache = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.exists() else {}
     fresh = {}
     for title, entries in config.items():
-        text, group = [f";title={title.capitalize()}", ""], None
+        text, group, page = [f";title={title.capitalize()}", ""], None, None
+        paged = any("seite" in entry for entry in entries)
         for entry in entries:
             source = from_github if "repo" in entry else from_lineage if "lineage" in entry else from_store
             try:
@@ -142,10 +143,17 @@ def main():
                     continue
                 version, steps = kept
             fresh[entry["name"]] = [version, steps]
+            if paged and entry.get("seite", title.capitalize()) != page:
+                page, group = entry.get("seite", title.capitalize()), None
+                text += [f"[@{page}]", ""]
             if entry["gruppe"] != group:
                 group = entry["gruppe"]
                 text += [f"[{group}]", ""]
             text.append(item(entry, version, steps))
+        if title == "apps":
+            text += ["[Gut zu wissen]", ";mode=table", ";alignment=left", ";spacing=4", ";section_text_color=text",
+                     "'Module starten mit der Konsole.' = ''", "'Bleibt der Start danach hängen: den neuen' = ''",
+                     "'Ordner in atmosphere/contents löschen.' = ''", ""]
         if title == "systeme":
             text += ["[Danach in hekate]", ";mode=table", ";alignment=left", ";spacing=4", ";section_text_color=text",
                      "'Android und Ubuntu brauchen eine eigene' = ''", "'Partition: Tools, Partition SD Card.' = ''",
