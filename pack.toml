@@ -139,7 +139,7 @@ expect = ["atmosphere/kips/hoc.kip", "atmosphere/exosphere.bin", "atmosphere/con
 name = "HOC Toolkit"
 repo = "ppkantorski/HOC-Toolkit"
 asset = '(?i)^hoc.?toolkit\.zip$'
-unzip = "switch/.packages"
+unzip = ""
 expect = ["switch/.packages/HOC Toolkit/package.ini"]
 
 [[source]]
@@ -190,14 +190,14 @@ copy = "switch/.overlays/dns-mitm_manager.ovl"
 name = "Alchemist"
 repo = "ppkantorski/Alchemist"
 asset = '^Alchemist\.zip$'
-unzip = "switch/.packages"
+unzip = ""
 expect = ["switch/.packages/Alchemist/package.ini"]
 
 [[source]]
 name = "Memory Kit"
 repo = "ppkantorski/Memory-Kit"
 asset = '(?i)^memory.?kit\.zip$'
-unzip = "switch/.packages"
+unzip = ""
 
 [[source]]
 name = "Cool Curves"
