@@ -300,21 +300,20 @@
  "Armada OS": [
   "switch-2026.12.08",
   [
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/armada-switch-sd-files.zip' /config/vela/laden.zip",
-   "unzip /config/vela/laden.zip /config/vela/entpackt/",
-   "move '/config/vela/entpackt/bootloader/' /bootloader/",
-   "move '/config/vela/entpackt/switchroot/' /switchroot/",
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/l4t.00' /switchroot/install/l4t.00",
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/l4t.01' /switchroot/install/l4t.01",
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/l4t.02' /switchroot/install/l4t.02",
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/l4t.03' /switchroot/install/l4t.03",
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/l4t.04' /switchroot/install/l4t.04",
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/l4t.05' /switchroot/install/l4t.05",
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/l4t.06' /switchroot/install/l4t.06",
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/l4t.07' /switchroot/install/l4t.07",
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/l4t.08' /switchroot/install/l4t.08",
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/l4t.09' /switchroot/install/l4t.09",
-   "download 'https://github.com/ETCHDEV/armada/releases/download/switch-2026.12.08/l4t.10' /switchroot/install/l4t.10"
+   "download https://raw.githubusercontent.com/Labtoso/Vela/main/downloader/ini/l4t_teile.ini /config/vela/l4t_teile.ini",
+   "exec anfang /config/vela/l4t_teile.ini",
+   "exec start /config/vela/l4t_teile.ini",
+   "exec l4t.00 /config/vela/l4t_teile.ini",
+   "exec l4t.01 /config/vela/l4t_teile.ini",
+   "exec l4t.02 /config/vela/l4t_teile.ini",
+   "exec l4t.03 /config/vela/l4t_teile.ini",
+   "exec l4t.04 /config/vela/l4t_teile.ini",
+   "exec l4t.05 /config/vela/l4t_teile.ini",
+   "exec l4t.06 /config/vela/l4t_teile.ini",
+   "exec l4t.07 /config/vela/l4t_teile.ini",
+   "exec l4t.08 /config/vela/l4t_teile.ini",
+   "exec l4t.09 /config/vela/l4t_teile.ini",
+   "exec l4t.10 /config/vela/l4t_teile.ini"
   ]
  ],
  "Ubuntu Jammy": [
