@@ -294,7 +294,7 @@
    "download 'https://downloads.sourceforge.net/project/crdroid/nx_tab/11.x/recovery/bootlogo_android-20260526.bmp' /switchroot/android/bootlogo_android.bmp",
    "download 'https://downloads.sourceforge.net/project/crdroid/nx_tab/11.x/recovery/icon_android_hue-20260526.bmp' /switchroot/android/icon_android_hue.bmp",
    "download 'https://downloads.sourceforge.net/project/crdroid/nx_tab/11.x/recovery/android-20260526.ini' /bootloader/ini/android.ini",
-   "download 'https://downloads.sourceforge.net/project/crdroid/nx_tab/11.x/crDroidAndroid-15.0-20260526-nx_tab-v11.16.zip' /switchroot/install/crDroidAndroid-15.0-20260526-nx_tab-v11.16.zip"
+   "download 'https://downloads.sourceforge.net/project/crdroid/nx_tab/crDroidAndroid-15.0-20260526-nx_tab-v11.16.zip' /switchroot/install/crDroidAndroid-15.0-20260526-nx_tab-v11.16.zip"
   ]
  ],
  "Armada OS": [
