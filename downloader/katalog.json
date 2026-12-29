@@ -316,6 +316,23 @@
    "exec l4t.10 /config/vela/l4t_teile.ini"
   ]
  ],
+ "Fedora": [
+  "42-2026-05-26",
+  [
+   "download https://github.com/Labtoso/Vela/releases/download/lager/fedora_42-2026-05-26_1von4.zip /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /",
+   "delete /config/vela/laden.zip",
+   "download https://github.com/Labtoso/Vela/releases/download/lager/fedora_42-2026-05-26_2von4.zip /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /",
+   "delete /config/vela/laden.zip",
+   "download https://github.com/Labtoso/Vela/releases/download/lager/fedora_42-2026-05-26_3von4.zip /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /",
+   "delete /config/vela/laden.zip",
+   "download https://github.com/Labtoso/Vela/releases/download/lager/fedora_42-2026-05-26_4von4.zip /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /",
+   "delete /config/vela/laden.zip"
+  ]
+ ],
  "Ubuntu Bionic": [
   "5.1.1-2023-06-12",
   [
