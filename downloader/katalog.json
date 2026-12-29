@@ -1,4 +1,10 @@
 {
+ "Homebrew App Store": [
+  "v2.3.2",
+  [
+   "download 'https://github.com/fortheusers/hb-appstore/releases/download/v2.3.2/appstore.nro' '/switch/appstore/appstore.nro'"
+  ]
+ ],
  "Moonlight": [
   "v1.5.0",
   [
@@ -80,6 +86,12 @@
    "download 'https://github.com/turtle-insect/Neumann/releases/download/0.0.33/Neumann.nro' '/switch/Neumann/Neumann.nro'"
   ]
  ],
+ "ezRemote Client": [
+  "1.17",
+  [
+   "download 'https://github.com/cy33hc/switch-ezremote-client/releases/download/1.17/ezremote-client.nro' '/switch/ezremote-client/ezremote-client.nro'"
+  ]
+ ],
  "emuiibo": [
   "1.1.3",
   [
@@ -118,6 +130,12 @@
    "move '/config/vela/entpackt/switch/linkalho/linkalho.nro' '/switch/linkalho/linkalho.nro'"
   ]
  ],
+ "IconGrabber": [
+  "v1.0.1",
+  [
+   "download 'https://github.com/Slluxx/IconGrabber/releases/download/v1.0.1/IconGrabber.nro' '/switch/IconGrabber/IconGrabber.nro'"
+  ]
+ ],
  "Fizeau": [
   "v2.8.3",
   [
@@ -137,6 +155,21 @@
    "unzip /config/vela/laden.zip /config/vela/entpackt/",
    "move '/config/vela/entpackt/atmosphere/' /atmosphere/",
    "move '/config/vela/entpackt/switch/' /switch/"
+  ]
+ ],
+ "MasterVolume": [
+  "v1.2.3",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/averne/MasterVolume/releases/download/v1.2.3/MasterVolume-1.2.3.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/MasterVolume-1.2.3/switch/.overlays/MasterVolume.ovl' '/switch/.overlays/MasterVolume.ovl'"
+  ]
+ ],
+ "Tetris": [
+  "v0.5.2",
+  [
+   "download 'https://github.com/ppkantorski/Tetris-Overlay/releases/download/v0.5.2/tetris.ovl' '/switch/.overlays/tetris.ovl'"
   ]
  ],
  "MissionControl": [
@@ -256,6 +289,15 @@
    "download 'https://github.com/ArcDelta/melonDS/releases/download/7.2.1/melonDS.nro' '/switch/melonDS/melonDS.nro'"
   ]
  ],
+ "rokuyon": [
+  "2026-06-14",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/Hydr8gon/rokuyon/releases/download/release/rokuyon-switch.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/rokuyon.nro' '/switch/rokuyon/rokuyon.nro'"
+  ]
+ ],
  "PPSSPP": [
   "1.2.2",
   [
@@ -321,6 +363,187 @@
    "download https://github.com/Labtoso/Vela/releases/download/lager/lakka_6.1_2von2.zip /config/vela/laden.zip",
    "unzip /config/vela/laden.zip /",
    "delete /config/vela/laden.zip"
+  ]
+ ],
+ "Vanilla": [
+  "2026-12-10",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/vanilla-wiiu/vanilla/releases/download/continuous/vanilla-nintendoswitch-image.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/bootloader/' /bootloader/",
+   "move '/config/vela/entpackt/switchroot/' /switchroot/"
+  ]
+ ],
+ "DumpNX": [
+  "v0.1.1",
+  [
+   "download 'https://git.niklascfw.de/OmniNX/DumpNX/releases/download/v0.1.1/DumpNX.bin' '/bootloader/payloads/DumpNX.bin'"
+  ]
+ ],
+ "Sphaira": [
+  "1.1.6",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/NaGaa95/sphaira/releases/download/1.1.6/sphaira.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/config/' /config/",
+   "move '/config/vela/entpackt/switch/' /switch/"
+  ]
+ ],
+ "JKSV": [
+  "12/02/2025",
+  [
+   "download 'https://github.com/J-D-K/JKSV/releases/download/12/02/2025/JKSV.nro' '/switch/JKSV/JKSV.nro'"
+  ]
+ ],
+ "DBI": [
+  "921",
+  [
+   "download 'https://github.com/rashevskyv/DBIPatcher/releases/download/921/DBI.nro' '/switch/DBI/DBI.nro'"
+  ]
+ ],
+ "DBI (Deutsch)": [
+  "921",
+  [
+   "download 'https://github.com/rashevskyv/DBIPatcher/releases/download/921/DBI.nro' '/switch/DBI/DBI.nro'",
+   "download 'https://github.com/rashevskyv/DBIPatcher/releases/download/921/translation_de.bin' '/switch/DBI/translation.bin'"
+  ]
+ ],
+ "ftpd": [
+  "v3.2.1",
+  [
+   "download 'https://github.com/mtheall/ftpd/releases/download/v3.2.1/ftpd.nro' '/switch/ftpd/ftpd.nro'"
+  ]
+ ],
+ "Breeze": [
+  "beta129.14",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/tomvita/Breeze-Beta/releases/download/beta129.14/Breeze.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/switch/breeze/Breeze.nro' '/switch/Breeze/Breeze.nro'"
+  ]
+ ],
+ "AIO-Switch-Updater": [
+  "2.23.3",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/HamletDuFromage/aio-switch-updater/releases/download/2.23.3/aio-switch-updater.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/switch/' /switch/"
+  ]
+ ],
+ "DNS-Tester": [
+  "v1.1.0",
+  [
+   "download 'https://github.com/meganukebmp/Switch_90DNS_tester/releases/download/v1.1.0/Switch_90DNS_tester.nro' '/switch/dns_tester/dns_tester.nro'"
+  ]
+ ],
+ "Themezer": [
+  "v4.0.3",
+  [
+   "download 'https://github.com/ThemezerNX/Themezer-NX/releases/download/v4.0.3/themezer-nx.nro' '/switch/themezer-nx/themezer-nx.nro'"
+  ]
+ ],
+ "NXThemes Installer": [
+  "nxt-3.0.2",
+  [
+   "download 'https://github.com/exelix11/SwitchThemeInjector/releases/download/nxt-3.0.2/NXThemesInstaller.nro' '/switch/NXThemesInstaller/NXThemesInstaller.nro'"
+  ]
+ ],
+ "SimpleModDownloader": [
+  "2.3.0",
+  [
+   "download 'https://github.com/PoloNX/SimpleModDownloader/releases/download/2.3.0/SimpleModDownloader.nro' '/switch/SimpleModDownloader/SimpleModDownloader.nro'"
+  ]
+ ],
+ "SimpleModAlchemist": [
+  "v1.1.2",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/gtiersma/Simple_Mod_Alchemist/releases/download/v1.1.2/simple-mod-alchemist_v1_1_2.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/switch/Simple_Mod_Alchemist.nro' '/switch/Simple_Mod_Alchemist/Simple_Mod_Alchemist.nro'"
+  ]
+ ],
+ "NXGallery": [
+  "2.0.0",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/iUltimateLP/NXGallery/releases/download/2.0.0/NXGallery_2.0.0-42bd544.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/switch/NXGallery.nro' '/switch/NXGallery/NXGallery.nro'"
+  ]
+ ],
+ "Furmark-NX": [
+  "v0.7.0",
+  [
+   "download 'https://github.com/Anxietytimmy/Furmark-NX/releases/download/v0.7.0/Furmark-NX.nro' '/switch/Furmark-NX/Furmark-NX.nro'"
+  ]
+ ],
+ "Status Monitor": [
+  "v1.4.1+r5",
+  [
+   "download 'https://github.com/ppkantorski/Status-Monitor-Overlay/releases/download/v1.4.1%2Br5/Status-Monitor-Overlay.ovl' '/switch/.overlays/Status-Monitor-Overlay.ovl'"
+  ]
+ ],
+ "EdiZon Overlay": [
+  "v1.0.15",
+  [
+   "download 'https://github.com/proferabg/EdiZon-Overlay/releases/download/v1.0.15/ovlEdiZon.ovl' '/switch/.overlays/ovlEdiZon.ovl'"
+  ]
+ ],
+ "FPSLocker": [
+  "3.5.1",
+  [
+   "download 'https://github.com/masagrator/FPSLocker/releases/download/3.5.1/FPSLocker.ovl' '/switch/.overlays/FPSLocker.ovl'"
+  ]
+ ],
+ "ReverseNX-RT": [
+  "2.2.1",
+  [
+   "download 'https://github.com/masagrator/ReverseNX-RT/releases/download/2.2.1/ReverseNX-RT-ovl.ovl' '/switch/.overlays/ReverseNX-RT-ovl.ovl'"
+  ]
+ ],
+ "Sysmodules": [
+  "v1.5.3",
+  [
+   "download 'https://github.com/ppkantorski/ovl-sysmodules/releases/download/v1.5.3/ovlSysmodules.ovl' '/switch/.overlays/ovlSysmodules.ovl'"
+  ]
+ ],
+ "QuickNTP": [
+  "1.6.0+r6",
+  [
+   "download 'https://github.com/ppkantorski/QuickNTP/releases/download/1.6.0%2Br6/QuickNTP.ovl' '/switch/.overlays/QuickNTP.ovl'"
+  ]
+ ],
+ "DNS-MITM Manager": [
+  "0.2.0",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/sthetix/DNS-MITM_Manager/releases/download/0.2.0/DNS-MITM_Manager.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/switch/.overlays/DNS-MITM_Manager.ovl' '/switch/.overlays/dns-mitm_manager.ovl'"
+  ]
+ ],
+ "SaltyNX": [
+  "2.1.5",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/masagrator/SaltyNX/releases/download/2.1.5/SaltyNX.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/SaltySD/' /SaltySD/",
+   "move '/config/vela/entpackt/atmosphere/' /atmosphere/"
+  ]
+ ],
+ "Alchemist": [
+  "v1.0.6",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/ppkantorski/Alchemist/releases/download/v1.0.6/Alchemist.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/switch/' /switch/"
   ]
  ],
  "Firmware": [
