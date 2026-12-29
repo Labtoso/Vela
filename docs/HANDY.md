@@ -39,7 +39,7 @@ Handys formatieren große Karten oft als exFAT. Das ist für dieses Pack ungeeig
 
 ## 3. Switch starten
 
-**Mit Modchip:** Karte einlegen und einschalten. Ausführlich in der [Modchip-Anleitung](MODCHIP.md).
+**Mit Modchip:** Karte einlegen und einschalten. Der ganze Weg mit Modchip und Handy steht in der [Modchip-Anleitung](MODCHIP.md).
 
 **Ohne Modchip, mit Android:**
 
@@ -64,4 +64,4 @@ Weiter mit Schritt 5 der [Installation](../README.md#installation). Beim Partiti
 
 ## Aktualisieren
 
-Auf der Konsole über den AIO-Switch-Updater. Dafür brauchst du weder Handy noch Kartenleser.
+Auf der Konsole über den [Vela-Downloader](DOWNLOADER.md). Dafür brauchst du weder Handy noch Kartenleser.

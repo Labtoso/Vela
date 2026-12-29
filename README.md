@@ -15,11 +15,11 @@ Kein Schutz vor einem Bann ist vollständig. Das Risiko sinkt, verschwindet aber
 
 ## Installation
 
-Mit Modchip: [Installation mit Modchip](docs/MODCHIP.md). Kein PC zur Hand? [Installation mit Smartphone oder Tablet](docs/HANDY.md).
+Von einem anderen Pack: [Umstieg ohne Datenverlust](docs/UMSTIEG.md). Mit Modchip: [Installation mit Modchip, auch per Handy](docs/MODCHIP.md). Kein PC zur Hand? [Installation mit Smartphone oder Tablet](docs/HANDY.md).
 
 Du brauchst eine Switch, die Payloads starten kann (ungepatchte Konsole mit RCM-Jig oder Modchip), und eine SD-Karte ab 128 GB in **FAT32**. exFAT führt bei Homebrew zu Datenverlust.
 
-1. **Kopieren.** `Vela.zip` entpacken und den gesamten Inhalt in das Hauptverzeichnis der SD-Karte legen. `payload.bin` muss direkt im Hauptverzeichnis liegen. Sind dort Reste eines anderen Packs, sichere und entferne vorher `atmosphere`, `bootloader`, `config` und `switch`.
+1. **Kopieren.** `Vela.zip` entpacken und den gesamten Inhalt in das Hauptverzeichnis der SD-Karte legen. `payload.bin` muss direkt im Hauptverzeichnis liegen. Ist dort schon ein anderes Pack, folge zuerst dem [Umstieg](docs/UMSTIEG.md).
 2. **Starten.** Mit Modchip startet `payload.bin` von selbst. Ohne Modchip die Konsole in den RCM-Modus bringen und `payload.bin` mit einem Launcher wie TegraRcmGUI senden.
 3. **Menü öffnen.** Beim ersten Start **VOL-** drücken, während das Bootlogo zu sehen ist. Du landest im Menü von hekate.
 4. **Backup anlegen.** Jetzt, vor dem ersten CFW-Start: [Anleitung zum Backup](docs/BACKUP.md).
@@ -48,7 +48,9 @@ Cheats sind vorinstalliert, aber ausgeschaltet. Im Spiel Ultrahand öffnen, EdiZ
 
 ## Aktualisieren
 
-Auf der Konsole: *AIO-Switch-Updater → Atmosphère aktualisieren → Custom downloads → [PACK] Vela*. Damit kommen Atmosphère, hekate, Overlays und Homebrew zusammen auf den Stand des Packs. Auf die Frage nach den INI-Dateien „Nein“ wählen, wenn du eigene Einstellungen behalten willst. Neue Cheats für alle installierten Spiele lädt derselbe Updater unter *Cheats herunterladen*.
+Auf der Konsole: *Ultrahand → Pakete → Vela-Downloader → Vela aktualisieren*, **A halten**, fertig. Ein installiertes Theme wird dabei kurz abgeschaltet und danach wiederhergestellt. Eigene Einstellungen, Spiele und Spielstände bleiben erhalten.
+
+Der [Vela-Downloader](docs/DOWNLOADER.md) installiert auch Apps, Emulatoren und Betriebssysteme. Neue Cheats für alle installierten Spiele lädt der AIO-Switch-Updater unter *Cheats herunterladen*.
 
 Am PC: neue `Vela.zip` über die alten Dateien kopieren. Der Ordner `emuMMC`, Spiele und Spielstände bleiben erhalten.
 
@@ -61,7 +63,7 @@ Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren.
 | Basis | Atmosphère, hekate mit Nyx, Sphaira |
 | Payloads | RepairNX, TegraExplorer, Lockpick RCM Pro, modchip_toolbox, HWTest-RCM |
 | Overlays | Ultrahand, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP, DNS-MITM Manager |
-| Ultrahand-Pakete | RebootNX, Alchemist, Memory Kit, Cool Curves, HOC Toolkit, Broomstick |
+| Ultrahand-Pakete | Vela-Downloader, RebootNX, Alchemist, Memory Kit, Cool Curves, HOC Toolkit, Broomstick |
 | Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
 
 sys-clk steckt als Weiterentwicklung in Horizon OC. Beide teilen sich eine Titel-ID und können nicht nebeneinander laufen.
@@ -112,6 +114,8 @@ Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`.
 | [`sd/`](sd) | alle Konfigurationsdateien, so wie sie auf der Karte landen |
 | [`design.py`](design.py) | zeichnet Bootlogo, Splash, Hintergrund und Icons |
 | [`build.py`](build.py) | lädt, prüft und packt |
+| [`downloader.toml`](downloader.toml) | Angebot des Vela-Downloaders |
+| [`mirror.toml`](mirror.toml) | Archive, die für die Konsole umgepackt werden |
 
 Der Build bricht ab, wenn ein Starteintrag keine emuMMC erzwingt, die Seriennummer nicht ausgeblendet wird oder die DNS-Sperre fehlt.
 

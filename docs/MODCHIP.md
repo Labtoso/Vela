@@ -20,11 +20,33 @@ Konsole ganz ausschalten: Power-Taste zwölf Sekunden halten. SD-Karte entfernen
 
 ## 2. Pack auf die SD-Karte kopieren
 
-1. [`Vela.zip`](../../../releases/latest) laden und entpacken.
-2. Den gesamten Inhalt in das **Hauptverzeichnis** der Karte kopieren.
-3. Kontrollieren: `payload.bin` liegt direkt auf der Karte, nicht in einem Unterordner.
+Am Ende muss `payload.bin` **direkt** auf der Karte liegen, nicht in einem Unterordner. Daneben liegen `hbmenu.nro`, `atmosphere`, `bootloader`, `config` und `switch`.
 
-Ohne PC geht es genauso, siehe [Smartphone und Tablet](HANDY.md). Der Abschnitt über Rekado und RCM entfällt für dich.
+### Mit dem PC
+
+1. [`Vela.zip`](../../../releases/latest) laden und entpacken.
+2. Den gesamten Inhalt in das Hauptverzeichnis der Karte kopieren.
+
+### Mit Android
+
+Du brauchst einen Kartenleser mit USB-C. Einen Payload-Sender wie Rekado brauchst du mit Modchip nicht.
+
+1. [`Vela.zip`](../../../releases/latest) im Browser laden.
+2. Kartenleser mit SD-Karte anstecken.
+3. Einen Dateimanager öffnen, der ZIP-Dateien entpackt, zum Beispiel ZArchiver, und den Zugriff auf den USB-Speicher erlauben.
+4. `Vela.zip` direkt in das Hauptverzeichnis der Karte entpacken.
+5. Karte in den Android-Einstellungen unter *Speicher* auswerfen, dann erst abziehen.
+
+### Mit iPhone oder iPad
+
+Du brauchst einen Kartenleser mit Lightning oder USB-C. Mit Modchip reicht das iPhone aus, ein Jailbreak ist nicht nötig.
+
+1. [`Vela.zip`](../../../releases/latest) in Safari laden.
+2. In der App *Dateien* die ZIP antippen. Es entsteht ein Ordner `Vela`.
+3. Kartenleser anstecken, die Karte erscheint unter *Speicherorte*.
+4. Ordner `Vela` öffnen, alles auswählen und in das Hauptverzeichnis der Karte kopieren. Den Ordner `switch` immer als Ganzes kopieren, darin liegen versteckte Ordner.
+
+Zeigt das Handy die Karte als exFAT an, muss sie vorher auf FAT32 umgestellt werden. Android und iOS können das bei großen Karten meist nicht. hekate formatiert sie in Schritt 5 selbst richtig, für den ersten Start genügt auch eine kleine FAT32-Karte.
 
 ## 3. Zum ersten Mal starten
 
@@ -38,12 +60,14 @@ Drücke VOL- erst beim Logo. Bei vielen Modchips überspringt eine gehaltene Lau
 
 Jetzt, bevor irgendetwas anderes passiert: [Anleitung zum Backup](BACKUP.md).
 
+**Nur mit dem Handy:** Das Backup braucht gut 32 GB, bei der OLED gut 64 GB. Kopiere den Ordner `backup` über den Kartenleser auf das Handy oder besser auf eine externe SSD. Mit einem Android-Gerät geht es auch per Kabel: in hekate *Tools → USB Tools → SD Card*, dann erscheint die Karte im Dateimanager. Die Kontrolle mit NxNandManager holst du nach, sobald ein PC da ist.
+
 Hat ein Umbauer den Chip eingebaut, frage ihn nach einem Backup von vor dem Einbau und hebe es zusätzlich auf. Manche Chips schreiben ihren Startcode in BOOT0. Dein eigenes Backup enthält ihn dann mit, das ist in Ordnung.
 
 ## 5. emuMMC anlegen
 
 1. *Tools → Partition SD Card*, beim Schieber *emuMMC (RAW)* die volle Größe wählen. **Das löscht die Karte.** Backup und Pack müssen vorher auf einem anderen Gerät liegen.
-2. Pack noch einmal auf die Karte kopieren. *Tools → USB Tools → SD Card* verbindet die Konsole dafür direkt mit dem PC.
+2. Pack noch einmal auf die Karte kopieren. *Tools → USB Tools → SD Card* verbindet die Konsole dafür direkt mit PC oder Android-Gerät. Beim iPhone den Kartenleser benutzen.
 3. *emuMMC → Create emuMMC → SD Partition*.
 4. *emuMMC → Change emuMMC* und die neue Partition auswählen.
 

@@ -1,0 +1,130 @@
+# Inhalt der Listen im Vela-Downloader.
+#
+# repo    GitHub-Repo, es zählt das neueste Release
+# asset   regulärer Ausdruck, der genau eine Datei des Releases trifft
+# nro     Ziel, wenn es um eine einzelne .nro geht (auch aus einem ZIP heraus)
+#         Ohne nro wird das ZIP in das Hauptverzeichnis der SD-Karte entpackt.
+# neustart  Hinweis, dass erst ein Neustart das Programm aktiviert
+# lager   Archiv aus mirror.toml, das hier als ZIP bereitliegt
+
+[[apps]]
+gruppe = "Streaming und Medien"
+name = "Moonlight"
+repo = "XITRIX/Moonlight-Switch"
+asset = '(?i)^moonlight-switch(?!.*(nx2|switch-?2|ns2)).*\.nro$'
+nro = "switch/Moonlight-Switch/Moonlight-Switch.nro"
+
+[[apps]]
+gruppe = "Streaming und Medien"
+name = "SwitchWave"
+repo = "averne/SwitchWave"
+asset = '(?i)^switchwave.*\.zip$'
+
+[[apps]]
+gruppe = "Dateien und Spielstände"
+name = "NX-Shell"
+repo = "joel16/NX-Shell"
+asset = '(?i)^nx-shell.*\.nro$'
+nro = "switch/NX-Shell/NX-Shell.nro"
+
+[[apps]]
+gruppe = "Dateien und Spielstände"
+name = "Checkpoint"
+repo = "BernardoGiordano/Checkpoint"
+asset = '(?i)^checkpoint.*\.nro$'
+nro = "switch/Checkpoint/Checkpoint.nro"
+
+[[apps]]
+gruppe = "Dateien und Spielstände"
+name = "nxdumptool"
+repo = "DarkMatterCore/nxdumptool"
+asset = '(?i)^nxdumptool(?!.*rewrite).*\.nro$'
+nro = "switch/nxdumptool/nxdumptool.nro"
+
+[[apps]]
+gruppe = "Dateien und Spielstände"
+name = "NX Activity Log"
+repo = "tallbl0nde/NX-Activity-Log"
+asset = '(?i)^nx-activity-log.*\.nro$'
+nro = "switch/NX-Activity-Log/NX-Activity-Log.nro"
+
+[[apps]]
+gruppe = "Controller und Anzeige"
+name = "MissionControl"
+repo = "ndeadly/MissionControl"
+asset = '(?i)^missioncontrol.*\.zip$'
+neustart = true
+
+[[apps]]
+gruppe = "Controller und Anzeige"
+name = "sys-con"
+repo = "o0Zz/sys-con"
+asset = '(?i)^sys-con.*\.zip$'
+neustart = true
+
+[[apps]]
+gruppe = "Controller und Anzeige"
+name = "Fizeau"
+repo = "averne/Fizeau"
+asset = '(?i)^fizeau.*\.zip$'
+neustart = true
+
+[[apps]]
+gruppe = "Controller und Anzeige"
+name = "emuiibo"
+repo = "XorTroll/emuiibo"
+asset = '(?i)^emuiibo.*\.zip$'
+neustart = true
+
+[[emulatoren]]
+gruppe = "Viele Konsolen"
+name = "RetroArch"
+lager = "retroarch"
+
+[[emulatoren]]
+gruppe = "Nintendo"
+name = "mGBA"
+repo = "mgba-emu/mgba"
+asset = '(?i)^mgba.*switch.*\.(zip|nro)$'
+nro = "switch/mGBA/mGBA.nro"
+
+[[emulatoren]]
+gruppe = "Nintendo"
+name = "NooDS"
+repo = "Hydr8gon/NooDS"
+asset = '(?i)^noods.*switch.*\.(zip|nro)$'
+nro = "switch/NooDS/NooDS.nro"
+
+[[emulatoren]]
+gruppe = "Sony und Sega"
+name = "PPSSPP"
+repo = "NaGaa95/ppsspp-nx"
+asset = '^PPSSPP\.nro$'
+nro = "switch/ppsspp-nx/PPSSPP.nro"
+
+[[emulatoren]]
+gruppe = "Sony und Sega"
+name = "Flycast"
+repo = "flyinghead/flycast"
+asset = '(?i)^flycast.*(switch.*\.(zip|nro)|\.nro)$'
+nro = "switch/Flycast/Flycast.nro"
+
+[[systeme]]
+gruppe = "Android"
+name = "Android Tablet"
+lineage = "nx_tab"
+
+[[systeme]]
+gruppe = "Android"
+name = "Android TV"
+lineage = "nx"
+
+[[systeme]]
+gruppe = "Linux"
+name = "Ubuntu"
+lager = "ubuntu"
+
+[[systeme]]
+gruppe = "Linux"
+name = "Lakka"
+lager = "lakka"

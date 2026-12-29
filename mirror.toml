@@ -1,0 +1,24 @@
+# Archive, die es nur als 7z gibt. Die Konsole kann nur ZIP entpacken,
+# deshalb packt mirror.py sie unverändert um und legt sie im Release "lager" ab.
+
+[[archiv]]
+name = "retroarch"
+index = "https://buildbot.libretro.com/stable/"
+muster = 'href="(?:/stable/)?(\d+\.\d+\.\d+)/"'
+url = "https://buildbot.libretro.com/stable/{version}/nintendo/switch/libnx/RetroArch.7z"
+ordner = ["retroarch", "switch"]
+
+[[archiv]]
+name = "lakka"
+index = "https://www.lakka.tv/get/windows/switch/"
+muster = 'Lakka-Switch\.aarch64-([\d.]+)\.7z'
+url = "https://le.builds.lakka.tv/Switch.aarch64/Lakka-Switch.aarch64-{version}.7z"
+ordner = ["lakka", "bootloader", "switchroot"]
+
+[[archiv]]
+name = "ubuntu"
+index = "https://download.switchroot.org/ubuntu-noble/"
+muster = 'theofficialgman-ubuntu-unity-noble-([\w.-]+?)\.7z"'
+url = "https://download.switchroot.org/ubuntu-noble/theofficialgman-ubuntu-unity-noble-{version}.7z"
+hashes = "https://download.switchroot.org/ubuntu-noble/hashes.txt"
+ordner = ["switchroot", "bootloader"]

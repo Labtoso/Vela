@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import sys
 import time
 import tomllib
@@ -27,6 +28,9 @@ DIST = ROOT / "dist"
 SD = DIST / "sd"
 LOGO_OFFSETS = "https://raw.githubusercontent.com/friedkeenan/switch-logo-patcher/master/gen_patches.py"
 CHEATS_REPO = "HamletDuFromage/switch-cheats-db"
+# Persönliche Einstellungen. Sie liegen im Vollpack, aber nicht im Update.
+PERSONAL = {"config/ultrahand/config.ini", "config/ultrahand/theme.ini", "config/sphaira/config.ini",
+            "bootloader/nyx.ini", "atmosphere/config/override_config.ini"}
 ZIP_TIME = (2020, 1, 1, 0, 0, 0)
 
 
@@ -165,6 +169,25 @@ def install_cheats(wanted):
     return found["version"], len(titles)
 
 
+def romfs_file(nro, name):
+    """Liest eine Datei aus dem RomFS, das an eine NRO angehängt ist."""
+    size = struct.unpack_from("<I", nro, 0x18)[0]
+    if nro[0x10:0x14] != b"NRO0" or nro[size:size + 4] != b"ASET":
+        raise BuildError("NRO ohne angehängte Daten")
+    base = size + struct.unpack_from("<Q", nro, size + 0x28)[0]
+    table, length, data = struct.unpack_from("<QQQ", nro, base + 0x38)
+    position = 0
+    while position < length:
+        entry = base + table + position
+        offset, count = struct.unpack_from("<QQ", nro, entry + 8)
+        chars = struct.unpack_from("<I", nro, entry + 28)[0]
+        if nro[entry + 32:entry + 32 + chars] == name.encode():
+            start = base + data + offset
+            return nro[start:start + count]
+        position += 32 + (chars + 3 & ~3)
+    raise BuildError(f"{name} fehlt in der NRO")
+
+
 def ultrahand_theme():
     """Leitet das Ultrahand-Theme aus dem mitgelieferten ab, damit neue Schlüssel nie fehlen."""
     base = fetch("https://raw.githubusercontent.com/ppkantorski/Ultrahand-Overlay/main/themes/classic.ini").decode()
@@ -219,10 +242,33 @@ def finish(name, version, repo):
     for build_id, patch in design.system_logo_patches(offsets):
         put(f"atmosphere/exefs_patches/bootlogo/{build_id}.ips", patch)
 
+    # Schaltet ein Theme beim Start ab, das nicht mehr zur Firmware passt.
+    installer = (SD / "switch/NXThemesInstaller/NXThemesInstaller.nro").read_bytes()
+    module = romfs_file(installer, "ThemeSysmodule.nsp")
+    if module[:4] != b"PFS0":
+        raise BuildError("Firmware-Prüfung für Themes hat ein unbekanntes Format")
+    put("atmosphere/contents/00FF007468656D65/exefs.nsp", module)
+
+    lists = SD / "switch/.packages/Vela-Downloader/listen"
+    shutil.copytree(ROOT / "downloader", lists, ignore=shutil.ignore_patterns("*.json"))
+    (lists / "stand.ini").write_text(f"[vela]\nversion={version}\n")
+    put("config/vela/version.ini", f"[vela]\nversion={version}\n".encode())
+
     ultrahand_theme()
     link = f"https://github.com/{repo}/releases/latest/download/{name}.zip"
     packs = {"ams": {f"[PACK] {name}": link}, "misc": {}}
     put("config/aio-switch-updater/custom_packs.json", json.dumps(packs, indent=4).encode())
+
+
+def verify_downloader():
+    folder = SD / "switch/.packages/Vela-Downloader"
+    for path in ("package.ini", "boot_package.ini", "listen/apps.ini", "listen/emulatoren.ini", "listen/systeme.ini"):
+        if not (folder / path).is_file():
+            raise BuildError(f"Vela-Downloader: {path} fehlt")
+    sections = set(re.findall(r"^\[(.+)\]$", (folder / "boot_package.ini").read_text(), re.M))
+    called = set(re.findall(r"^exec (\S+)$", (folder / "package.ini").read_text(), re.M))
+    if called - sections:
+        raise BuildError(f"Vela-Downloader ruft unbekannte Abschnitte auf: {called - sections}")
 
 
 def verify():
@@ -250,10 +296,12 @@ def verify():
         raise BuildError(f"Fremdes Branding im Pack: {foreign}")
 
 
-def pack(path):
+def pack(path, skip=()):
     path.unlink(missing_ok=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for file in sorted(p for p in SD.rglob("*") if p.is_file()):
+            if file.relative_to(SD).as_posix() in skip:
+                continue
             info = zipfile.ZipInfo(file.relative_to(SD).as_posix(), ZIP_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, file.read_bytes())
@@ -296,10 +344,12 @@ def main():
         print(f"  {'Cheats':<22} {cheat_version} ({titles} Titel)")
         finish(name, version, args.repo)
         verify()
+        verify_downloader()
     except (BuildError, ValueError) as error:
         sys.exit(f"Fehler: {error}")
     archive = DIST / f"{name}.zip"
     pack(archive)
+    pack(DIST / f"{name}-Update.zip", PERSONAL)
     rows = "\n".join(f"| {key} | {value} |" for key, value in versions.items())
     (DIST / "notes.md").write_text(f"| Bestandteil | Version |\n| --- | --- |\n{rows}\n", encoding="utf-8")
     print(f"\n{archive.relative_to(ROOT)}  {archive.stat().st_size / 2**20:.1f} MiB  Version {version}")

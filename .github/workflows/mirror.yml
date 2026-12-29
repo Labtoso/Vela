@@ -1,0 +1,35 @@
+name: Lager füllen
+
+on:
+  push:
+    branches: [main]
+    paths: ["mirror.py", "mirror.toml", ".github/workflows/mirror.yml"]
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lager
+  cancel-in-progress: false
+
+jobs:
+  lager:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: command -v 7z || { sudo apt-get update && sudo apt-get install -y p7zip-full; }
+      - name: Release anlegen
+        run: |
+          gh release view lager >/dev/null 2>&1 || gh release create lager --prerelease --latest=false --title "Lager" \
+            --notes "Unverändert in ZIP umgepackte Archive für den Vela-Downloader. Quellen: buildbot.libretro.com, lakka.tv, switchroot.org. Rechte und Lizenzen liegen bei den jeweiligen Projekten."
+      - run: python mirror.py
