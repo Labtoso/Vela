@@ -6,6 +6,8 @@ CFW-Pack für die Nintendo Switch 1. Ein Skript lädt alle Bestandteile aus ihre
 
 **[Neueste Version laden](../../releases/latest)** (`Vela.zip`)
 
+`Vela-Update.zip` musst du nie selbst herunterladen. Die holt sich der Vela-Downloader auf der Konsole.
+
 - Startet CFW nur in der emuMMC. Ohne emuMMC bricht der Start ab, die sysNAND bleibt unberührt.
 - Seriennummer und Zertifikate sind in der emuMMC ausgeblendet, Nintendo-Server per DNS gesperrt.
 - Sphaira ersetzt das Homebrew-Menü.

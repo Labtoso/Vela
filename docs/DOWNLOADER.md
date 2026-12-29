@@ -19,6 +19,8 @@ Spiele, Spielstände, emuMMC und selbst installierte Apps bleiben unberührt. Ei
 
 Vorher laufende Spiele schließen.
 
+Die Datei `Vela-Update.zip` auf der Release-Seite ist nur für den Downloader da. Von Hand brauchst du sie nie, zum Installieren gibt es `Vela.zip`.
+
 ## Themes und Firmware-Updates
 
 Ein Theme ist an die Firmware gebunden. Nach einem **Firmware-Update** kann das alte Theme das Home-Menü abstürzen lassen. Deshalb enthält das Pack die Firmware-Prüfung von NXThemes: Passt das Theme beim Start nicht mehr zur Firmware, wird es vor dem Home-Menü abgeschaltet und aufgehoben. Installiere es danach im NXThemes Installer oder über Themezer neu. Automatisch zurück kommt es dort nicht, weil es für die neue Firmware neu erzeugt werden muss.

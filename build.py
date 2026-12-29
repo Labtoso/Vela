@@ -31,6 +31,8 @@ CHEATS_REPO = "HamletDuFromage/switch-cheats-db"
 # Persönliche Einstellungen. Sie liegen im Vollpack, aber nicht im Update.
 PERSONAL = {"config/ultrahand/config.ini", "config/ultrahand/theme.ini", "config/sphaira/config.ini",
             "bootloader/nyx.ini", "atmosphere/config/override_config.ini"}
+HINT = ("**Zum Installieren `Vela.zip` laden.** `Vela-Update.zip` musst du nie selbst herunterladen, "
+        "die holt sich der Vela-Downloader auf der Konsole.\n\n")
 ZIP_TIME = (2020, 1, 1, 0, 0, 0)
 
 
@@ -351,7 +353,7 @@ def main():
     pack(archive)
     pack(DIST / f"{name}-Update.zip", PERSONAL)
     rows = "\n".join(f"| {key} | {value} |" for key, value in versions.items())
-    (DIST / "notes.md").write_text(f"| Bestandteil | Version |\n| --- | --- |\n{rows}\n", encoding="utf-8")
+    (DIST / "notes.md").write_text(HINT + f"| Bestandteil | Version |\n| --- | --- |\n{rows}\n", encoding="utf-8")
     print(f"\n{archive.relative_to(ROOT)}  {archive.stat().st_size / 2**20:.1f} MiB  Version {version}")
 
 
