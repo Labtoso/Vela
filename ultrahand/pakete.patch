@@ -1,5 +1,5 @@
 diff --git a/source/main.cpp b/source/main.cpp
-index b15cc1c..1f22b1b 100644
+index b15cc1c..cc2ddb6 100644
 --- a/source/main.cpp
 +++ b/source/main.cpp
 @@ -8341,2 +8341,4 @@ public:
@@ -56,7 +56,13 @@ index b15cc1c..1f22b1b 100644
 +                        if (mainPackages && isOtherPackage(packageIt->second)) hide = TRUE_STR;
 +                        if (hide == TRUE_STR) drawHiddenTab = s_otherPackages = true;
                          
-@@ -9126,2 +9158,13 @@ public:
+@@ -8972,3 +9004,4 @@ public:
+             
+-            if (drawHiddenTab && !inHiddenMode.load(std::memory_order_acquire) && !hideHidden) {
++            // With the page to the left, the Hidden item would only lead to the same place
++            if (drawHiddenTab && !inHiddenMode.load(std::memory_order_acquire) && !hideHidden && !(usePageSwap && s_otherPackages)) {
+                 if (!anyPackage) addListHeader(list, false);   // only hidden packages: the header above it
+@@ -9126,2 +9159,13 @@ public:
                  
 +                // Left from the packages: the other packages
 +                if (onLeftPage && usePageSwap && !useSinglePage && !isTouching && s_otherPackages &&
@@ -70,7 +76,7 @@ index b15cc1c..1f22b1b 100644
 +                }
 +
                  {
-@@ -9212,4 +9255,8 @@ public:
+@@ -9212,4 +9256,8 @@ public:
              simulatedNextPage.exchange(false, std::memory_order_acq_rel);
 +
 +            // Right from the other packages: back to the packages
