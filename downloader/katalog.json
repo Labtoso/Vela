@@ -284,17 +284,17 @@
   ]
  ],
  "Android TV": [
-  "22.2 vom 2026-12-22",
+  "22.2 vom 2026-12-29",
   [
-   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/boot.img' /switchroot/install/boot.img",
-   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/recovery.img' /switchroot/install/recovery.img",
-   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/nx-plat.dtimg' /switchroot/install/nx-plat.dtimg",
-   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/bl31.bin' /switchroot/android/bl31.bin",
-   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/bl33.bin' /switchroot/android/bl33.bin",
-   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/boot.scr' /switchroot/android/boot.scr",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261229/boot.img' /switchroot/install/boot.img",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261229/recovery.img' /switchroot/install/recovery.img",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261229/nx-plat.dtimg' /switchroot/install/nx-plat.dtimg",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261229/bl31.bin' /switchroot/android/bl31.bin",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261229/bl33.bin' /switchroot/android/bl33.bin",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261229/boot.scr' /switchroot/android/boot.scr",
    "download https://wiki.lineageos.org/images/device_specific/nx/bootlogo_android.bmp /switchroot/android/bootlogo_android.bmp",
    "download https://wiki.lineageos.org/images/device_specific/nx/icon_android_hue.bmp /switchroot/android/icon_android_hue.bmp",
-   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/lineage-22.2-20261222-nightly-nx-signed.zip' /switchroot/install/lineage-22.2-20261222-nightly-nx-signed.zip",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261229/lineage-22.2-20261229-nightly-nx-signed.zip' /switchroot/install/lineage-22.2-20261229-nightly-nx-signed.zip",
    "copy ../dateien/android.ini /bootloader/ini/android.ini"
   ]
  ],
