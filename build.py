@@ -331,7 +331,14 @@ def verify():
 def pack(path, skip=()):
     path.unlink(missing_ok=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for file in sorted(p for p in SD.rglob("*") if p.is_file()):
+        for file in sorted(SD.rglob("*")):
+            # Der AIO-Switch-Updater legt Ordner nur an, wenn sie als eigener Eintrag im Archiv stehen,
+            # und stürzt sonst bei der ersten Datei eines neuen Ordners ab.
+            if file.is_dir():
+                info = zipfile.ZipInfo(file.relative_to(SD).as_posix() + "/", ZIP_TIME)
+                info.external_attr = 0o40755 << 16 | 0x10
+                archive.writestr(info, b"")
+                continue
             if file.relative_to(SD).as_posix() in skip:
                 continue
             info = zipfile.ZipInfo(file.relative_to(SD).as_posix(), ZIP_TIME)
