@@ -36,7 +36,7 @@ Die rechte Seite (*Mehr*) erreichst du mit dem Steuerkreuz nach rechts.
 | OmniNX entfernen | Alles, nur Pack-Dateien, nur Apps, Signatur-Patches |
 | Speicher freigeben | Absturzberichte, Reste von Downloads, Installationsdateien von Android |
 | Theme | ausschalten, einschalten |
-| Start der Konsole | CFW automatisch starten, automatisch ohne Übertaktung |
+| Start der Konsole | Autostart der CFW (ab Werk aus), Autostart ohne Übertaktung |
 | Ultrahand | öffnet bei Pakete, Verborgene zeigen, Vibration bei Touch und Tasten |
 | System | USB 3.0, Cheats beim Spielstart an |
 

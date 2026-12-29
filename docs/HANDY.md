@@ -54,7 +54,7 @@ Passiert nichts: OTG in den Android-Einstellungen einschalten, anderes Kabel ver
 
 ## 4. Backup anlegen
 
-Während des Bootlogos **VOL-** drücken und der [Backup-Anleitung](BACKUP.md) folgen. Zum Auslagern die Switch in hekate unter *Tools → USB Tools → SD Card* mit dem Handy verbinden oder die Karte in den Kartenleser stecken.
+Nach dem Bootlogo erscheint das Menü. Dort der [Backup-Anleitung](BACKUP.md) folgen. Zum Auslagern die Switch in hekate unter *Tools → USB Tools → SD Card* mit dem Handy verbinden oder die Karte in den Kartenleser stecken.
 
 Das Backup ist gut 32 GB groß, bei der OLED gut 64 GB. Prüfe vorher den freien Speicher. Die Kontrolle mit NxNandManager braucht einen Windows-PC. Hole sie nach, sobald du Zugriff auf einen hast.
 

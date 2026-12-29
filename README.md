@@ -23,10 +23,10 @@ Du brauchst eine Switch, die Payloads starten kann (ungepatchte Konsole mit RCM-
 
 1. **Kopieren.** `Vela.zip` entpacken und den gesamten Inhalt in das Hauptverzeichnis der SD-Karte legen. `payload.bin` muss direkt im Hauptverzeichnis liegen. Ist dort schon ein anderes Pack, folge zuerst dem [Umstieg](docs/UMSTIEG.md).
 2. **Starten.** Mit Modchip startet `payload.bin` von selbst. Ohne Modchip die Konsole in den RCM-Modus bringen und `payload.bin` mit einem Launcher wie TegraRcmGUI senden.
-3. **Menü öffnen.** Beim ersten Start **VOL-** drücken, während das Bootlogo zu sehen ist. Du landest im Menü von hekate.
+3. **Menü.** Nach dem Bootlogo öffnet sich das Menü von hekate.
 4. **Backup anlegen.** Jetzt, vor dem ersten CFW-Start: [Anleitung zum Backup](docs/BACKUP.md).
 5. **emuMMC erstellen.** *Tools → Partition SD Card*: beim Schieber *emuMMC (RAW)* die volle Größe wählen. **Das löscht die SD-Karte**, sichere also vorher Backup und Pack auf den PC und kopiere das Pack danach neu. Dann *emuMMC → Create emuMMC → SD Partition* und im selben Menü über *Change emuMMC* aktivieren.
-6. **CFW starten.** *Launch → CFW emuMMC*. Ab jetzt startet sie nach drei Sekunden Bootlogo automatisch.
+6. **CFW starten.** *Launch → CFW emuMMC*. Von selbst startet sie nicht. Wer das möchte, schaltet im Vela-Downloader *Mehr → Start der Konsole → Autostart der CFW* ein.
 7. **Prüfen.** *Systemeinstellungen → Konsole*: Hinter der Version steht ein **E** für emuMMC. Danach im Album den DNS-Tester starten, alle Nintendo-Adressen müssen als gesperrt erscheinen.
 
 Die Uhrzeit stellst du über das Overlay QuickNTP, weil die Konsole sie nicht mehr bei Nintendo abrufen kann.
@@ -40,7 +40,7 @@ Die Uhrzeit stellst du über das Overlay QuickNTP, weil die Konsole sie nicht me
 | Sphaira mit vollem Arbeitsspeicher | R halten + Spiel starten |
 | Ultrahand öffnen | ZL + ZR + Steuerkreuz unten, startet bei den Paketen |
 | Spiel ohne Mods und Cheats starten | L halten + Spiel starten |
-| hekate-Menü | VOL- während des Bootlogos |
+| hekate-Menü | erscheint beim Einschalten, bei aktivem Autostart mit VOL- während des Bootlogos |
 
 Cheats sind vorinstalliert, aber ausgeschaltet. Im Spiel Ultrahand öffnen, EdiZon wählen und einzeln einschalten. Cheats gelten immer für genau eine Spielversion.
 
@@ -56,9 +56,9 @@ Cheats sind vorinstalliert, aber ausgeschaltet. Im Spiel Ultrahand öffnen, EdiZ
 
 *CFW emuMMC* startet mit dem Kern von Horizon OC. **RAM-Übertaktung kann Daten auf NAND und SD-Karte beschädigen.** Lege vorher dein Backup auf den PC und erhöhe Werte in kleinen Schritten.
 
-**Startet die Konsole nicht mehr?** Power zwölf Sekunden halten, einschalten, beim Bootlogo **VOL-** drücken und *More Configs → emuMMC ohne OC* wählen. Danach die Werte in Horizon OC senken.
+**Startet die Konsole nicht mehr?** Power zwölf Sekunden halten, einschalten und im Menü *More Configs → emuMMC ohne OC* wählen. Danach die Werte in Horizon OC senken.
 
-Horizon OC bringt eigene Teile von Atmosphère mit und braucht nach einem großen Firmware-Update oft ein paar Wochen. Der Text jedes Releases nennt die Version, für die es gebaut ist. Bis es passt, startet *emuMMC ohne OC*. Im Vela-Downloader lässt sich das unter *Einstellungen → Start der Konsole* auch als Autostart wählen.
+Horizon OC bringt eigene Teile von Atmosphère mit und braucht nach einem großen Firmware-Update oft ein paar Wochen. Der Text jedes Releases nennt die Version, für die es gebaut ist. Bis es passt, startet *emuMMC ohne OC*. Im Vela-Downloader lässt sich das unter *Mehr → Start der Konsole* auch als Autostart wählen.
 
 ## Aktualisieren
 

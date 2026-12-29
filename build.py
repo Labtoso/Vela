@@ -31,7 +31,7 @@ HOC_VERSION = "https://raw.githubusercontent.com/Horizon-OC/Horizon-OC/{}/ams_ve
 CHEATS_REPO = "HamletDuFromage/switch-cheats-db"
 # Persönliche Einstellungen. Sie liegen im Vollpack, aber nicht im Update.
 PERSONAL = {"config/ultrahand/config.ini", "config/ultrahand/packages.ini", "switch/.packages/package.ini", "config/ultrahand/theme.ini", "config/sphaira/config.ini",
-            "bootloader/nyx.ini", "atmosphere/config/override_config.ini", "config/vela/stand_1.2",
+            "bootloader/nyx.ini", "atmosphere/config/override_config.ini", "config/vela/stand_1.2.1",
             "config/vela/einstellungen.ini"}
 # Genau diese Pakete zeigt Ultrahand, in dieser Reihenfolge.
 PACKAGES = ("RebootNX", "HOC Toolkit", "Cool Curves", "Vela-Downloader", "Alchemist")
@@ -221,8 +221,8 @@ def ultrahand_theme():
         b"page_swap=true\nhide_hidden=true\ntouch_haptics=false\nbutton_haptics=false\nhaptic_feedback=false\n")
     order = "\n".join(f"[{folder}]\npriority={place}\n" for place, folder in enumerate(PACKAGES, 1))
     put("config/ultrahand/packages.ini", order.encode())
-    put("config/vela/stand_1.2", b"")
-    put("config/vela/einstellungen.ini", b"[vela]\nautoboot=1\nautoboot_list=0\nusb30=u8!0x0\ncheats=u8!0x0\n")
+    put("config/vela/stand_1.2.1", b"")
+    put("config/vela/einstellungen.ini", b"[vela]\nautoboot=0\nautoboot_list=0\nusb30=u8!0x0\ncheats=u8!0x0\n")
 
 
 def finish(name, version, repo):
@@ -308,6 +308,8 @@ def verify():
         for path in re.findall(r"^(?:payload|icon|logopath|pkg3|kip1|secmon)=(.+)$", section, re.M):
             if not (SD / path).is_file():
                 raise BuildError(f"Boot-Eintrag {title} verweist auf fehlende Datei {path}")
+    if not re.search(r"^autoboot=0$", main.read_text(), re.M):
+        raise BuildError("Autoboot soll ab Werk aus sein")
     exosphere = (SD / "exosphere.ini").read_text()
     for line in ("blank_prodinfo_emummc=1", "blank_prodinfo_sysmmc=0", "allow_writing_to_cal_sysmmc=0"):
         if not re.search(f"^{line}$", exosphere, re.M):

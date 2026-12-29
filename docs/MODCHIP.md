@@ -52,9 +52,9 @@ Zeigt das Handy die Karte als exFAT an, muss sie vorher auf FAT32 umgestellt wer
 
 1. Karte bei ausgeschalteter Konsole einlegen.
 2. Einschalten. Beim ersten Mal kann der Chip ein paar Sekunden länger brauchen, weil er sich auf die Konsole einstellt.
-3. Sobald das Vela-Logo erscheint, **VOL-** drücken. Du landest im Menü von hekate.
+3. Nach dem Vela-Logo öffnet sich das Menü von hekate.
 
-Drücke VOL- erst beim Logo. Bei vielen Modchips überspringt eine gehaltene Lautstärketaste beim Einschalten den Chip, dann startet das normale System.
+Halte beim Einschalten keine Lautstärketaste. Bei vielen Modchips überspringt das den Chip, dann startet das normale System.
 
 ## 4. Backup anlegen
 
@@ -73,7 +73,7 @@ Hat ein Umbauer den Chip eingebaut, frage ihn nach einem Backup von vor dem Einb
 
 ## 6. CFW starten
 
-*Launch → CFW emuMMC*. Ab jetzt reicht Einschalten: Chip, Vela-Logo, nach drei Sekunden startet die emuMMC. In den Systemeinstellungen steht hinter der Version ein **E**.
+*Launch → CFW emuMMC*. Beim nächsten Einschalten erscheint wieder das Menü. Einen Autostart gibt es im Vela-Downloader unter *Mehr → Start der Konsole*. In den Systemeinstellungen steht hinter der Version ein **E**.
 
 ## Original-System starten
 

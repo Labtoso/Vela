@@ -6,7 +6,7 @@ Das Backup ist der einzige Weg zurück, wenn die NAND beschädigt wird. PRODINFO
 
 ## 1. NAND sichern
 
-1. Konsole starten und während des Bootlogos **VOL-** drücken.
+1. Konsole starten, nach dem Bootlogo erscheint das Menü von hekate.
 2. *Tools → Backup eMMC* öffnen.
 3. **eMMC BOOT0 & BOOT1** antippen und warten, bis *Finished and verified!* erscheint. Dauert Sekunden.
 4. **eMMC RAW GPP** antippen. Dauert je nach Karte 30 bis 90 Minuten, die Prüfung danach noch einmal so lange.
