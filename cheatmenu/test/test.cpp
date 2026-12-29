@@ -17,8 +17,8 @@ static size_t dataStart = 48 << 20;     // ab hier beschreibbare Daten statt Pro
 static u8 &code_at(size_t i) { return code[i]; }
 static void touch(size_t offset, size_t n) { for (size_t k = offset & ~3ull; k < offset + n; k += 4) { u32 v; memcpy(&v, &code[k], 4); dirty.emplace(k, v); } }
 static u8 *at(u64 a, size_t n) {
-    if (a >= Main && a + n <= Main + code.size()) return &code[a - Main];
-    if (a >= Heap && a + n <= Heap + heap.size()) return &heap[a - Heap];
+    if (a >= Main && a - Main <= code.size() - n) return &code[a - Main];
+    if (a >= Heap && a - Heap <= heap.size() - n) return &heap[a - Heap];
     return nullptr;
 }
 extern "C" {

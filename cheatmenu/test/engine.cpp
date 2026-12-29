@@ -12,7 +12,7 @@ namespace ams_ = ams::dmnt::cheat;
 static constexpr u64 Main = 0x8000000, Data = 0x6000000, MainSize = 0x20000000, Heap = 0x2000000000, HeapSize = 0x200000000, Alias = 0x5000000000;
 static std::unordered_map<u64, u8> changed;
 static u64 held; static std::vector<Write> seen; static DmntCheatProcessMetadata meta; static DmntCheatEntry slots[0x80]; static size_t slotEnd;
-static bool mapped(u64 a, size_t n) { return (a >= Main && a + n <= Main + MainSize) || (a >= Heap && a + n <= Heap + HeapSize) || (a >= Alias && a + n <= Alias + HeapSize); }
+static bool mapped(u64 a, size_t n) { const auto in = [&](u64 from, u64 size) { return a >= from && a - from <= size - n; }; return in(Main, MainSize) || in(Heap, HeapSize) || in(Alias, HeapSize); }
 static bool isText(u64 a) { return a >= Main && a < Main + Data; }
 static std::set<u64> pointers;          // Stellen im Programm, an denen die Cheats dieses Stands Zeiger lesen
 static std::set<u64> selfs;             // davon die, die auf das Programm selbst zeigen
@@ -48,7 +48,7 @@ Result dmntchtResumeCheatProcess() { return 0; }
 Result dmntchtGetCheatCount(u64 *o) { *o = 0; for (size_t i = 0; i < slotEnd; i++) *o += slots[i].definition.num_opcodes != 0; return 0; }
 Result dmntchtGetCheats(DmntCheatEntry *b, u64 m, u64 off, u64 *o) { *o = 0; u64 n = 0; for (size_t i = 0; i < slotEnd; i++) if (slots[i].definition.num_opcodes) { if (n++ < off) continue; if (*o < m) b[(*o)++] = slots[i]; } return 0; }
 Result dmntchtToggleCheat(u32 i) { slots[i].enabled ^= 1; return 0; }
-Result dmntchtAddCheat(DmntCheatDefinition *c, bool e, u32 *o) { for (u32 i = 1; i < 128; i++) if (!slots[i].definition.num_opcodes) { slots[i].enabled = e; slots[i].cheat_id = i; slots[i].definition = *c; *o = i; slotEnd = std::max<size_t>(slotEnd, i + 1); return 0; } return 1; }
+Result dmntchtAddCheat(DmntCheatDefinition *c, bool e, u32 *o) { if (!c->num_opcodes || c->num_opcodes > 0x100) { std::cerr << "Cheat ohne gültige Länge\n"; abort(); } for (u32 i = 1; i < 128; i++) if (!slots[i].definition.num_opcodes) { slots[i].enabled = e; slots[i].cheat_id = i; slots[i].definition = *c; *o = i; slotEnd = std::max<size_t>(slotEnd, i + 1); return 0; } return 1; }
 Result dmntchtRemoveCheat(u32 i) { slots[i].enabled = false; slots[i].definition.num_opcodes = 0; return 0; }
 Result dmntchtSetMasterCheat(DmntCheatDefinition *c) { slots[0] = {true, 0, *c}; slotEnd = std::max<size_t>(slotEnd, 1); return 0; }
 Result dmntchtGetFrozenAddress(DmntFrozenAddressEntry *, u64) { return 1; }

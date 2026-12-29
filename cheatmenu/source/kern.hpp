@@ -924,7 +924,7 @@ private:
         const auto &main = meta.main_nso_extents;
         for (const u64 held : {0ull, ~0ull})
             for (const auto &write : trace(code, meta, held).writes) {
-                if (write.address < main.base || write.address + write.width > main.base + main.size) continue;
+                if (write.address < main.base || write.address - main.base >= main.size) continue;
                 const u64 offset = write.address - main.base;
                 const auto known = [&](const Patch &p) { return p.offset == offset && p.width == write.width; };
                 if (std::none_of(out.begin(), out.begin() + fixed, known) && isCode(write.address)) out.push_back({offset, write.value, write.width, false});

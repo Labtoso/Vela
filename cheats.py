@@ -468,7 +468,7 @@ def portions(words):
         if len(out[-1]) + len(part) >= MAX_WORDS:
             out.append([])
         out[-1] += part
-    return out
+    return [part for part in out if part]
 
 
 def parts_of(need):
