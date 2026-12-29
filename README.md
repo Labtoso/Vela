@@ -15,7 +15,7 @@ Kein Schutz vor einem Bann ist vollständig. Das Risiko sinkt, verschwindet aber
 
 ## Installation
 
-Kein PC zur Hand? [Installation mit Smartphone oder Tablet](docs/HANDY.md).
+Mit Modchip: [Installation mit Modchip](docs/MODCHIP.md). Kein PC zur Hand? [Installation mit Smartphone oder Tablet](docs/HANDY.md).
 
 Du brauchst eine Switch, die Payloads starten kann (ungepatchte Konsole mit RCM-Jig oder Modchip), und eine SD-Karte ab 128 GB in **FAT32**. exFAT führt bei Homebrew zu Datenverlust.
 

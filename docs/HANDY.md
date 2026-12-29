@@ -39,7 +39,7 @@ Handys formatieren große Karten oft als exFAT. Das ist für dieses Pack ungeeig
 
 ## 3. Switch starten
 
-**Mit Modchip:** Karte einlegen und einschalten.
+**Mit Modchip:** Karte einlegen und einschalten. Ausführlich in der [Modchip-Anleitung](MODCHIP.md).
 
 **Ohne Modchip, mit Android:**
 
