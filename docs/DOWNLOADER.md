@@ -112,7 +112,7 @@ Der Downloader legt nur die Installationsdateien ab. Die Partition und das Schre
 1. SD-Karte samt emuMMC am PC sichern. Das Aufteilen löscht alles.
 2. In hekate *Tools → Partition SD Card*: für Linux mindestens 32 GB. Auf dem normalen Teil müssen für den Download 21 GB frei bleiben, dazu kommt der Platz für das emuMMC. Praktisch heißt das eine Karte ab 128 GB.
 3. Die Sicherung zurückkopieren und die CFW starten.
-4. Im Vela-Downloader *Systeme & Payloads → Linux → Armada OS*. Das sind rund 20 GB. Ladekabel anschließen und den Standby ausschalten. Bricht es ab, unter *Armada OS einzeln* nur die fehlenden Teile laden.
+4. Im Vela-Downloader *Systeme & Payloads → Linux → Armada OS*. Das sind rund 20 GB. Ladekabel anschließen und den Standby ausschalten. Ein Klick lädt alles. Bricht es ab, denselben Eintrag nochmal antippen: Fertige Teile bleiben, es geht beim ersten fehlenden weiter.
 5. In hekate *Tools → Partition SD Card → Flash Linux*, danach *Dump Joy-Con BT*.
 6. *More Configs → Armada*. Der erste Start dauert 5 bis 10 Minuten.
 

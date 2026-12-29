@@ -145,6 +145,10 @@ def from_store(entry):
     return version, steps
 
 
+L4T_MARKS = "/config/vela/l4t/"
+L4T_LIST = "/config/vela/l4t_teile.ini"
+
+
 def from_l4t(entry):
     """Linux-Image in Teilen (l4t.00, l4t.01, ...), das hekate mit Flash Linux auf die Karte schreibt."""
     releases = [r for r in api("github.com", f"{entry['l4t']}/releases") if any(a["name"] == "l4t.00" for a in r["assets"])]
@@ -157,8 +161,20 @@ def from_l4t(entry):
     boot = zipfile.ZipFile(io.BytesIO(fetch(urls[entry["dateien"]])))
     layout = lay_out(boot.namelist(), None)
     save_ini(entry["name"], boot)
-    steps = [f"download {quote(urls[entry['dateien']])} {TEMP}", *layout]
-    return releases[0]["tag_name"], steps + [f"download {quote(urls[n])} /switchroot/install/{n}" for n in parts]
+    # Ein Klick lädt alles. Jeder fertige Teil bekommt eine Marke, nach einem Abbruch
+    # macht derselbe Eintrag deshalb beim ersten fehlenden Teil weiter.
+    version = releases[0]["tag_name"]
+    marks = f"{L4T_MARKS}{version}/"
+    sections = ["[anfang]", "try:", f"path_exists {marks}", "try:", "delete /switchroot/install/l4t.*", f"delete {L4T_MARKS}",
+                f"mkdir {marks}", "", "[start]", "try:", f"path_exists {marks}start",
+                "try:", f"download {quote(urls[entry['dateien']])} {TEMP}", *layout, f"touch {marks}start", ""]
+    for n in parts:
+        sections += [f"[{n}]", "try:", f"path_exists {marks}{n}", f"path_exists /switchroot/install/{n}",
+                     "try:", f"download {quote(urls[n])} /switchroot/install/{n}", f"touch {marks}{n}", ""]
+    (OUT / "ini").mkdir(exist_ok=True)
+    (OUT / "ini/l4t_teile.ini").write_text("\n".join(sections), encoding="utf-8")
+    return version, [f"download {RAW}downloader/ini/l4t_teile.ini {L4T_LIST}"] + [
+        f"exec {name} {L4T_LIST}" for name in ("anfang", "start", *parts)]
 
 
 def from_crdroid(entry):
@@ -204,9 +220,14 @@ def item(entry, version, steps):
     name = entry["name"]
     done = (f"{name} ist geladen. Weiter in hekate, siehe Anleitung." if entry.get("menue") in ("Android", "Linux") else f"{name} ist installiert.") + (" Aktiv nach einem Neustart." if entry.get("neustart") else "")
     clean = [f"delete {TEMP}", f"delete {STAGE}"]
+    failed = f"{name} wurde nicht installiert. Bitte WLAN und Speicherplatz prüfen."
+    if "l4t" in entry:
+        failed = f"{name} ist noch nicht vollständig. Einfach nochmal antippen, es geht dort weiter."
+    elif entry.get("menue") == "Linux":     # nutzt dieselben Dateinamen in switchroot/install
+        steps = [f"delete {L4T_MARKS}", *steps]
     return "\n".join([
         f"[{entry.get('titel', name)} - {short(version)}]", "try:", *steps, *clean, f"notify {quote(done)}",
-        "try:", *clean, f"notify {quote(name + ' wurde nicht installiert. Bitte WLAN und Speicherplatz prüfen.')}", "force_failure", "",
+        "try:", *clean, f"notify {quote(failed)}", "force_failure", "",
     ])
 
 
@@ -321,16 +342,6 @@ def updater_page(known):
     return [url]
 
 
-def single_parts(steps):
-    """Untermenü mit den einzelnen Teilen von Armada OS, falls der große Download abbricht."""
-    text = ["[*Armada OS einzeln]", ""]
-    for step in steps:
-        if part := re.search(r"/switchroot/install/l4t\.(\d\d)$", step):
-            text += [f"[Teil {int(part[1]) + 1}]", "try:", step, f"notify 'Teil {int(part[1]) + 1} ist geladen.'",
-                     "try:", "notify 'Nicht geladen. Bitte WLAN und Speicherplatz prüfen.'", "force_failure", ""]
-    return text
-
-
 def boot_entries():
     """Untermenü Hekate INIs: stellt gelöschte Starteinträge der Systeme wieder her."""
     text = ["[*Hekate INIs]", ""]
@@ -377,7 +388,7 @@ def main():
             if entry.get("menue") != menu:
                 # Hekate INIs steht wie die Systeme vor den weiteren Systemen.
                 if entry["menue"] == "Weitere Systeme":
-                    text += single_parts(fresh.get("Armada OS", ["", []])[1]) + boot_entries()
+                    text += boot_entries()
                 menu = entry["menue"]
                 text += [f"[*{menu}]", ""]
             # Eine leere Überschrift beendet ein Untermenü, deshalb gibt es sie nur davor.
@@ -393,7 +404,7 @@ def main():
                                                "Android braucht 10 GB, Ubuntu und Fedora 16 GB, Armada OS 32 GB."),
                      *text_box("Nach dem Laden", "Wieder Partition SD Card, dann Flash Linux oder Flash Android.",
                                "Danach Dump Joy-Con BT. Start über More Configs."),
-                     *text_box("Armada OS", "Lädt rund 20 GB. Die Konsole am Ladekabel lassen, sie darf nicht in den Standby.",
+                     *text_box("Armada OS", "Ein Klick lädt alles, rund 20 GB. Am Ladekabel lassen, kein Standby. Nach einem Abbruch nochmal antippen, fertige Teile bleiben.",
                                "Nur auf der OLED getestet. Läuft langsam, kein Bild am Fernseher.")]
         (OUT / f"{title}.ini").write_text("\n".join(text), encoding="utf-8")
     known = cache.get("Firmware", [])
