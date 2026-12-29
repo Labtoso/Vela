@@ -34,6 +34,14 @@ ANDROID = {
 ANDROID_BILDER = "https://wiki.lineageos.org/images/device_specific/nx/"
 
 
+def short(version):
+    """Kurze Angabe für den rechten Rand, damit links der ganze Name Platz hat."""
+    if day := re.fullmatch(r"20\d\d-(\d\d)-(\d\d)", version):
+        return f"{day[2]}.{day[1]}."
+    number = re.search(r"\d+(?:\.\d+){0,2}", version)
+    return number[0] if number and len(number[0]) <= 8 else version[:8].strip(" -_.")
+
+
 def quote(text):
     if "'" in text or "\n" in text:
         raise BuildError(f"Unzulässiges Zeichen in {text}")
@@ -46,9 +54,9 @@ def lay_out(names, nro, folder=None):
     if any(n.startswith("/") or ".." in n.split("/") or "\\" in n for n in files):
         raise BuildError("unzulässiger Pfad im Archiv")
     if nro:
-        hits = [n for n in files if n.lower().endswith(".nro")]
+        hits = [n for n in files if n.lower().endswith(Path(nro).suffix.lower())]
         if len(hits) != 1:
-            raise BuildError(f"keine eindeutige .nro im Archiv: {files[:20]}")
+            raise BuildError(f"keine eindeutige {Path(nro).suffix} im Archiv: {files[:20]}")
         return [f"unzip {TEMP} {STAGE}", f"move {quote(STAGE + hits[0])} {quote('/' + nro)}"]
 
     if folder:
@@ -69,17 +77,30 @@ def lay_out(names, nro, folder=None):
 
 
 def from_github(entry):
-    release = latest_release({"repo": entry["repo"]})
+    release = latest_release(entry)
     hits = [a for a in release["assets"] if re.search(entry["asset"], a["name"])]
     if len(hits) != 1:
         raise BuildError(f"{len(hits)} Treffer: {[a['name'] for a in release['assets']]}")
     url, nro = hits[0]["browser_download_url"], entry.get("nro")
     # Rollende Releases heißen immer gleich, dort zählt das Datum.
     version = release["tag_name"] if re.search(r"\d", release["tag_name"]) else hits[0]["updated_at"][:10]
-    if url.lower().endswith(".nro"):
+    if nro and not url.lower().endswith(".zip"):
         return version, [f"download {quote(url)} {quote('/' + nro)}"]
     names = zipfile.ZipFile(io.BytesIO(fetch(url))).namelist()
+    names = [n for n in names if not any(re.search(rule, n) for rule in entry.get("exclude", ()))]
+    if "pick" in entry:
+        names = [n for n in names if re.search(entry["pick"], n.split("/")[-1])]
     return version, [f"delete {STAGE}", f"download {quote(url)} {TEMP}", *lay_out(names, nro, entry.get("ordner"))]
+
+
+def from_pack(entry):
+    """Teil des Packs, mit derselben Quelle wie in pack.toml."""
+    sources = {s["name"]: s for s in tomllib.loads((ROOT / "pack.toml").read_text(encoding="utf-8"))["source"]}
+    version, steps = None, []
+    for name in entry["teile"]:
+        found, more = from_github({**sources[name], "nro": sources[name].get("copy")})
+        version, steps = version or found, steps + more
+    return version, steps
 
 
 def from_lineage(entry):
@@ -125,7 +146,7 @@ def item(entry, version, steps):
     done = f"{name} ist installiert." + (" Aktiv nach einem Neustart." if entry.get("neustart") else "")
     clean = [f"delete {TEMP}", f"delete {STAGE}"]
     return "\n".join([
-        f"[{name} - {re.sub(r'[^\w.+ -]', '', version).replace(' - ', ' ')}]", "try:", *steps, *clean, f"notify {quote(done)}",
+        f"[{entry.get('titel', name)} - {short(version)}]", "try:", *steps, *clean, f"notify {quote(done)}",
         "try:", *clean, f"notify {quote(name + ' wurde nicht installiert. Bitte WLAN und Speicherplatz prüfen.')}", "force_failure", "",
     ])
 
@@ -183,7 +204,7 @@ def firmware_page(known):
                  f"notify 'Firmware {version} liegt bereit. Jetzt in Sphaira Daybreak öffnen.' 22 left word 9000",
                  "try:", f"delete {TEMP}", f"delete {FIRMWARE}",
                  "notify 'Nicht geladen. Bitte WLAN prüfen, es braucht 1 GB freien Speicher.' 22 left word 9000", "force_failure", ""]
-    text += ["[Danach in Daybreak]", *table, "'1. Install, Ordner Vela-Firmware' = ''", "'2. Continue, Preserve settings' = ''",
+    text += ["[Hilfe]", "[*Anleitung]", "[Danach in Daybreak]", *table, "'1. Install, Ordner Vela-Firmware' = ''", "'2. Continue, Preserve settings' = ''",
              "'3. Install (FAT32 + exFAT)' = ''", "'4. Continue, am Ende Reboot' = ''",
              "'Niemals Reset to factory settings,' = ''", "'das löscht Spiele und Spielstände.' = ''", ""]
     if len(offers) > 1:
@@ -201,10 +222,9 @@ def main():
     cache = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.exists() else {}
     fresh = {}
     for title, entries in config.items():
-        text, group, page = [f";title={title.capitalize()}", ""], None, None
-        paged = any("seite" in entry for entry in entries)
+        text, group = [f";title={title.capitalize()}", ""], None
         for entry in entries:
-            source = from_github if "repo" in entry else from_lineage if "lineage" in entry else from_store
+            source = from_pack if "teile" in entry else from_github if "repo" in entry else from_lineage if "lineage" in entry else from_store
             try:
                 version, steps = source(entry)
                 print(f"  {entry['name']:<18} {version}")
@@ -215,19 +235,17 @@ def main():
                     continue
                 version, steps = kept
             fresh[entry["name"]] = [version, steps]
-            if paged and entry.get("seite", title.capitalize()) != page:
-                page, group = entry.get("seite", title.capitalize()), None
-                text += [f"[@{page}]", ""]
             if entry["gruppe"] != group:
                 group = entry["gruppe"]
                 text += [f"[{group}]", ""]
             text.append(item(entry, version, steps))
-        if title == "apps":
-            text += ["[Gut zu wissen]", ";mode=table", ";alignment=left", ";spacing=4", ";section_text_color=text",
+        # Hinweise liegen in einem Untermenü, damit die Liste übersichtlich bleibt.
+        if title == "module":
+            text += ["[Hilfe]", "[*Anleitung]", "[Gut zu wissen]", ";mode=table", ";alignment=left", ";spacing=4", ";section_text_color=text",
                      "'Module starten mit der Konsole.' = ''", "'Bleibt der Start danach hängen: den neuen' = ''",
                      "'Ordner in atmosphere/contents löschen.' = ''", ""]
         if title == "systeme":
-            text += ["[Danach in hekate]", ";mode=table", ";alignment=left", ";spacing=4", ";section_text_color=text",
+            text += ["[Hilfe]", "[*Anleitung]", "[Danach in hekate]", ";mode=table", ";alignment=left", ";spacing=4", ";section_text_color=text",
                      "'Android und Ubuntu brauchen eine eigene' = ''", "'Partition: Tools, Partition SD Card.' = ''",
                      "'Das löscht die Karte. Erst sichern!' = ''", "'Ablauf: docs/DOWNLOADER.md im Repo.' = ''", ""]
         (OUT / f"{title}.ini").write_text("\n".join(text), encoding="utf-8")

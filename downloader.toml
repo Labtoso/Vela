@@ -5,9 +5,17 @@
 # nro     Ziel, wenn es um eine einzelne .nro geht (auch aus einem ZIP heraus)
 #         Ohne nro wird das ZIP in das Hauptverzeichnis der SD-Karte entpackt.
 # ordner  Ziel, wenn das ZIP nur den Inhalt des App-Ordners enthält
-# seite   zweite Seite der Liste, umschaltbar mit links und rechts
+# titel   kürzerer Name in der Liste
+# teile   Bestandteile aus pack.toml, zum erneuten Laden
 # neustart  Hinweis, dass erst ein Neustart das Programm aktiviert
 # lager   Archiv aus mirror.toml, das hier als ZIP bereitliegt
+
+[[apps]]
+gruppe = "Noch mehr Auswahl"
+name = "Homebrew App Store"
+repo = 'fortheusers/hb-appstore'
+asset = '(?i)^appstore\.nro$'
+nro = 'switch/appstore/appstore.nro'
 
 [[apps]]
 gruppe = "Streaming und Medien"
@@ -42,6 +50,12 @@ name = "Akira"
 repo = "xlanor/akira"
 asset = '(?i)^akira\.nro$'
 nro = "switch/Akira/akira.nro"
+
+[[apps]]
+gruppe = "Streaming und Medien"
+name = "pPlay"
+repo = 'Cpasjuste/pplay'
+asset = '(?i)^pplay.*switch.*\.zip$'
 
 [[apps]]
 gruppe = "Dateien und Spielstände"
@@ -92,6 +106,13 @@ asset = '(?i)^neumann.*\.nro$'
 nro = "switch/Neumann/Neumann.nro"
 
 [[apps]]
+gruppe = "Dateien und Spielstände"
+name = "ezRemote Client"
+repo = 'cy33hc/switch-ezremote-client'
+asset = '(?i)\.nro$'
+nro = 'switch/ezremote-client/ezremote-client.nro'
+
+[[apps]]
 gruppe = "Amiibo"
 name = "emuiibo"
 repo = "XorTroll/emuiibo"
@@ -127,79 +148,90 @@ asset = '(?i)^linkalho.*\.(zip|nro)$'
 nro = "switch/linkalho/linkalho.nro"
 
 [[apps]]
-seite = "Overlays und Module"
+gruppe = "System"
+name = "IconGrabber"
+repo = 'Slluxx/IconGrabber'
+asset = '(?i)\.nro$'
+nro = 'switch/IconGrabber/IconGrabber.nro'
+
+[[overlays]]
 gruppe = "Overlays"
 name = "Fizeau"
 repo = "averne/Fizeau"
 asset = '(?i)^fizeau.*\.zip$'
 neustart = true
 
-[[apps]]
-seite = "Overlays und Module"
+[[overlays]]
 gruppe = "Overlays"
 name = "SysDVR"
 repo = "zdm65477730/sysdvr-overlay"
 asset = '(?i)\.zip$'
 neustart = true
 
-[[apps]]
-seite = "Overlays und Module"
+[[overlays]]
+gruppe = "Overlays"
+name = "MasterVolume"
+repo = 'averne/MasterVolume'
+asset = '(?i)\.(zip|ovl)$'
+nro = 'switch/.overlays/MasterVolume.ovl'
+
+[[overlays]]
+gruppe = "Overlays"
+name = "Tetris"
+repo = 'ppkantorski/Tetris-Overlay'
+asset = '(?i)\.ovl$'
+nro = 'switch/.overlays/tetris.ovl'
+
+[[module]]
 gruppe = "Module"
 name = "MissionControl"
 repo = "ndeadly/MissionControl"
 asset = '(?i)^missioncontrol.*\.zip$'
 neustart = true
 
-[[apps]]
-seite = "Overlays und Module"
+[[module]]
 gruppe = "Module"
 name = "sys-con"
 repo = "o0Zz/sys-con"
 asset = '(?i)^sys-con.*\.zip$'
 neustart = true
 
-[[apps]]
-seite = "Overlays und Module"
+[[module]]
 gruppe = "Module"
 name = "ldn_mitm"
 repo = "DefenderOfHyrule/ldn_mitm"
 asset = '(?i)^ldn.*\.zip$'
 neustart = true
 
-[[apps]]
-seite = "Overlays und Module"
+[[module]]
 gruppe = "Module"
 name = "NX-FanControl"
 repo = "auggeythecat/NX-FanControl-recomp"
 asset = '(?i)\.zip$'
 neustart = true
 
-[[apps]]
-seite = "Overlays und Module"
+[[module]]
 gruppe = "Module"
 name = "Switch Frame Tap"
 repo = "TomasUribe/switch-frame-tap"
 asset = '(?i)-switch\.zip$'
 neustart = true
 
-[[apps]]
-seite = "Overlays und Module"
+[[module]]
 gruppe = "Module"
 name = "sys-botbase"
 repo = "olliz0r/sys-botbase"
 asset = '(?i)^sys-?botbase.*\.zip$'
 neustart = true
 
-[[apps]]
-seite = "Overlays und Module"
+[[module]]
 gruppe = "Module"
 name = "TriPlayer"
 repo = "DefenderOfHyrule/TriPlayer"
 asset = '(?i)^triplayer.*\.zip$'
 neustart = true
 
-[[apps]]
-seite = "Overlays und Module"
+[[module]]
 gruppe = "Pakete"
 name = "Memory Kit"
 repo = "ppkantorski/Memory-Kit"
@@ -216,6 +248,12 @@ name = "tico"
 repo = "ticohq/tico"
 asset = '(?i)^tico.*\.nro$'
 nro = "switch/tico/tico.nro"
+
+[[emulatoren]]
+gruppe = "Viele Konsolen"
+name = "pEMU"
+repo = 'Cpasjuste/pemu'
+asset = '(?i)switch.*\.zip$'
 
 [[emulatoren]]
 gruppe = "Nintendo"
@@ -237,6 +275,20 @@ asset = '(?i)\.nro$'
 nro = "switch/melonDS/melonDS.nro"
 
 [[emulatoren]]
+gruppe = "Nintendo"
+name = "rokuyon"
+repo = 'Hydr8gon/rokuyon'
+asset = '(?i)switch.*\.(zip|nro)$'
+nro = 'switch/rokuyon/rokuyon.nro'
+
+[[emulatoren]]
+gruppe = "Nintendo"
+name = "3Beans"
+repo = 'Hydr8gon/3Beans'
+asset = '(?i)switch.*\.(zip|nro)$'
+nro = 'switch/3Beans/3Beans.nro'
+
+[[emulatoren]]
 gruppe = "Sony und Sega"
 name = "PPSSPP"
 repo = "NaGaa95/ppsspp-nx"
@@ -250,14 +302,28 @@ repo = "flyinghead/flycast"
 asset = '(?i)^flycast.*(switch.*\.(zip|nro)|\.nro)$'
 nro = "switch/Flycast/Flycast.nro"
 
+[[spiele]]
+gruppe = "Mit eigenen Spieldateien"
+name = "DevilutionX"
+repo = 'diasurgical/devilutionX'
+asset = '(?i)switch.*\.(zip|nro)$'
+
+[[spiele]]
+gruppe = "Mit eigenen Spieldateien"
+name = "fheroes2"
+repo = 'ihhub/fheroes2'
+asset = '(?i)switch.*\.zip$'
+
 [[systeme]]
 gruppe = "Android"
 name = "Android Tablet"
+titel = "Tablet"
 lineage = "nx_tab"
 
 [[systeme]]
 gruppe = "Android"
 name = "Android TV"
+titel = "TV"
 lineage = "nx"
 
 [[systeme]]
@@ -269,3 +335,132 @@ lager = "ubuntu"
 gruppe = "Linux"
 name = "Lakka"
 lager = "lakka"
+
+[[systeme]]
+gruppe = "Weitere"
+name = "Vanilla"
+repo = 'vanilla-wiiu/vanilla'
+asset = '^vanilla-nintendoswitch-image\.zip$'
+
+[[systeme]]
+gruppe = "Weitere"
+name = "DumpNX"
+host = 'git.niklascfw.de'
+repo = 'OmniNX/DumpNX'
+asset = '(?i)^dumpnx\.bin$'
+nro = 'bootloader/payloads/DumpNX.bin'
+
+[[pack]]
+gruppe = "Apps"
+name = "Sphaira"
+teile = ["Sphaira"]
+
+[[pack]]
+gruppe = "Apps"
+name = "JKSV"
+teile = ["JKSV"]
+
+[[pack]]
+gruppe = "Apps"
+name = "DBI"
+teile = ["DBI"]
+
+[[pack]]
+gruppe = "Apps"
+name = "DBI (Deutsch)"
+teile = ["DBI", "DBI (Deutsch)"]
+
+[[pack]]
+gruppe = "Apps"
+name = "ftpd"
+teile = ["ftpd"]
+
+[[pack]]
+gruppe = "Apps"
+name = "Breeze"
+teile = ["Breeze"]
+
+[[pack]]
+gruppe = "Apps"
+name = "AIO-Switch-Updater"
+teile = ["AIO-Switch-Updater"]
+
+[[pack]]
+gruppe = "Apps"
+name = "DNS-Tester"
+teile = ["DNS-Tester"]
+
+[[pack]]
+gruppe = "Apps"
+name = "Themezer"
+teile = ["Themezer"]
+
+[[pack]]
+gruppe = "Apps"
+name = "NXThemes Installer"
+teile = ["NXThemes Installer"]
+
+[[pack]]
+gruppe = "Apps"
+name = "SimpleModDownloader"
+teile = ["SimpleModDownloader"]
+
+[[pack]]
+gruppe = "Apps"
+name = "SimpleModAlchemist"
+teile = ["SimpleModAlchemist"]
+
+[[pack]]
+gruppe = "Apps"
+name = "NXGallery"
+teile = ["NXGallery"]
+
+[[pack]]
+gruppe = "Apps"
+name = "Furmark-NX"
+teile = ["Furmark-NX"]
+
+[[pack]]
+gruppe = "Overlays"
+name = "Status Monitor"
+teile = ["Status Monitor"]
+
+[[pack]]
+gruppe = "Overlays"
+name = "EdiZon Overlay"
+teile = ["EdiZon Overlay"]
+
+[[pack]]
+gruppe = "Overlays"
+name = "FPSLocker"
+teile = ["FPSLocker"]
+
+[[pack]]
+gruppe = "Overlays"
+name = "ReverseNX-RT"
+teile = ["ReverseNX-RT"]
+
+[[pack]]
+gruppe = "Overlays"
+name = "Sysmodules"
+teile = ["Sysmodules"]
+
+[[pack]]
+gruppe = "Overlays"
+name = "QuickNTP"
+teile = ["QuickNTP"]
+
+[[pack]]
+gruppe = "Overlays"
+name = "DNS-MITM Manager"
+teile = ["DNS-MITM Manager"]
+
+[[pack]]
+gruppe = "Module und Pakete"
+name = "SaltyNX"
+teile = ["SaltyNX"]
+
+[[pack]]
+gruppe = "Module und Pakete"
+name = "Alchemist"
+teile = ["Alchemist"]
