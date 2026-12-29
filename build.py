@@ -168,7 +168,7 @@ def install_cheats(wanted):
 def ultrahand_theme():
     """Leitet das Ultrahand-Theme aus dem mitgelieferten ab, damit neue Schlüssel nie fehlen."""
     base = fetch("https://raw.githubusercontent.com/ppkantorski/Ultrahand-Overlay/main/themes/classic.ini").decode()
-    ember, text, muted, line, night = "F27A1A", "F2EDE8", "A39B93", "3A3531", "080808"
+    ember, text, muted, line, night = "F27A1A", "F2EDE8", "A39B93", "3A3531", "000000"
     rules = (
         (r"(invalid|bad_ram|battery_low|warning).*color", "E0452F"),
         (r"(bg|backdrop)_color$", night),
