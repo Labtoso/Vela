@@ -349,6 +349,10 @@ def verify_downloader():
     called = set(re.findall(r"^exec (\S+)(?: /switch/\.packages/Vela-Downloader/boot_package\.ini)?$", scripts, re.M))
     if called - sections:
         raise BuildError(f"Vela-Downloader ruft unbekannte Abschnitte auf: {called - sections}")
+    boot = (folder / "boot_package.ini").read_text(encoding="utf-8")
+    nested = {name for name, body in re.findall(r"^\[(\S+)\]\n(.*?)(?=^\[|\Z)", boot, re.S | re.M) if re.search(r"^exec ", body, re.M)}
+    if called & nested:
+        raise BuildError(f"Vela-Downloader: exec ruft Abschnitte auf, die selbst exec enthalten: {called & nested}")
 
 
 def verify():

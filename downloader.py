@@ -294,6 +294,13 @@ def changelog():
     return text
 
 
+def update_steps():
+    """Die Schritte aus [aktualisieren] für die Seite selbst. Das spart eine Ebene exec."""
+    text = (ROOT / "sd" / BOOT.lstrip("/")).read_text(encoding="utf-8")
+    steps = re.search(r"^\[aktualisieren\]\n(.*?)(?=^\[|^#|\Z)", text, re.S | re.M)[1].split("\n")
+    return [f"{line} {BOOT}" if line.startswith("exec ") else line for line in steps if line]
+
+
 def updater_page(known):
     """Seite Vela Updater. Die Firmware ist auf das begrenzt, was Atmosphère im Pack kennt."""
     versions_file = DIST / "versions.json"
@@ -310,7 +317,7 @@ def updater_page(known):
 
     text = [";title=Vela Updater", "", "[@CFW Pack]", "[Version]", *version_table, "ini_file /config/vela/version.ini",
             "'Installierte Version' = '{ini_file(vela,version)}'", "",
-            f"[Vela - {pack}]", f"exec aktualisieren {BOOT}", "", *GAP,
+            f"[Vela - {pack}]", *update_steps(), "", *GAP,
             "[Version]", *version_table, "'Installierte Firmware Version' = '{hos_version}'", "",
             f"[Switch Firmware - {newest}]", f";ams_version=>={ams}", f";hos_version=<{newest}", *firmware_steps(newest, url),
             "[Switch Firmware - warten]", f";ams_version=<{ams}",
