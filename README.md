@@ -15,6 +15,8 @@ Kein Schutz vor einem Bann ist vollständig. Das Risiko sinkt, verschwindet aber
 
 ## Installation
 
+Kein PC zur Hand? [Installation mit Smartphone oder Tablet](docs/HANDY.md).
+
 Du brauchst eine Switch, die Payloads starten kann (ungepatchte Konsole mit RCM-Jig oder Modchip), und eine SD-Karte ab 128 GB in **FAT32**. exFAT führt bei Homebrew zu Datenverlust.
 
 1. **Kopieren.** `Vela.zip` entpacken und den gesamten Inhalt in das Hauptverzeichnis der SD-Karte legen. `payload.bin` muss direkt im Hauptverzeichnis liegen. Sind dort Reste eines anderen Packs, sichere und entferne vorher `atmosphere`, `bootloader`, `config` und `switch`.
