@@ -147,7 +147,8 @@ def install(source, found):
         required = [source["copy"]]
     missing = [path for path in required if not (SD / path).exists()]
     if missing:
-        raise BuildError(f"Nach dem Entpacken fehlt: {missing}")
+        names = zipfile.ZipFile(io.BytesIO(data)).namelist()[:25] if zipfile.is_zipfile(io.BytesIO(data)) else []
+        raise BuildError(f"Nach dem Entpacken fehlt: {missing}, Archiv: {names}")
 
 
 def install_cheats(wanted):
