@@ -81,6 +81,14 @@
    "move '/config/vela/entpackt/SdOut/switch/' /switch/"
   ]
  ],
+ "RetroArch": [
+  "1.22.2",
+  [
+   "download https://github.com/Labtoso/Vela/releases/download/lager/retroarch_1.22.2_1von1.zip /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /",
+   "delete /config/vela/laden.zip"
+  ]
+ ],
  "NooDS": [
   "2026-08-09",
   [
