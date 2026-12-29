@@ -31,10 +31,10 @@ HOC_VERSION = "https://raw.githubusercontent.com/Horizon-OC/Horizon-OC/{}/ams_ve
 CHEATS_REPO = "HamletDuFromage/switch-cheats-db"
 # Persönliche Einstellungen. Sie liegen im Vollpack, aber nicht im Update.
 PERSONAL = {"config/ultrahand/config.ini", "config/ultrahand/packages.ini", "switch/.packages/package.ini", "config/ultrahand/theme.ini", "config/sphaira/config.ini",
-            "bootloader/nyx.ini", "atmosphere/config/override_config.ini", "config/vela/stand_1.2.1",
+            "bootloader/nyx.ini", "atmosphere/config/override_config.ini", "config/vela/stand_1.2.1", "config/vela/stand_1.3",
             "config/vela/einstellungen.ini"}
 # Genau diese Pakete zeigt Ultrahand, in dieser Reihenfolge.
-PACKAGES = ("RebootNX", "HOC Toolkit", "Cool Curves", "Vela-Downloader", "Alchemist")
+PACKAGES = ("Vela-Downloader", "RebootNX", "HOC Toolkit", "Cool Curves", "Alchemist")
 HINT = ("**Zum Installieren `Vela.zip` laden.** `Vela-Update.zip` musst du nie selbst herunterladen, "
         "die holt sich der Vela-Downloader auf der Konsole.\n\n")
 ZIP_TIME = (2020, 1, 1, 0, 0, 0)
@@ -238,6 +238,7 @@ def ultrahand_theme():
     order = "\n".join(f"[{folder}]\npriority={place}\nmain=true\n" for place, folder in enumerate(PACKAGES, 1))
     put("config/ultrahand/packages.ini", order.encode())
     put("config/vela/stand_1.2.1", b"")
+    put("config/vela/stand_1.3", b"")
     put("config/vela/einstellungen.ini", b"[vela]\nautoboot=0\nautoboot_list=0\nusb30=u8!0x0\ncheats=u8!0x0\n")
 
 
@@ -338,12 +339,14 @@ def finish(name, version, repo):
 
 def verify_downloader():
     folder = SD / "switch/.packages/Vela-Downloader"
-    for path in ("package.ini", "boot_package.ini", "listen/apps.ini", "listen/emulatoren.ini", "listen/systeme.ini", "listen/firmware.ini"):
+    lists = re.findall(r"^package_source \./(.+)$", (folder / "package.ini").read_text(encoding="utf-8"), re.M)
+    for path in ("package.ini", "boot_package.ini", *lists):
         if not (folder / path).is_file():
             raise BuildError(f"Vela-Downloader: {path} fehlt")
     sections = set(re.findall(r"^\[(.+)\]$", (folder / "boot_package.ini").read_text(), re.M))
     scripts = (folder / "package.ini").read_text() + (folder / "boot_package.ini").read_text()
-    called = set(re.findall(r"^exec (\S+)$", scripts, re.M))
+    scripts += "\n".join((folder / path).read_text(encoding="utf-8") for path in lists)
+    called = set(re.findall(r"^exec (\S+)(?: /switch/\.packages/Vela-Downloader/boot_package\.ini)?$", scripts, re.M))
     if called - sections:
         raise BuildError(f"Vela-Downloader ruft unbekannte Abschnitte auf: {called - sections}")
 

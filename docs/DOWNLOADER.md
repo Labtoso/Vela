@@ -1,6 +1,6 @@
 # Vela-Downloader
 
-Aktualisiert das Pack und installiert Apps, Emulatoren und Betriebssysteme direkt auf der Konsole. Unter *Apps* wechselst du mit rechts zu Overlays, Modulen und Paketen.
+Aktualisiert das Pack und installiert Apps, Emulatoren und Betriebssysteme direkt auf der Konsole. Er steht in Ultrahand ganz oben. Auch Programme aus dem Pack stehen in den Listen und lassen sich dort neu laden, falls eines fehlt.
 
 Ultrahand zeigt auf der ersten Seite fünf Pakete. Alle anderen installierten Pakete liegen eine Seite weiter links unter *Weitere Pakete* (Steuerkreuz links). Mit X wird ein Paket zum Favoriten und steht dann auf der ersten Seite.
 
@@ -8,14 +8,23 @@ Ultrahand zeigt auf der ersten Seite fünf Pakete. Alle anderen installierten Pa
 
 Die Konsole braucht WLAN. Die Listen lädt der Downloader frisch, sobald du sie antippst. Während eines Downloads nicht in den Standby wechseln.
 
+| Menü | Inhalt |
+| --- | --- |
+| Vela Updater | Pack und Firmware aktualisieren, Änderungen lesen. Rechts: *Erweitert* mit Downloader-Update und Firmware-Archiv |
+| Apps | Homebrew, dazu *Weitere Apps* |
+| Systeme & Payloads | Payloads, Android, Linux, verlorene Starteinträge, weitere Systeme |
+| Emulatoren | RetroArch, Lakka und andere, dazu *Spiele* |
+| System Module | Erweiterungen, die mit der Konsole starten |
+| Overlays | Zusätze für Ultrahand |
+
 ## Pack aktualisieren
 
-*Vela aktualisieren* mit A antippen. Danach läuft alles von selbst:
+*Vela Updater → Vela* mit A antippen. Danach läuft alles von selbst:
 
 1. Das Update wird vollständig geladen. Bricht der Download ab, ändert sich nichts.
 2. Ein installiertes Home-Menü-Theme wird zur Seite gelegt.
 3. Die neuen Dateien werden entpackt.
-4. Das Theme kommt zurück und die Konsole startet neu.
+4. Das Theme kommt zurück und die Konsole startet in das Menü von hekate.
 
 Spiele, Spielstände, emuMMC und selbst installierte Apps bleiben unberührt. Eigene Einstellungen von Ultrahand, Sphaira, hekate-Menü und Tastenbelegung (`override_config.ini`) bleiben ebenfalls. Ersetzt werden die Starteinträge, die Schutz-Einstellungen und der Kern von Horizon OC. Eigene RAM-Werte danach neu setzen.
 
@@ -27,14 +36,14 @@ Die Datei `Vela-Update.zip` auf der Release-Seite ist nur für den Downloader da
 
 Das aktualisiert nur das emuMMC, das Original-System bleibt unverändert.
 
-1. Zuerst *Vela aktualisieren* und neu starten.
-2. *Firmware* öffnen und die angebotene Version laden. Das sind rund 350 MB, frei sein sollte 1 GB.
+1. Zuerst *Vela Updater → Vela* und neu starten.
+2. *Vela Updater → Switch Firmware* antippen. Das sind rund 350 MB, frei sein sollte 1 GB.
 3. In Sphaira **Daybreak** öffnen, *Install* wählen und den Ordner `Vela-Firmware` nehmen.
 4. *Continue*, dann **Preserve settings**. *Reset to factory settings* löscht Spiele und Spielstände.
 5. *Install (FAT32 + exFAT)*, *Continue*, am Ende *Reboot*.
 6. Danach lässt sich der Ordner unter *Mehr → Speicher freigeben → Firmware-Dateien* löschen.
 
-Angeboten wird nur, was Atmosphère im Pack kennt, und nie eine ältere Version als die installierte. Ist Horizon OC noch nicht so weit, erscheint zusätzlich die letzte Version, für die es gebaut ist. Startet die CFW nach dem Update nicht, in hekate *More Configs → emuMMC ohne OC* nehmen.
+Angeboten wird nur, was Atmosphère im Pack kennt. Ältere Versionen liegen unter *Erweitert → Firmware Archiv*. Ein Wechsel nach unten kann das emuMMC unbrauchbar machen, vorher sichern. Startet die CFW nach dem Update nicht, in hekate *More Configs → emuMMC ohne OC* nehmen.
 
 ## Wenn ein Download nicht klappt
 
@@ -63,6 +72,10 @@ Ein Theme ist an die Firmware gebunden. Nach einem **Firmware-Update** kann das 
 
 Unter *Mehr → Theme* lässt es sich auch von Hand aus- und einschalten.
 
+## Spiele
+
+DevilutionX und fheroes2 sind nur die Programme. Die Spieldateien brauchst du aus deiner eigenen Kopie von Diablo und Heroes of Might and Magic II. Unter *Apps* gibt es außerdem den Homebrew App Store mit vielen weiteren Programmen.
+
 ## Emulatoren
 
 RetroArch und andere große Programme brauchen den vollen Arbeitsspeicher: **R halten** und ein Spiel starten, dann das Programm in Sphaira öffnen. Spiele sind nicht enthalten.
@@ -78,19 +91,30 @@ Der Downloader legt nur die Installationsdateien ab. Die Partition und das Schre
 *Tablet* ist die normale Oberfläche mit Touch, *TV* die für Fernseher und Controller.
 
 1. In hekate *Tools → Partition SD Card*, für Android mindestens 10 GB, besser 32 GB. Als Typ *Dynamic: Android 13+*. Danach die gesicherten Dateien zurückkopieren.
-2. Im Vela-Downloader *Betriebssysteme → Android* laden.
+2. Im Vela-Downloader *Systeme & Payloads → Android* laden.
 3. In hekate *Tools → Partition SD Card → Flash Android*. Die Frage nach dem Neustart in das Recovery ablehnen.
 4. *Nyx Settings → Dump Joy-Con BT*.
 5. *More Configs*, **VOL+ halten** und *LineageOS* wählen, bis das Recovery startet.
 6. *Factory reset → Format data*, dann *Apply update* und auf der SD-Karte `switchroot/install/lineage-….zip` auswählen.
 7. Neu starten.
 
-### Ubuntu
+### Ubuntu und Fedora
 
 1. In hekate *Tools → Partition SD Card*, für Linux mindestens 16 GB. Auf dem normalen Teil der Karte müssen mindestens 12 GB frei bleiben.
-2. Im Vela-Downloader *Betriebssysteme → Ubuntu* laden. Das sind über 2 GB in mehreren Teilen.
+2. Im Vela-Downloader *Systeme & Payloads → Linux* öffnen und das System laden. Das sind über 2 GB in mehreren Teilen.
 3. In hekate *Tools → Partition SD Card → Flash Linux*, danach *Nyx Settings → Dump Joy-Con BT*.
 4. Start über *More Configs*.
+
+### Armada OS
+
+[Armada](https://github.com/ETCHDEV/armada) ist ein Linux nach dem Vorbild des Steam Deck, mit Steam und KDE-Desktop. Die Portierung für die Switch ist inoffiziell und **nur auf der OLED getestet**. Sie läuft langsam, viele Windows-Spiele starten nicht, der Standby schaltet nur den Bildschirm aus und am Fernseher gibt es kein Bild.
+
+1. SD-Karte samt emuMMC am PC sichern. Das Aufteilen löscht alles.
+2. In hekate *Tools → Partition SD Card*: für Linux mindestens 32 GB. Auf dem normalen Teil müssen für den Download 21 GB frei bleiben, dazu kommt der Platz für das emuMMC. Praktisch heißt das eine Karte ab 128 GB.
+3. Die Sicherung zurückkopieren und die CFW starten.
+4. Im Vela-Downloader *Systeme & Payloads → Linux → Armada OS*. Das sind rund 20 GB. Ladekabel anschließen und den Standby ausschalten. Bricht es ab, unter *Armada OS einzeln* nur die fehlenden Teile laden.
+5. In hekate *Tools → Partition SD Card → Flash Linux*, danach *Dump Joy-Con BT*.
+6. *More Configs → Armada*. Der erste Start dauert 5 bis 10 Minuten.
 
 ### Lakka
 
@@ -98,4 +122,4 @@ Braucht keine eigene Partition. Laden, in hekate *Nyx Settings → Dump Joy-Con 
 
 ## Herkunft der Dateien
 
-Apps kommen aus dem jeweils neuesten Release ihres eigenen Repos, Android direkt von LineageOS. RetroArch, mGBA, Lakka und Ubuntu gibt es nur als 7z, das die Konsole nicht entpacken kann. [`mirror.py`](../mirror.py) packt sie unverändert in ZIPs um und legt sie im Release [lager](../../../releases/tag/lager) ab. Welche Einträge erscheinen, steht in [`downloader.toml`](../downloader.toml).
+Apps kommen aus dem jeweils neuesten Release ihres eigenen Repos, Android direkt von LineageOS und crDroid, die Firmware aus [NX_Firmware](https://github.com/THZoria/NX_Firmware). RetroArch, mGBA, Lakka, Fedora und Ubuntu gibt es nur als 7z, das die Konsole nicht entpacken kann. [`mirror.py`](../mirror.py) packt sie unverändert in ZIPs um und legt sie im Release [lager](../../../releases/tag/lager) ab. Welche Einträge erscheinen, steht in [`downloader.toml`](../downloader.toml).

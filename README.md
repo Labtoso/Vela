@@ -62,13 +62,13 @@ Horizon OC bringt eigene Teile von Atmosphère mit und braucht nach einem große
 
 ## Aktualisieren
 
-Auf der Konsole: *Ultrahand → Vela-Downloader → Vela aktualisieren*, fertig. Ein installiertes Theme wird dabei kurz abgeschaltet und danach wiederhergestellt. Eigene Einstellungen, Spiele und Spielstände bleiben erhalten. Zum Schluss startet hekate, dort wie gewohnt *Launch → CFW emuMMC*.
+Auf der Konsole: *Ultrahand → Vela-Downloader → Vela Updater → Vela*, fertig. Ein installiertes Theme wird dabei kurz abgeschaltet und danach wiederhergestellt. Eigene Einstellungen, Spiele und Spielstände bleiben erhalten. Zum Schluss startet hekate, dort wie gewohnt *Launch → CFW emuMMC*.
 
 Der [Vela-Downloader](docs/DOWNLOADER.md) installiert auch Apps, Emulatoren und Betriebssysteme, räumt auf und merkt sich deine Einstellungen. Neue Cheats für alle installierten Spiele lädt der AIO-Switch-Updater unter *Cheats herunterladen*.
 
 Am PC: neue `Vela.zip` über die alten Dateien kopieren. Der Ordner `emuMMC`, Spiele und Spielstände bleiben erhalten.
 
-Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren. Die Firmware lädt danach *Vela-Downloader → Firmware*, installiert wird sie mit Daybreak ([Ablauf](docs/DOWNLOADER.md#firmware-aktualisieren)).
+Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren. Die Firmware lädt danach *Vela Updater → Switch Firmware*, installiert wird sie mit Daybreak ([Ablauf](docs/DOWNLOADER.md#firmware-aktualisieren)).
 
 ## Enthalten
 
@@ -77,7 +77,7 @@ Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren. Die Fi
 | Basis | Atmosphère, hekate mit Nyx, Sphaira |
 | Payloads | RepairNX, TegraExplorer, Lockpick RCM Pro, modchip_toolbox, HWTest-RCM |
 | Overlays | Ultrahand, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP, DNS-MITM Manager |
-| Ultrahand-Pakete | RebootNX, Horizon OC (HOC Toolkit), Cool Curves, Vela-Downloader, Alchemist. Alles andere liegt unter *Weitere Pakete* |
+| Ultrahand-Pakete | Vela-Downloader, RebootNX, Horizon OC (HOC Toolkit), Cool Curves, Alchemist. Alles andere liegt unter *Weitere Pakete* |
 | Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
 
 sys-clk steckt als Weiterentwicklung in Horizon OC. Beide teilen sich eine Titel-ID und können nicht nebeneinander laufen.

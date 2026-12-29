@@ -12,7 +12,7 @@
 
 [pack]
 name = "Vela"
-version = "1.2"
+version = "1.3"
 # Titel, deren Cheats vorinstalliert werden. "all" übernimmt die ganze Datenbank,
 # das kostet aber spürbar Startzeit, weil Atmosphère jeden Ordner prüft.
 cheats = [
