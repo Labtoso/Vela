@@ -23,6 +23,19 @@ Vorher laufende Spiele schließen.
 
 Die Datei `Vela-Update.zip` auf der Release-Seite ist nur für den Downloader da. Von Hand brauchst du sie nie, zum Installieren gibt es `Vela.zip`.
 
+## Firmware aktualisieren
+
+Das aktualisiert nur das emuMMC, das Original-System bleibt unverändert.
+
+1. Zuerst *Vela aktualisieren* und neu starten.
+2. *Firmware* öffnen und die angebotene Version laden. Das sind rund 350 MB, frei sein sollte 1 GB.
+3. In Sphaira **Daybreak** öffnen, *Install* wählen und den Ordner `Vela-Firmware` nehmen.
+4. *Continue*, dann **Preserve settings**. *Reset to factory settings* löscht Spiele und Spielstände.
+5. *Install (FAT32 + exFAT)*, *Continue*, am Ende *Reboot*.
+6. Danach lässt sich der Ordner unter *Mehr → Speicher freigeben → Firmware-Dateien* löschen.
+
+Angeboten wird nur, was Atmosphère im Pack kennt, und nie eine ältere Version als die installierte. Ist Horizon OC noch nicht so weit, erscheint zusätzlich die letzte Version, für die es gebaut ist. Startet die CFW nach dem Update nicht, in hekate *More Configs → emuMMC ohne OC* nehmen.
+
 ## Wenn ein Download nicht klappt
 
 1. *Hilfe → Verbindung prüfen*. Kommt keine Verbindung zustande, in den Systemeinstellungen das WLAN testen.
@@ -36,7 +49,7 @@ Die rechte Seite (*Mehr*) erreichst du mit dem Steuerkreuz nach rechts.
 | Menü | Optionen |
 | --- | --- |
 | OmniNX entfernen | Alles, nur Pack-Dateien, nur Apps, Signatur-Patches |
-| Speicher freigeben | Absturzberichte, Reste von Downloads, Installationsdateien von Android |
+| Speicher freigeben | Absturzberichte, Reste von Downloads, Firmware-Dateien, Installationsdateien von Android |
 | Theme | ausschalten, einschalten |
 | Start der Konsole | Autostart der CFW (ab Werk aus), Autostart ohne Übertaktung |
 | Ultrahand | öffnet bei Pakete, Verborgene zeigen, Vibration bei Touch und Tasten |

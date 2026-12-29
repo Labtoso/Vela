@@ -338,7 +338,7 @@ def finish(name, version, repo):
 
 def verify_downloader():
     folder = SD / "switch/.packages/Vela-Downloader"
-    for path in ("package.ini", "boot_package.ini", "listen/apps.ini", "listen/emulatoren.ini", "listen/systeme.ini"):
+    for path in ("package.ini", "boot_package.ini", "listen/apps.ini", "listen/emulatoren.ini", "listen/systeme.ini", "listen/firmware.ini"):
         if not (folder / path).is_file():
             raise BuildError(f"Vela-Downloader: {path} fehlt")
     sections = set(re.findall(r"^\[(.+)\]$", (folder / "boot_package.ini").read_text(), re.M))

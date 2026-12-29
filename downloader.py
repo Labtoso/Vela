@@ -11,7 +11,7 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-from build import ROOT, BuildError, api, fetch, latest_release
+from build import DIST, HOC_VERSION, ROOT, BuildError, api, fetch, latest_release
 
 OUT = ROOT / "downloader"
 REPO = "Labtoso/Vela"
@@ -23,6 +23,10 @@ OWNED = {"payload.bin", "hbmenu.nro", "atmosphere/package3", "atmosphere/stratos
          "atmosphere/config/exosphere.ini", "atmosphere/config/system_settings.ini", "atmosphere/hosts/emummc.txt",
          "bootloader/update.bin", "bootloader/hekate_ipl.ini", "bootloader/nyx.ini", "exosphere.ini",
          "switch/.overlays/ovlmenu.ovl"}
+FIRMWARE_REPO = "THZoria/NX_Firmware"
+FIRMWARE = "/Vela-Firmware/"
+AMS_TARGET = ("https://raw.githubusercontent.com/Atmosphere-NX/Atmosphere/{}/libraries/libvapours/include/vapours/ams/"
+              "ams_target_firmware.h")
 ANDROID = {
     "switchroot/install/": ("boot.img", "recovery.img", "nx-plat.dtimg"),
     "switchroot/android/": ("bl31.bin", "bl33.bin", "boot.scr"),
@@ -126,6 +130,70 @@ def item(entry, version, steps):
     ])
 
 
+def supported_firmware(atmosphere):
+    """Höchste Firmware, die eine Atmosphère-Version laut ihrem Quelltext kennt."""
+    text = fetch(AMS_TARGET.format(atmosphere)).decode()
+    match = re.search(r"define ATMOSPHERE_TARGET_FIRMWARE_CURRENT ATMOSPHERE_TARGET_FIRMWARE_(\d+)_(\d+)_(\d+)", text)
+    if not match:
+        raise BuildError(f"Atmosphère {atmosphere} nennt keine Firmware")
+    return tuple(map(int, match.groups()))
+
+
+def firmware_url(limit, known):
+    """Neueste Firmware bis limit. Der Inhalt wird nur geprüft, wenn die Datei neu ist."""
+    releases = {tuple(map(int, r["tag_name"].split("."))): r for r in api("github.com", f"{FIRMWARE_REPO}/releases?per_page=100")
+                if re.fullmatch(r"\d+\.\d+\.\d+", r["tag_name"])}
+    fitting = [v for v in releases if v <= limit]
+    if not fitting:
+        raise BuildError(f"keine Firmware bis {limit}")
+    newest = max(fitting)
+    hits = [a["browser_download_url"] for a in releases[newest]["assets"] if a["name"].lower().endswith(".zip")]
+    if len(hits) != 1:
+        raise BuildError(f"Firmware {newest}: {len(hits)} Archive")
+    if hits[0] not in known:
+        names = zipfile.ZipFile(io.BytesIO(fetch(hits[0]))).namelist()
+        # Daybreak braucht alle Dateien direkt in einem Ordner.
+        if len(names) < 100 or not all(re.fullmatch(r"[0-9a-f]{32}(\.cnmt)?\.nca", n) for n in names):
+            raise BuildError(f"Firmware {newest} hat einen unerwarteten Aufbau: {names[:5]}")
+    return ".".join(map(str, newest)), hits[0]
+
+
+def firmware_page(known):
+    """Seite Firmware. Sie bietet nur Versionen an, die Atmosphère im Pack kennt, und nie eine ältere als die installierte."""
+    versions_file = DIST / "versions.json"
+    versions = json.loads((versions_file if versions_file.exists() else ROOT / "versions.json").read_text(encoding="utf-8"))
+    ams = versions["Atmosphère"]
+    newest = firmware_url(supported_firmware(ams), known)
+    offers = [(f"Firmware {newest[0]}", newest)]
+    hoc = fetch(HOC_VERSION.format(versions["Horizon OC"])).decode().strip()
+    if hoc != ams:
+        tuned = firmware_url(supported_firmware(hoc), known)
+        if tuned != newest:
+            offers.append((f"Firmware {tuned[0]} mit Übertaktung", tuned))
+    table = [";mode=table", ";alignment=left", ";spacing=4", ";section_text_color=text"]
+
+    text = [";title=Firmware", "", "[Installiert]", ";mode=table", "'Firmware' = '{hos_version}'", "'Atmosphère' = '{ams_version}'", "",
+            "[Erst Vela aktualisieren]", f";ams_version=<{ams}", *table,
+            "'Diese Atmosphère ist zu alt für die' = ''", "'neue Firmware. Danach neu starten.' = ''", "",
+            "[Alles aktuell]", f";hos_version=>={newest[0]}", *table, "'Neuer kann das Pack noch nicht.' = ''", "",
+            "[Herunterladen]", ""]
+    for title, (version, url) in offers:
+        text += [f"[{title}]", f";ams_version=>={ams}", f";hos_version=<{version}", "try:", f"delete {FIRMWARE}", f"delete {TEMP}",
+                 f"download {quote(url)} {TEMP}", f"unzip {TEMP} {FIRMWARE}", f"delete {TEMP}",
+                 f"notify 'Firmware {version} liegt bereit. Jetzt in Sphaira Daybreak öffnen.' 22 left word 9000",
+                 "try:", f"delete {TEMP}", f"delete {FIRMWARE}",
+                 "notify 'Nicht geladen. Bitte WLAN prüfen, es braucht 1 GB freien Speicher.' 22 left word 9000", "force_failure", ""]
+    text += ["[Danach in Daybreak]", *table, "'1. Install, Ordner Vela-Firmware' = ''", "'2. Continue, Preserve settings' = ''",
+             "'3. Install (FAT32 + exFAT)' = ''", "'4. Continue, am Ende Reboot' = ''",
+             "'Niemals Reset to factory settings,' = ''", "'das löscht Spiele und Spielstände.' = ''", ""]
+    if len(offers) > 1:
+        text += ["[Übertaktung]", *table, f"'Horizon OC kennt erst Firmware {offers[1][1][0]}.' = ''",
+                 "'Startet die CFW danach nicht: in hekate' = ''", "'More Configs, emuMMC ohne OC.' = ''", ""]
+    (OUT / "firmware.ini").write_text("\n".join(text), encoding="utf-8")
+    print("  Firmware           " + ", ".join(o[1][0] for o in offers))
+    return [o[1][1] for o in offers]
+
+
 def main():
     config = tomllib.loads((ROOT / "downloader.toml").read_text(encoding="utf-8"))
     OUT.mkdir(exist_ok=True)
@@ -163,6 +231,13 @@ def main():
                      "'Android und Ubuntu brauchen eine eigene' = ''", "'Partition: Tools, Partition SD Card.' = ''",
                      "'Das löscht die Karte. Erst sichern!' = ''", "'Ablauf: docs/DOWNLOADER.md im Repo.' = ''", ""]
         (OUT / f"{title}.ini").write_text("\n".join(text), encoding="utf-8")
+    known = cache.get("Firmware", [])
+    try:
+        fresh["Firmware"] = firmware_page(known)
+    except (BuildError, KeyError, ValueError, zipfile.BadZipFile) as error:
+        print(f"::warning::Firmware: {error} (alter Stand bleibt)")
+        if known:
+            fresh["Firmware"] = known
     cache_file.write_text(json.dumps(fresh, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     try:
         version = api("github.com", f"{REPO}/releases/latest")["tag_name"]

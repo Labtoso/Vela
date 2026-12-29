@@ -68,7 +68,7 @@ Der [Vela-Downloader](docs/DOWNLOADER.md) installiert auch Apps, Emulatoren und 
 
 Am PC: neue `Vela.zip` über die alten Dateien kopieren. Der Ordner `emuMMC`, Spiele und Spielstände bleiben erhalten.
 
-Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren.
+Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren. Die Firmware lädt danach *Vela-Downloader → Firmware*, installiert wird sie mit Daybreak ([Ablauf](docs/DOWNLOADER.md#firmware-aktualisieren)).
 
 ## Enthalten
 

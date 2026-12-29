@@ -322,5 +322,9 @@
    "unzip /config/vela/laden.zip /",
    "delete /config/vela/laden.zip"
   ]
+ ],
+ "Firmware": [
+  "https://github.com/THZoria/NX_Firmware/releases/download/23.6.0/Firmware.23.6.0.zip",
+  "https://github.com/THZoria/NX_Firmware/releases/download/22.5.0/Firmware.22.5.0.zip"
  ]
 }
