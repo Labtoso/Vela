@@ -27,10 +27,14 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 SD = DIST / "sd"
 LOGO_OFFSETS = "https://raw.githubusercontent.com/friedkeenan/switch-logo-patcher/master/gen_patches.py"
+HOC_VERSION = "https://raw.githubusercontent.com/Horizon-OC/Horizon-OC/{}/ams_ver.txt"
 CHEATS_REPO = "HamletDuFromage/switch-cheats-db"
 # Persönliche Einstellungen. Sie liegen im Vollpack, aber nicht im Update.
-PERSONAL = {"config/ultrahand/config.ini", "config/ultrahand/theme.ini", "config/sphaira/config.ini",
-            "bootloader/nyx.ini", "atmosphere/config/override_config.ini"}
+PERSONAL = {"config/ultrahand/config.ini", "config/ultrahand/packages.ini", "switch/.packages/package.ini", "config/ultrahand/theme.ini", "config/sphaira/config.ini",
+            "bootloader/nyx.ini", "atmosphere/config/override_config.ini", "config/vela/stand_1.2",
+            "config/vela/einstellungen.ini"}
+# Genau diese Pakete zeigt Ultrahand, in dieser Reihenfolge.
+PACKAGES = ("RebootNX", "HOC Toolkit", "Cool Curves", "Vela-Downloader", "Alchemist")
 HINT = ("**Zum Installieren `Vela.zip` laden.** `Vela-Update.zip` musst du nie selbst herunterladen, "
         "die holt sich der Vela-Downloader auf der Konsole.\n\n")
 ZIP_TIME = (2020, 1, 1, 0, 0, 0)
@@ -213,7 +217,12 @@ def ultrahand_theme():
     theme = ("\n".join(lines) + "\n").encode()
     put("config/ultrahand/themes/vela.ini", theme)
     put("config/ultrahand/theme.ini", theme)
-    put("config/ultrahand/config.ini", b"[ultrahand]\ndefault_lang=de\ncurrent_theme=vela\n")
+    put("config/ultrahand/config.ini", b"[ultrahand]\ndefault_lang=de\ncurrent_theme=vela\n"
+        b"page_swap=true\nhide_hidden=true\ntouch_haptics=false\nbutton_haptics=false\nhaptic_feedback=false\n")
+    order = "\n".join(f"[{folder}]\npriority={place}\n" for place, folder in enumerate(PACKAGES, 1))
+    put("config/ultrahand/packages.ini", order.encode())
+    put("config/vela/stand_1.2", b"")
+    put("config/vela/einstellungen.ini", b"[vela]\nautoboot=1\nautoboot_list=0\nusb30=u8!0x0\ncheats=u8!0x0\n")
 
 
 def finish(name, version, repo):
@@ -227,6 +236,18 @@ def finish(name, version, repo):
     loaders[0].unlink()
     for path in ("payload.bin", "bootloader/update.bin", "atmosphere/reboot_payload.bin"):
         put(path, payload)
+
+    # Nyx mit dem zusätzlichen Knopf Tools, gebaut von nyx/bauen.sh aus derselben hekate-Version.
+    nyx = DIST / "nyx.bin"
+    if nyx.exists():
+        data = nyx.read_bytes()
+        if data[0x98:0x9C] != b"GCTC" or len(data) < 0x40000 or b" Tools\0" not in data:
+            raise BuildError("dist/nyx.bin ist unvollständig")
+        put("bootloader/sys/nyx.bin", data)
+    elif os.environ.get("GITHUB_ACTIONS"):
+        raise BuildError("dist/nyx.bin fehlt")
+    else:
+        print("  Hinweis: dist/nyx.bin fehlt, das Pack enthält das Menü ohne den Knopf Tools.")
 
     # Atmosphères Lader öffnet /hbmenu.nro. Dort liegt Sphaira.
     put("hbmenu.nro", (SD / "switch/sphaira/sphaira.nro").read_bytes())
@@ -268,14 +289,18 @@ def verify_downloader():
         if not (folder / path).is_file():
             raise BuildError(f"Vela-Downloader: {path} fehlt")
     sections = set(re.findall(r"^\[(.+)\]$", (folder / "boot_package.ini").read_text(), re.M))
-    called = set(re.findall(r"^exec (\S+)$", (folder / "package.ini").read_text(), re.M))
+    scripts = (folder / "package.ini").read_text() + (folder / "boot_package.ini").read_text()
+    called = set(re.findall(r"^exec (\S+)$", scripts, re.M))
     if called - sections:
         raise BuildError(f"Vela-Downloader ruft unbekannte Abschnitte auf: {called - sections}")
 
 
 def verify():
     """Bricht den Build ab, wenn eine Sicherheitsvorgabe verletzt ist."""
-    ini = (SD / "bootloader/hekate_ipl.ini").read_text()
+    main = SD / "bootloader/hekate_ipl.ini"
+    if re.findall(r"^\[(.+)\]$", main.read_text(), re.M) != ["config", "CFW emuMMC"]:
+        raise BuildError("Launch soll nur CFW emuMMC enthalten")
+    ini = "\n".join(path.read_text() for path in (main, *sorted((SD / "bootloader/ini").glob("*.ini"))))
     for section in re.split(r"^(?=\[)", ini, flags=re.M)[1:]:
         title = section.split("]")[0][1:]
         if "pkg3=" in section and "emummcforce=1" not in section:
@@ -283,7 +308,7 @@ def verify():
         for path in re.findall(r"^(?:payload|icon|logopath|pkg3|kip1|secmon)=(.+)$", section, re.M):
             if not (SD / path).is_file():
                 raise BuildError(f"Boot-Eintrag {title} verweist auf fehlende Datei {path}")
-    exosphere = (SD / "atmosphere/config/exosphere.ini").read_text()
+    exosphere = (SD / "exosphere.ini").read_text()
     for line in ("blank_prodinfo_emummc=1", "blank_prodinfo_sysmmc=0", "allow_writing_to_cal_sysmmc=0"):
         if not re.search(f"^{line}$", exosphere, re.M):
             raise BuildError(f"exosphere.ini: {line} fehlt")
@@ -293,6 +318,9 @@ def verify():
     for domain in ("*nintendo.com", "*nintendo.net"):
         if f"127.0.0.1 {domain}\n" not in hosts:
             raise BuildError(f"emummc.txt sperrt {domain} nicht")
+    found = {path.parent.name for path in (SD / "switch/.packages").glob("*/package.ini")}
+    if found != set(PACKAGES):
+        raise BuildError(f"Falsche Ultrahand-Pakete: {sorted(found)}")
     foreign = [p.relative_to(SD).as_posix() for p in SD.rglob("*") if re.search(r"omninx|niklas", p.name, re.I)]
     if foreign:
         raise BuildError(f"Fremdes Branding im Pack: {foreign}")
@@ -352,8 +380,14 @@ def main():
     archive = DIST / f"{name}.zip"
     pack(archive)
     pack(DIST / f"{name}-Update.zip", PERSONAL)
+    hint = HINT
+    needed = fetch(HOC_VERSION.format(versions["Horizon OC"])).decode().strip()
+    if needed != versions["Atmosphère"]:
+        hint += (f"**Übertaktung:** Horizon OC {versions['Horizon OC']} ist für Atmosphère {needed} gebaut, im Pack ist "
+                 f"{versions['Atmosphère']}. Bleibt der Start mit *CFW emuMMC* hängen, in hekate *More Configs → "
+                 "emuMMC ohne OC* benutzen.\n\n")
     rows = "\n".join(f"| {key} | {value} |" for key, value in versions.items())
-    (DIST / "notes.md").write_text(HINT + f"| Bestandteil | Version |\n| --- | --- |\n{rows}\n", encoding="utf-8")
+    (DIST / "notes.md").write_text(hint + f"| Bestandteil | Version |\n| --- | --- |\n{rows}\n", encoding="utf-8")
     print(f"\n{archive.relative_to(ROOT)}  {archive.stat().st_size / 2**20:.1f} MiB  Version {version}")
 
 

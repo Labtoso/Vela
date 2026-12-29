@@ -58,6 +58,10 @@ jobs:
         if: steps.check.outputs.changed == 'true'
         run: python downloader.py
 
+      - name: Menü von hekate bauen
+        if: steps.check.outputs.changed == 'true'
+        run: bash nyx/bauen.sh "$(python -c 'import json; print(json.load(open("dist/versions.json"))["hekate + Nyx"])')"
+
       - name: Bauen
         if: steps.check.outputs.changed == 'true'
         run: python build.py --version "$VERSION"

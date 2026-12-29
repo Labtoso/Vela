@@ -2,13 +2,13 @@
 
 Aktualisiert das Pack und installiert Apps, Emulatoren und Betriebssysteme direkt auf der Konsole.
 
-**Öffnen:** Ultrahand mit ZL + ZR + Steuerkreuz unten, nach rechts zu den Paketen, *Vela-Downloader*.
+**Öffnen:** Ultrahand mit ZL + ZR + Steuerkreuz unten, *Vela-Downloader*.
 
-Die Konsole braucht WLAN. Bei jedem Öffnen lädt der Downloader die aktuellen Listen. Während eines Downloads nicht in den Standby wechseln.
+Die Konsole braucht WLAN. Die Listen lädt der Downloader frisch, sobald du sie antippst. Während eines Downloads nicht in den Standby wechseln.
 
 ## Pack aktualisieren
 
-*Vela aktualisieren* auswählen und **A halten**. Danach läuft alles von selbst:
+*Vela aktualisieren* mit A antippen. Danach läuft alles von selbst:
 
 1. Das Update wird vollständig geladen. Bricht der Download ab, ändert sich nichts.
 2. Ein installiertes Home-Menü-Theme wird zur Seite gelegt.
@@ -21,11 +21,32 @@ Vorher laufende Spiele schließen.
 
 Die Datei `Vela-Update.zip` auf der Release-Seite ist nur für den Downloader da. Von Hand brauchst du sie nie, zum Installieren gibt es `Vela.zip`.
 
+## Wenn ein Download nicht klappt
+
+1. *Hilfe → Verbindung prüfen*. Kommt keine Verbindung zustande, in den Systemeinstellungen das WLAN testen.
+2. *Hilfe → Uhrzeit stellen*. Eine falsche Uhrzeit verhindert sichere Verbindungen.
+3. *Mehr → Speicher freigeben → Reste von Downloads* und freien Platz auf der SD-Karte prüfen.
+
+## Aufräumen und Einstellungen
+
+Die rechte Seite (*Mehr*) erreichst du mit dem Steuerkreuz nach rechts.
+
+| Menü | Optionen |
+| --- | --- |
+| OmniNX entfernen | Alles, nur Pack-Dateien, nur Apps, Signatur-Patches |
+| Speicher freigeben | Absturzberichte, Reste von Downloads, Installationsdateien von Android |
+| Theme | ausschalten, einschalten |
+| Start der Konsole | CFW automatisch starten, automatisch ohne Übertaktung |
+| Ultrahand | öffnet bei Pakete, Verborgene zeigen, Vibration bei Touch und Tasten |
+| System | USB 3.0, Cheats beim Spielstart an |
+
+Einstellungen gelten nach einem Neustart und überstehen Updates.
+
 ## Themes und Firmware-Updates
 
 Ein Theme ist an die Firmware gebunden. Nach einem **Firmware-Update** kann das alte Theme das Home-Menü abstürzen lassen. Deshalb enthält das Pack die Firmware-Prüfung von NXThemes: Passt das Theme beim Start nicht mehr zur Firmware, wird es vor dem Home-Menü abgeschaltet und aufgehoben. Installiere es danach im NXThemes Installer oder über Themezer neu. Automatisch zurück kommt es dort nicht, weil es für die neue Firmware neu erzeugt werden muss.
 
-Auf der Seite *Theme* lässt es sich auch von Hand aus- und einschalten.
+Unter *Mehr → Theme* lässt es sich auch von Hand aus- und einschalten.
 
 ## Emulatoren
 

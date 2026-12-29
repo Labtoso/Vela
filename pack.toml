@@ -12,7 +12,7 @@
 
 [pack]
 name = "Vela"
-version = "1.1"
+version = "1.2"
 # Titel, deren Cheats vorinstalliert werden. "all" übernimmt die ganze Datenbank,
 # das kostet aber spürbar Startzeit, weil Atmosphère jeden Ordner prüft.
 cheats = [
@@ -195,24 +195,11 @@ unzip = ""
 expect = ["switch/.packages/Alchemist/package.ini"]
 
 [[source]]
-name = "Memory Kit"
-repo = "ppkantorski/Memory-Kit"
-asset = '(?i)^memory.?kit\.zip$'
-unzip = ""
-
-[[source]]
 name = "Cool Curves"
 repo = "ppkantorski/Ultrahand-Overlay"
 repo_dir = "examples/Cool Curves"
 copy = "switch/.packages/Cool Curves"
 expect = ["switch/.packages/Cool Curves/package.ini"]
-
-[[source]]
-name = "Broomstick"
-repo = "ppkantorski/Ultrahand-Overlay"
-repo_dir = "examples/Broomstick"
-copy = "switch/.packages/Broomstick"
-expect = ["switch/.packages/Broomstick/package.ini"]
 
 # --- Homebrew --------------------------------------------------------------
 

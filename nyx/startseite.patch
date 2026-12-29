@@ -1,0 +1,87 @@
+diff --git a/nyx/nyx_gui/frontend/gui.c b/nyx/nyx_gui/frontend/gui.c
+index f1bff0b..a616ed2 100644
+--- a/nyx/nyx_gui/frontend/gui.c
++++ b/nyx/nyx_gui/frontend/gui.c
+@@ -1489,6 +1489,10 @@ static launch_menu_entries_t launch_ctxt;
+ static lv_obj_t *launch_bg = NULL;
+ static bool launch_bg_done = false;
+ 
++// Entries in bootloader/ini that have tool=1 are listed under their own home button.
++#define TOOLS_BUTTON "Tools"
++static bool launch_tools = false;
++
+ static lv_res_t _launch_more_cfg_action(lv_obj_t *btn)
+ {
+ 	lv_btn_ext_t *ext = lv_obj_get_ext_attr(btn);
+@@ -1675,7 +1679,11 @@ static lv_res_t _create_window_home_launch(lv_obj_t *btn)
+ 
+ 	bool more_cfg = false;
+ 	bool combined_cfg = false;
+-	if (btn)
++	bool tools_cfg = launch_tools;
++	launch_tools = false;
++	if (tools_cfg)
++		more_cfg = true;
++	else if (btn)
+ 	{
+ 		if (strcmp(lv_label_get_text(lv_obj_get_child(btn, NULL)) + 8,"Launch#"))
+ 			more_cfg = true;
+@@ -1697,6 +1705,8 @@ static lv_res_t _create_window_home_launch(lv_obj_t *btn)
+ 		win = create_window_launch(SYMBOL_GPS" hekate - Launch");
+ 	else if (!more_cfg)
+ 		win = create_window_launch(SYMBOL_GPS" Launch");
++	else if (tools_cfg)
++		win = create_window_launch(SYMBOL_LIST" "TOOLS_BUTTON);
+ 	else
+ 		win = create_window_launch(SYMBOL_GPS" More Configurations");
+ 
+@@ -1794,6 +1804,7 @@ ini_parsing:
+ 
+ 		icon_path = NULL;
+ 		bool payload = false;
++		bool tool = false;
+ 		bool img_colorize = false;
+ 		bool img_noborder = false;
+ 		lv_img_dsc_t *bmp = NULL;
+@@ -1806,6 +1817,15 @@ ini_parsing:
+ 				icon_path = kv->val;
+ 			else if (!strcmp("payload", kv->key))
+ 				payload = true;
++			else if (!strcmp("tool", kv->key))
++				tool = kv->val[0] == '1';
++		}
++
++		// Skipped entries still count, because the bootloader indexes all of them.
++		if (more_cfg && tool != tools_cfg)
++		{
++			entry_idx++;
++			continue;
+ 		}
+ 
+ 		// If icon not found, check res folder for section_name.bmp.
+@@ -1999,6 +2019,13 @@ failed_sd_mount:
+ 	return LV_RES_OK;
+ }
+ 
++static lv_res_t _create_window_home_tools(lv_obj_t *btn)
++{
++	launch_tools = true;
++
++	return _create_window_home_launch(btn);
++}
++
+ static void _create_tab_home(lv_theme_t *th, lv_obj_t *parent)
+ {
+ 	lv_page_set_scrl_layout(parent, LV_LAYOUT_OFF);
+@@ -2081,6 +2108,11 @@ static void _create_tab_home(lv_theme_t *th, lv_obj_t *parent)
+ 	lv_btn_set_action(btn_nyx_options, LV_BTN_ACTION_CLICK, create_win_nyx_options);
+ 	lv_obj_align(btn_nyx_options, NULL, LV_ALIGN_IN_BOTTOM_LEFT, LV_DPI / 4, -LV_DPI / 12);
+ 
++	// Tools button, right of Nyx Settings.
++	lv_obj_t *btn_tools = lv_btn_create(parent, NULL);
++	_create_text_button(th, NULL, btn_tools, SYMBOL_LIST" "TOOLS_BUTTON, _create_window_home_tools);
++	lv_obj_align(btn_tools, btn_nyx_options, LV_ALIGN_OUT_RIGHT_MID, 0, 0);
++
+ 	// Payloads button.
+ 	lv_obj_t *btn_payloads = lv_btn_create(parent, btn_launch);
+ 	label_btn = lv_label_create(btn_payloads, label_btn);

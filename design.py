@@ -17,6 +17,16 @@ FONT = Path(__file__).parent / "assets" / "Megrim.ttf"
 SCALE = 4
 
 
+def shrink(image, edge):
+    """Verkleinert mit weichen Kanten. edge ist die Farbe, die halb durchsichtige Ränder annehmen."""
+    size = (image.width // SCALE, image.height // SCALE)
+    base = Image.new("RGBA", image.size, (*edge, 255))
+    base.alpha_composite(image)
+    small = base.convert("RGB").resize(size, Image.BOX)
+    small.putalpha(image.getchannel("A").resize(size, Image.BOX))
+    return small
+
+
 # Milchstraße von der Seite: Sterne als (x, y, Radius) um den Kern, dazu die Verbindungen.
 STARS = (
     (99, -25, 6.9), (-290, -1, 4.3), (-134, 18, 6.7), (34, 22, 8.9), (-210, -2, 7.2), (-252, 5, 6.0),
@@ -60,7 +70,7 @@ def galaxy(width, height, radius, background=NIGHT, colors=(CORE, EMBER, CLAY, W
                       fill=wire, width=max(round(2.4 * unit * weight * SCALE), 1))
     for x, y, r, color in stars:
         draw.ellipse([v * SCALE for v in (x - r, y - r, x + r, y + r)], fill=color)
-    return big.resize((width, height), Image.LANCZOS)
+    return shrink(big, wire)
 
 
 def boot_image(name=None, version=None):
@@ -107,8 +117,11 @@ def splash(package3):
 
 
 def system_logo_patches(offsets):
-    """IPS-Patches, die das Logo beim Systemstart ersetzen (308 x 350, RGBA)."""
-    pixels = galaxy(308, 350, 148, background=None, weight=1.3).tobytes()
+    """IPS-Patches, die das Logo beim Systemstart ersetzen (308 x 350, RGBA).
+
+    Deckend auf Schwarz: Durchsichtige Kanten zeigt die Konsole als bunte Ränder.
+    """
+    pixels = galaxy(308, 350, 148, weight=1.3).tobytes()
     for build_id, offset in offsets.items():
         out = io.BytesIO()
         out.write(b"PATCH")
@@ -141,7 +154,7 @@ def _icon(paint):
         draw.rounded_rectangle([v * SCALE for v in (x0, y0, x1, y1)], r * SCALE, outline=EMBER, width=width)
 
     paint(line, ring, box)
-    return image.resize((192, 192), Image.LANCZOS)
+    return shrink(image, EMBER)
 
 
 def _repair(line, ring, box):
@@ -174,15 +187,9 @@ def _pulse(line, ring, box):
     line((32, 100), (64, 100), (80, 58), (106, 138), (122, 100), (160, 100))
 
 
-def _gauge(line, ring, box):
-    points = [(96 + 60 * math.cos(math.radians(a)), 112 + 60 * math.sin(math.radians(a))) for a in range(-200, 21, 4)]
-    line(*points)
-    line((96, 112), (126, 78))
-
-
 def icons():
     yield "emummc_nobox", galaxy(192, 192, 92, background=None, weight=1.6)
-    for name, paint in (("overclock", _gauge), ("repair", _repair), ("files", _files), ("key", _key), ("chip", _chip), ("pulse", _pulse)):
+    for name, paint in (("repair", _repair), ("files", _files), ("key", _key), ("chip", _chip), ("pulse", _pulse)):
         yield f"{name}_nobox", _icon(paint)
 
 
@@ -197,10 +204,8 @@ if __name__ == "__main__":
     boot_image("Vela", "1.0.1").convert("RGB").save(out / "bootlogo.png")
     boot_image().convert("RGB").save(out / "logo.png")
     nyx_background().convert("RGB").save(out / "nyx.png")
-    system = Image.new("RGBA", (308, 350), (0, 0, 0, 255))
-    system.alpha_composite(galaxy(308, 350, 148, background=None, weight=1.3))
-    system.convert("RGB").save(out / "system.png")
-    sheet = Image.new("RGBA", (192 * 7, 192), (*NIGHT, 255))
+    galaxy(308, 350, 148, weight=1.3).convert("RGB").save(out / "system.png")
+    sheet = Image.new("RGBA", (192 * 6, 192), (*NIGHT, 255))
     for i, (_, icon) in enumerate(icons()):
         sheet.alpha_composite(icon, (192 * i, 0))
     sheet.convert("RGB").save(out / "icons.png")

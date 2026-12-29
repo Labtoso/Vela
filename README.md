@@ -26,7 +26,7 @@ Du brauchst eine Switch, die Payloads starten kann (ungepatchte Konsole mit RCM-
 3. **Menü öffnen.** Beim ersten Start **VOL-** drücken, während das Bootlogo zu sehen ist. Du landest im Menü von hekate.
 4. **Backup anlegen.** Jetzt, vor dem ersten CFW-Start: [Anleitung zum Backup](docs/BACKUP.md).
 5. **emuMMC erstellen.** *Tools → Partition SD Card*: beim Schieber *emuMMC (RAW)* die volle Größe wählen. **Das löscht die SD-Karte**, sichere also vorher Backup und Pack auf den PC und kopiere das Pack danach neu. Dann *emuMMC → Create emuMMC → SD Partition* und im selben Menü über *Change emuMMC* aktivieren.
-6. **CFW starten.** *Launch → emuMMC*. Ab jetzt startet die emuMMC nach drei Sekunden Bootlogo automatisch.
+6. **CFW starten.** *Launch → CFW emuMMC*. Ab jetzt startet sie nach drei Sekunden Bootlogo automatisch.
 7. **Prüfen.** *Systemeinstellungen → Konsole*: Hinter der Version steht ein **E** für emuMMC. Danach im Album den DNS-Tester starten, alle Nintendo-Adressen müssen als gesperrt erscheinen.
 
 Die Uhrzeit stellst du über das Overlay QuickNTP, weil die Konsole sie nicht mehr bei Nintendo abrufen kann.
@@ -38,21 +38,33 @@ Die Uhrzeit stellst du über das Overlay QuickNTP, weil die Konsole sie nicht me
 | Sphaira öffnen | Album |
 | Echtes Album öffnen | R halten + Album |
 | Sphaira mit vollem Arbeitsspeicher | R halten + Spiel starten |
-| Ultrahand öffnen | ZL + ZR + Steuerkreuz unten |
+| Ultrahand öffnen | ZL + ZR + Steuerkreuz unten, startet bei den Paketen |
 | Spiel ohne Mods und Cheats starten | L halten + Spiel starten |
 | hekate-Menü | VOL- während des Bootlogos |
 
 Cheats sind vorinstalliert, aber ausgeschaltet. Im Spiel Ultrahand öffnen, EdiZon wählen und einzeln einschalten. Cheats gelten immer für genau eine Spielversion.
 
+## Menü von hekate
+
+| Knopf | Inhalt |
+| --- | --- |
+| Launch | CFW emuMMC, mit Horizon OC |
+| More Configs | emuMMC ohne OC, dazu Android, Ubuntu und Lakka, sobald sie installiert sind |
+| Tools (neben *Nyx Settings*) | RepairNX, TegraExplorer, Lockpick, Modchip, Hardwaretest |
+
 ## Übertakten
 
-*Launch → emuMMC OC* startet mit dem Kern von Horizon OC, der normale Eintrag ohne. **RAM-Übertaktung kann Daten auf NAND und SD-Karte beschädigen.** Benutze den Eintrag erst, wenn dein Backup auf dem PC liegt, und erhöhe Werte in kleinen Schritten.
+*CFW emuMMC* startet mit dem Kern von Horizon OC. **RAM-Übertaktung kann Daten auf NAND und SD-Karte beschädigen.** Lege vorher dein Backup auf den PC und erhöhe Werte in kleinen Schritten.
+
+**Startet die Konsole nicht mehr?** Power zwölf Sekunden halten, einschalten, beim Bootlogo **VOL-** drücken und *More Configs → emuMMC ohne OC* wählen. Danach die Werte in Horizon OC senken.
+
+Horizon OC bringt eigene Teile von Atmosphère mit und braucht nach einem großen Firmware-Update oft ein paar Wochen. Der Text jedes Releases nennt die Version, für die es gebaut ist. Bis es passt, startet *emuMMC ohne OC*. Im Vela-Downloader lässt sich das unter *Einstellungen → Start der Konsole* auch als Autostart wählen.
 
 ## Aktualisieren
 
-Auf der Konsole: *Ultrahand → Pakete → Vela-Downloader → Vela aktualisieren*, **A halten**, fertig. Ein installiertes Theme wird dabei kurz abgeschaltet und danach wiederhergestellt. Eigene Einstellungen, Spiele und Spielstände bleiben erhalten.
+Auf der Konsole: *Ultrahand → Vela-Downloader → Vela aktualisieren*, fertig. Ein installiertes Theme wird dabei kurz abgeschaltet und danach wiederhergestellt. Eigene Einstellungen, Spiele und Spielstände bleiben erhalten.
 
-Der [Vela-Downloader](docs/DOWNLOADER.md) installiert auch Apps, Emulatoren und Betriebssysteme. Neue Cheats für alle installierten Spiele lädt der AIO-Switch-Updater unter *Cheats herunterladen*.
+Der [Vela-Downloader](docs/DOWNLOADER.md) installiert auch Apps, Emulatoren und Betriebssysteme, räumt auf und merkt sich deine Einstellungen. Neue Cheats für alle installierten Spiele lädt der AIO-Switch-Updater unter *Cheats herunterladen*.
 
 Am PC: neue `Vela.zip` über die alten Dateien kopieren. Der Ordner `emuMMC`, Spiele und Spielstände bleiben erhalten.
 
@@ -65,7 +77,7 @@ Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren.
 | Basis | Atmosphère, hekate mit Nyx, Sphaira |
 | Payloads | RepairNX, TegraExplorer, Lockpick RCM Pro, modchip_toolbox, HWTest-RCM |
 | Overlays | Ultrahand, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP, DNS-MITM Manager |
-| Ultrahand-Pakete | Vela-Downloader, RebootNX, Alchemist, Memory Kit, Cool Curves, HOC Toolkit, Broomstick |
+| Ultrahand-Pakete | RebootNX, Horizon OC (HOC Toolkit), Cool Curves, Vela-Downloader, Alchemist |
 | Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
 
 sys-clk steckt als Weiterentwicklung in Horizon OC. Beide teilen sich eine Titel-ID und können nicht nebeneinander laufen.
@@ -77,18 +89,20 @@ Signatur-Patches (Sigpatches, sys-patch) sind nicht enthalten.
 ```
 SD
 ├── payload.bin                    Einstieg, startet hekate
+├── exosphere.ini                  blendet die Seriennummer aus
 ├── hbmenu.nro                     Sphaira, von Atmosphère über das Album geöffnet
 ├── atmosphere/
 │   ├── package3                   Atmosphère, mit eigenem Splash
 │   ├── reboot_payload.bin         hekate, für den Neustart aus dem System
-│   ├── exosphere.bin              nur für emuMMC OC
-│   ├── kips/hoc.kip               nur für emuMMC OC
-│   ├── config/                    exosphere.ini, system_settings.ini, override_config.ini
+│   ├── exosphere.bin              von Horizon OC, für CFW emuMMC
+│   ├── kips/hoc.kip               von Horizon OC, für CFW emuMMC
+│   ├── config/                    system_settings.ini, override_config.ini
 │   ├── hosts/                     emummc.txt, sysmmc.txt
 │   ├── exefs_patches/bootlogo/    Logo beim Systemstart
 │   └── contents/                  Systemmodule und Cheats
 ├── bootloader/
-│   ├── hekate_ipl.ini             Starteinträge
+│   ├── hekate_ipl.ini             Eintrag unter Launch
+│   ├── ini/                       Einträge unter More Configs und Tools
 │   ├── nyx.ini                    Farben des Menüs
 │   ├── bootlogo.bmp               Bootlogo mit Name und Version
 │   ├── payloads/                  Werkzeuge
@@ -108,7 +122,7 @@ pip install -r requirements.txt
 python build.py
 ```
 
-Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`.
+Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Für den Knopf *Tools* vorher `nyx/bauen.sh v6.5.6` ausführen, das braucht Docker.
 
 | Datei | Zweck |
 | --- | --- |
@@ -117,6 +131,7 @@ Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`.
 | [`design.py`](design.py) | zeichnet Bootlogo, Splash, Hintergrund und Icons |
 | [`build.py`](build.py) | lädt, prüft und packt |
 | [`downloader.toml`](downloader.toml) | Angebot des Vela-Downloaders |
+| [`nyx/`](nyx) | Änderung am Menü von hekate (GPL-2.0) und das Skript, das es baut |
 | [`mirror.toml`](mirror.toml) | Archive, die für die Konsole umgepackt werden |
 
 Der Build bricht ab, wenn ein Starteintrag keine emuMMC erzwingt, die Seriennummer nicht ausgeblendet wird oder die DNS-Sperre fehlt.
