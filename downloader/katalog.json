@@ -1,0 +1,124 @@
+{
+ "Moonlight": [
+  "v1.5.0",
+  [
+   "download 'https://github.com/XITRIX/Moonlight-Switch/releases/download/v1.5.0/Moonlight-Switch.nro' '/switch/Moonlight-Switch/Moonlight-Switch.nro'"
+  ]
+ ],
+ "SwitchWave": [
+  "v1.1.2",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/averne/SwitchWave/releases/download/v1.1.2/SwitchWave-1.1.2-e9a7737.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/switch/' /switch/"
+  ]
+ ],
+ "NX-Shell": [
+  "4.01",
+  [
+   "download 'https://github.com/joel16/NX-Shell/releases/download/4.01/NX-Shell.nro' '/switch/NX-Shell/NX-Shell.nro'"
+  ]
+ ],
+ "Checkpoint": [
+  "v5.3.0",
+  [
+   "download 'https://github.com/BernardoGiordano/Checkpoint/releases/download/v5.3.0/Checkpoint.nro' '/switch/Checkpoint/Checkpoint.nro'"
+  ]
+ ],
+ "nxdumptool": [
+  "v1.1.15",
+  [
+   "download 'https://github.com/DarkMatterCore/nxdumptool/releases/download/v1.1.15/nxdumptool.nro' '/switch/nxdumptool/nxdumptool.nro'"
+  ]
+ ],
+ "NX Activity Log": [
+  "v1.4.0",
+  [
+   "download 'https://github.com/tallbl0nde/NX-Activity-Log/releases/download/v1.4.0/NX-Activity-Log.nro' '/switch/NX-Activity-Log/NX-Activity-Log.nro'"
+  ]
+ ],
+ "MissionControl": [
+  "v0.16.2",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/ndeadly/MissionControl/releases/download/v0.16.2/MissionControl-0.16.2-master-ae377e66.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/atmosphere/' /atmosphere/",
+   "move '/config/vela/entpackt/config/' /config/"
+  ]
+ ],
+ "sys-con": [
+  "2.2.0",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/o0Zz/sys-con/releases/download/2.2.0/sys-con-2.2.0.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/atmosphere/' /atmosphere/",
+   "move '/config/vela/entpackt/config/' /config/",
+   "move '/config/vela/entpackt/switch/' /switch/"
+  ]
+ ],
+ "Fizeau": [
+  "v2.8.3",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/averne/Fizeau/releases/download/v2.8.3/Fizeau-2.8.3-5bf3f0d.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/Fizeau-2.8.3-5bf3f0d/atmosphere/' /atmosphere/",
+   "move '/config/vela/entpackt/Fizeau-2.8.3-5bf3f0d/config/' /config/",
+   "move '/config/vela/entpackt/Fizeau-2.8.3-5bf3f0d/switch/' /switch/"
+  ]
+ ],
+ "NooDS": [
+  "2026-08-09",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/Hydr8gon/NooDS/releases/download/release/noods-switch.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/noods.nro' '/switch/NooDS/NooDS.nro'"
+  ]
+ ],
+ "PPSSPP": [
+  "1.2.2",
+  [
+   "download 'https://github.com/NaGaa95/ppsspp-nx/releases/download/1.2.2/PPSSPP.nro' '/switch/ppsspp-nx/PPSSPP.nro'"
+  ]
+ ],
+ "Flycast": [
+  "v2.7",
+  [
+   "download 'https://github.com/flyinghead/flycast/releases/download/v2.7/flycast-2.7.nro' '/switch/Flycast/Flycast.nro'"
+  ]
+ ],
+ "Android Tablet": [
+  "22.2 vom 2026-12-27",
+  [
+   "download 'https://mirrorbits.lineageos.org/full/nx_tab/20261227/boot.img' /switchroot/install/boot.img",
+   "download 'https://mirrorbits.lineageos.org/full/nx_tab/20261227/recovery.img' /switchroot/install/recovery.img",
+   "download 'https://mirrorbits.lineageos.org/full/nx_tab/20261227/nx-plat.dtimg' /switchroot/install/nx-plat.dtimg",
+   "download 'https://mirrorbits.lineageos.org/full/nx_tab/20261227/bl31.bin' /switchroot/android/bl31.bin",
+   "download 'https://mirrorbits.lineageos.org/full/nx_tab/20261227/bl33.bin' /switchroot/android/bl33.bin",
+   "download 'https://mirrorbits.lineageos.org/full/nx_tab/20261227/boot.scr' /switchroot/android/boot.scr",
+   "download https://wiki.lineageos.org/images/device_specific/nx/bootlogo_android.bmp /switchroot/android/bootlogo_android.bmp",
+   "download https://wiki.lineageos.org/images/device_specific/nx/icon_android_hue.bmp /switchroot/android/icon_android_hue.bmp",
+   "download 'https://mirrorbits.lineageos.org/full/nx_tab/20261227/lineage-22.2-20261227-nightly-nx_tab-signed.zip' /switchroot/install/lineage-22.2-20261227-nightly-nx_tab-signed.zip",
+   "copy ../dateien/android.ini /bootloader/ini/android.ini"
+  ]
+ ],
+ "Android TV": [
+  "22.2 vom 2026-12-22",
+  [
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/boot.img' /switchroot/install/boot.img",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/recovery.img' /switchroot/install/recovery.img",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/nx-plat.dtimg' /switchroot/install/nx-plat.dtimg",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/bl31.bin' /switchroot/android/bl31.bin",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/bl33.bin' /switchroot/android/bl33.bin",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/boot.scr' /switchroot/android/boot.scr",
+   "download https://wiki.lineageos.org/images/device_specific/nx/bootlogo_android.bmp /switchroot/android/bootlogo_android.bmp",
+   "download https://wiki.lineageos.org/images/device_specific/nx/icon_android_hue.bmp /switchroot/android/icon_android_hue.bmp",
+   "download 'https://mirrorbits.lineageos.org/full/nx/20261222/lineage-22.2-20261222-nightly-nx-signed.zip' /switchroot/install/lineage-22.2-20261222-nightly-nx-signed.zip",
+   "copy ../dateien/android.ini /bootloader/ini/android.ini"
+  ]
+ ]
+}
