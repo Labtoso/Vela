@@ -1,0 +1,298 @@
+# Vela – Zusammenstellung des Packs.
+# Jede Quelle wird beim Build über die Release-API ihres Hosts aufgelöst.
+#
+#   asset    regulärer Ausdruck für den Dateinamen im Release
+#   unzip    Zielordner im Pack; der ZIP-Inhalt wird dorthin entpackt
+#   copy     Zielpfad einer einzelnen Datei
+#   pick     Datei aus dem ZIP, die nach "copy" gelegt wird (regulärer Ausdruck)
+#   exclude  Pfade im ZIP, die weggelassen werden (reguläre Ausdrücke)
+#   repo_dir Ordner aus dem Quellcode-Stand statt eines Release-Assets
+#   expect   Pfade, die danach im Pack vorhanden sein müssen
+
+[pack]
+name = "Vela"
+# Titel, deren Cheats vorinstalliert werden. "all" übernimmt die ganze Datenbank,
+# das kostet aber spürbar Startzeit, weil Atmosphère jeden Ordner prüft.
+cheats = [
+  "01007EF00011E000", # Zelda: Breath of the Wild
+  "0100F2C0115B6000", # Zelda: Tears of the Kingdom
+  "01008CF01BAAC000", # Zelda: Echoes of Wisdom
+  "01006BB00C6F0000", # Zelda: Link's Awakening
+  "01002DA013484000", # Zelda: Skyward Sword HD
+  "0100000000010000", # Super Mario Odyssey
+  "010015100B514000", # Super Mario Bros. Wonder
+  "0100EA80032EA000", # New Super Mario Bros. U Deluxe
+  "010028600EBDA000", # Super Mario 3D World + Bowser's Fury
+  "0100BC0018138000", # Super Mario RPG
+  "0100ECD018EBE000", # Paper Mario: Die Legende vom Äonentor
+  "0100152000022000", # Mario Kart 8 Deluxe
+  "0100DCA0064A6000", # Luigi's Mansion 3
+  "01006F8002326000", # Animal Crossing: New Horizons
+  "0100ABF008968000", # Pokémon Schwert
+  "01008DB008C2C000", # Pokémon Schild
+  "0100000011D90000", # Pokémon Strahlender Diamant
+  "010018E011D92000", # Pokémon Leuchtende Perle
+  "01001F5010DFA000", # Pokémon-Legenden: Arceus
+  "0100A3D008C5C000", # Pokémon Karmesin
+  "01008F6008C5E000", # Pokémon Purpur
+  "010093801237C000", # Metroid Dread
+  "01004D300C5AE000", # Kirby und das vergessene Land
+  "010055D009F78000", # Fire Emblem: Three Houses
+  "0100FF500E34A000", # Xenoblade Chronicles: Definitive Edition
+  "0100E95004038000", # Xenoblade Chronicles 2
+  "010074F013262000", # Xenoblade Chronicles 3
+  "01000A10041EA000", # Skyrim
+  "01003D100E9C6000", # The Witcher 3
+  "0100E65002BB8000", # Stardew Valley
+  "0100535012974000", # Hades
+  "0100633007D48000", # Hollow Knight
+  "0100B04011742000", # Monster Hunter Rise
+  "01001B300B9BE000", # Diablo III
+]
+
+# --- Basis -----------------------------------------------------------------
+
+[[source]]
+name = "Atmosphère"
+repo = "Atmosphere-NX/Atmosphere"
+asset = '^atmosphere-.*\.zip$'
+unzip = ""
+# Sphaira ersetzt das Homebrew-Menü, deshalb kommt hbmenu.nro gar nicht erst mit.
+exclude = ['^hbmenu\.nro$', '^switch/reboot_to_payload\.nro$']
+expect = ["atmosphere/package3", "atmosphere/stratosphere.romfs", "atmosphere/hbl.nsp", "switch/daybreak.nro"]
+
+[[source]]
+name = "hekate + Nyx"
+repo = "CTCaer/hekate"
+asset = '^hekate_ctcaer_[\d.]+_Nyx_[\d.]+\.zip$'
+unzip = ""
+expect = ["bootloader/sys/nyx.bin", "bootloader/sys/emummc.kipm"]
+
+[[source]]
+name = "Sphaira"
+repo = "ITotalJustice/sphaira"
+asset = '^sphaira\.zip$'
+unzip = ""
+exclude = ['^nx2/']
+expect = ["switch/sphaira/sphaira.nro"]
+
+# --- Payloads --------------------------------------------------------------
+
+[[source]]
+name = "RepairNX"
+host = "git.niklascfw.de"
+repo = "OmniNX/RepairNX"
+asset = '(?i)^repairnx.*\.bin$'
+copy = "bootloader/payloads/RepairNX.bin"
+
+[[source]]
+name = "TegraExplorer"
+repo = "suchmememanyskill/TegraExplorer"
+asset = '^TegraExplorer\.bin$'
+copy = "bootloader/payloads/TegraExplorer.bin"
+
+[[source]]
+name = "Lockpick RCM Pro"
+repo = "sthetix/Lockpick_RCM_Pro"
+asset = '(?i)^lockpick_rcm(_pro)?\.bin$'
+copy = "bootloader/payloads/Lockpick_RCM.bin"
+
+[[source]]
+name = "modchip_toolbox"
+repo = "DefenderOfHyrule/modchip-toolbox"
+asset = '^modchip_toolbox\.bin$'
+copy = "bootloader/payloads/modchip_toolbox.bin"
+
+[[source]]
+name = "HWTest-RCM"
+repo = "Creased/HWTest-RCM"
+asset = '^hwtest\.bin$'
+copy = "bootloader/payloads/hwtest.bin"
+
+# --- Ultrahand und Overlays ------------------------------------------------
+
+[[source]]
+name = "Ultrahand"
+repo = "ppkantorski/Ultrahand-Overlay"
+asset = '^sdout\.zip$'
+unzip = ""
+expect = ["switch/.overlays/ovlmenu.ovl", "atmosphere/contents/420000000007E51A/exefs.nsp"]
+
+[[source]]
+name = "Status Monitor"
+repo = "ppkantorski/Status-Monitor-Overlay"
+asset = '^Status-Monitor-Overlay\.ovl$'
+copy = "switch/.overlays/Status-Monitor-Overlay.ovl"
+
+# Horizon OC enthält den Nachfolger von sys-clk unter derselben Titel-ID. Beide
+# zusammen gehen nicht, deshalb ist das ursprüngliche sys-clk nicht dabei.
+[[source]]
+name = "Horizon OC"
+repo = "Horizon-OC/Horizon-OC"
+asset = '^dist\.zip$'
+unzip = ""
+expect = ["atmosphere/kips/hoc.kip", "atmosphere/exosphere.bin", "atmosphere/contents/00FF0000636C6BFF/exefs.nsp", "switch/.overlays/horizon-oc-overlay.ovl"]
+
+[[source]]
+name = "HOC Toolkit"
+repo = "ppkantorski/HOC-Toolkit"
+asset = '(?i)^hoc.?toolkit\.zip$'
+unzip = "switch/.packages"
+expect = ["switch/.packages/HOC Toolkit/package.ini"]
+
+[[source]]
+name = "SaltyNX"
+repo = "masagrator/SaltyNX"
+asset = '(?i)^saltynx.*\.zip$'
+unzip = ""
+expect = ["atmosphere/contents/0000000000534C56/exefs.nsp"]
+
+[[source]]
+name = "FPSLocker"
+repo = "masagrator/FPSLocker"
+asset = '(?i)^fpslocker.*\.ovl$'
+copy = "switch/.overlays/FPSLocker.ovl"
+
+[[source]]
+name = "ReverseNX-RT"
+repo = "masagrator/ReverseNX-RT"
+asset = '(?i)^reversenx-rt.*\.ovl$'
+copy = "switch/.overlays/ReverseNX-RT-ovl.ovl"
+
+[[source]]
+name = "EdiZon Overlay"
+repo = "proferabg/EdiZon-Overlay"
+asset = '^ovlEdiZon\.ovl$'
+copy = "switch/.overlays/ovlEdiZon.ovl"
+
+[[source]]
+name = "Sysmodules"
+repo = "ppkantorski/ovl-sysmodules"
+asset = '^ovlSysmodules\.ovl$'
+copy = "switch/.overlays/ovlSysmodules.ovl"
+
+[[source]]
+name = "QuickNTP"
+repo = "ppkantorski/QuickNTP"
+asset = '(?i)^quickntp\.ovl$'
+copy = "switch/.overlays/QuickNTP.ovl"
+
+[[source]]
+name = "DNS-MITM Manager"
+repo = "sthetix/DNS-MITM_Manager"
+asset = '(?i)\.ovl$'
+copy = "switch/.overlays/dns-mitm_manager.ovl"
+
+[[source]]
+name = "Alchemist"
+repo = "ppkantorski/Alchemist"
+asset = '^Alchemist\.zip$'
+unzip = "switch/.packages"
+expect = ["switch/.packages/Alchemist/package.ini"]
+
+[[source]]
+name = "Memory Kit"
+repo = "ppkantorski/Memory-Kit"
+asset = '(?i)^memory.?kit\.zip$'
+unzip = "switch/.packages"
+
+[[source]]
+name = "Cool Curves"
+repo = "ppkantorski/Ultrahand-Overlay"
+repo_dir = "examples/Cool Curves"
+copy = "switch/.packages/Cool Curves"
+expect = ["switch/.packages/Cool Curves/package.ini"]
+
+[[source]]
+name = "Broomstick"
+repo = "ppkantorski/Ultrahand-Overlay"
+repo_dir = "examples/Broomstick"
+copy = "switch/.packages/Broomstick"
+expect = ["switch/.packages/Broomstick/package.ini"]
+
+# --- Homebrew --------------------------------------------------------------
+
+[[source]]
+name = "Breeze"
+repo = "tomvita/Breeze-Beta"
+asset = '^Breeze\.nro$'
+copy = "switch/Breeze/Breeze.nro"
+
+[[source]]
+name = "DBI"
+repo = "rashevskyv/DBIPatcher"
+asset = '^DBI\.nro$'
+copy = "switch/DBI/DBI.nro"
+
+[[source]]
+name = "DBI (Deutsch)"
+repo = "rashevskyv/DBIPatcher"
+asset = '(?i)^translation_de\.bin$'
+copy = "switch/DBI/translation.bin"
+
+[[source]]
+name = "ftpd"
+repo = "mtheall/ftpd"
+asset = '^ftpd\.nro$'
+copy = "switch/ftpd/ftpd.nro"
+
+[[source]]
+name = "JKSV"
+repo = "J-D-K/JKSV"
+asset = '^JKSV\.nro$'
+copy = "switch/JKSV/JKSV.nro"
+
+[[source]]
+name = "DNS-Tester"
+repo = "meganukebmp/Switch_90DNS_tester"
+asset = '(?i)\.nro$'
+copy = "switch/dns_tester/dns_tester.nro"
+
+[[source]]
+name = "AIO-Switch-Updater"
+repo = "HamletDuFromage/aio-switch-updater"
+asset = '^aio-switch-updater\.zip$'
+unzip = ""
+expect = ["switch/aio-switch-updater/aio-switch-updater.nro"]
+
+[[source]]
+name = "Themezer"
+repo = "ThemezerNX/Themezer-NX"
+asset = '^themezer-nx\.nro$'
+copy = "switch/themezer-nx/themezer-nx.nro"
+
+[[source]]
+name = "NXThemes Installer"
+repo = "exelix11/SwitchThemeInjector"
+asset = '(?i)^nxthemesinstaller\.nro$'
+copy = "switch/NXThemesInstaller/NXThemesInstaller.nro"
+
+[[source]]
+name = "Theme-Patches"
+repo = "exelix11/theme-patches"
+repo_dir = "systemPatches"
+copy = "themes/systemPatches"
+
+[[source]]
+name = "Furmark-NX"
+repo = "Anxietytimmy/Furmark-NX"
+asset = '(?i)^furmark.*\.nro$'
+copy = "switch/Furmark-NX/Furmark-NX.nro"
+
+[[source]]
+name = "SimpleModDownloader"
+repo = "PoloNX/SimpleModDownloader"
+asset = '(?i)^simplemoddownloader\.nro$'
+copy = "switch/SimpleModDownloader/SimpleModDownloader.nro"
+
+[[source]]
+name = "SimpleModAlchemist"
+repo = "gtiersma/Simple_Mod_Alchemist"
+asset = '(?i)^simple_?mod_?alchemist\.nro$'
+copy = "switch/Simple_Mod_Alchemist/Simple_Mod_Alchemist.nro"
+
+[[source]]
+name = "NXGallery"
+repo = "iUltimateLP/NXGallery"
+asset = '(?i)^nxgallery.*\.nro$'
+copy = "switch/NXGallery/NXGallery.nro"

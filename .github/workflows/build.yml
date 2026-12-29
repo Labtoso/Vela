@@ -1,0 +1,72 @@
+name: Pack bauen
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "versions.json"]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pack
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+
+      - name: Auf neue Versionen prüfen
+        id: check
+        run: |
+          python build.py --check
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && cmp -s dist/versions.json versions.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Versionsnummer festlegen
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          base=$(date -u +%Y.%m.%d); version=$base; n=2
+          while gh release view "$version" >/dev/null 2>&1; do version=$base.$n; n=$((n+1)); done
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Bauen
+        if: steps.check.outputs.changed == 'true'
+        run: python build.py --version "$VERSION"
+
+      - name: Inhalt auflisten
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          cd dist/sd
+          find . -maxdepth 4 -not -path './atmosphere/contents/0100*' | sort
+          du -sh .
+
+      - name: Versionsstand festhalten
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          cp dist/versions.json versions.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add versions.json
+          git diff --cached --quiet || { git commit -m "Versionsstand $VERSION" && git push; }
+
+      - name: Veröffentlichen
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          gh release create "$VERSION" dist/*.zip dist/*.sha256 \
+            --target "$(git rev-parse HEAD)" --title "$VERSION" --notes-file dist/notes.md

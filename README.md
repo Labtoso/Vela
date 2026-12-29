@@ -1,0 +1,121 @@
+<p align="center"><img src="assets/preview.png" width="720" alt="Bootlogo"></p>
+
+# Vela
+
+CFW-Pack für die Nintendo Switch 1. Ein Skript lädt alle Bestandteile aus ihren Original-Repos, stellt sie mit eigener Konfiguration zusammen und packt eine fertige ZIP-Datei für die SD-Karte.
+
+**[Neueste Version laden](../../releases/latest)** (`Vela.zip`)
+
+- Startet CFW nur in der emuMMC. Ohne emuMMC bricht der Start ab, die sysNAND bleibt unberührt.
+- Seriennummer und Zertifikate sind in der emuMMC ausgeblendet, Nintendo-Server per DNS gesperrt.
+- Sphaira ersetzt das Homebrew-Menü.
+- Ein täglicher Lauf prüft alle Quellen und veröffentlicht bei Änderungen eine neue Version.
+
+Kein Schutz vor einem Bann ist vollständig. Das Risiko sinkt, verschwindet aber nicht.
+
+## Installation
+
+Du brauchst eine Switch, die Payloads starten kann (ungepatchte Konsole mit RCM-Jig oder Modchip), und eine SD-Karte ab 128 GB in **FAT32**. exFAT führt bei Homebrew zu Datenverlust.
+
+1. **Kopieren.** `Vela.zip` entpacken und den gesamten Inhalt in das Hauptverzeichnis der SD-Karte legen. `payload.bin` muss direkt im Hauptverzeichnis liegen. Sind dort Reste eines anderen Packs, sichere und entferne vorher `atmosphere`, `bootloader`, `config` und `switch`.
+2. **Starten.** Mit Modchip startet `payload.bin` von selbst. Ohne Modchip die Konsole in den RCM-Modus bringen und `payload.bin` mit einem Launcher wie TegraRcmGUI senden.
+3. **Menü öffnen.** Beim ersten Start **VOL-** drücken, während das Bootlogo zu sehen ist. Du landest im Menü von hekate.
+4. **Backup anlegen.** Jetzt, vor dem ersten CFW-Start: [Anleitung zum Backup](docs/BACKUP.md).
+5. **emuMMC erstellen.** *Tools → Partition SD Card*: beim Schieber *emuMMC (RAW)* die volle Größe wählen. **Das löscht die SD-Karte**, sichere also vorher Backup und Pack auf den PC und kopiere das Pack danach neu. Dann *emuMMC → Create emuMMC → SD Partition* und im selben Menü über *Change emuMMC* aktivieren.
+6. **CFW starten.** *Launch → emuMMC*. Ab jetzt startet die emuMMC nach drei Sekunden Bootlogo automatisch.
+7. **Prüfen.** *Systemeinstellungen → Konsole*: Hinter der Version steht ein **E** für emuMMC. Danach im Album den DNS-Tester starten, alle Nintendo-Adressen müssen als gesperrt erscheinen.
+
+Die Uhrzeit stellst du über das Overlay QuickNTP, weil die Konsole sie nicht mehr bei Nintendo abrufen kann.
+
+## Bedienung
+
+| Aktion | Tasten |
+| --- | --- |
+| Sphaira öffnen | Album |
+| Echtes Album öffnen | R halten + Album |
+| Sphaira mit vollem Arbeitsspeicher | R halten + Spiel starten |
+| Ultrahand öffnen | ZL + ZR + Steuerkreuz unten |
+| Spiel ohne Mods und Cheats starten | L halten + Spiel starten |
+| hekate-Menü | VOL- während des Bootlogos |
+
+Cheats sind vorinstalliert, aber ausgeschaltet. Im Spiel Ultrahand öffnen, EdiZon wählen und einzeln einschalten. Cheats gelten immer für genau eine Spielversion.
+
+## Übertakten
+
+*Launch → emuMMC OC* startet mit dem Kern von Horizon OC, der normale Eintrag ohne. **RAM-Übertaktung kann Daten auf NAND und SD-Karte beschädigen.** Benutze den Eintrag erst, wenn dein Backup auf dem PC liegt, und erhöhe Werte in kleinen Schritten.
+
+## Aktualisieren
+
+Auf der Konsole: *AIO-Switch-Updater → Atmosphère aktualisieren → Custom downloads → [PACK] Vela*. Damit kommen Atmosphère, hekate, Overlays und Homebrew zusammen auf den Stand des Packs. Auf die Frage nach den INI-Dateien „Nein“ wählen, wenn du eigene Einstellungen behalten willst. Neue Cheats für alle installierten Spiele lädt derselbe Updater unter *Cheats herunterladen*.
+
+Am PC: neue `Vela.zip` über die alten Dateien kopieren. Der Ordner `emuMMC`, Spiele und Spielstände bleiben erhalten.
+
+Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren.
+
+## Enthalten
+
+| Bereich | Bestandteile |
+| --- | --- |
+| Basis | Atmosphère, hekate mit Nyx, Sphaira |
+| Payloads | RepairNX, TegraExplorer, Lockpick RCM Pro, modchip_toolbox, HWTest-RCM |
+| Overlays | Ultrahand, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP, DNS-MITM Manager |
+| Ultrahand-Pakete | RebootNX, Alchemist, Memory Kit, Cool Curves, HOC Toolkit, Broomstick |
+| Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
+
+sys-clk steckt als Weiterentwicklung in Horizon OC. Beide teilen sich eine Titel-ID und können nicht nebeneinander laufen.
+
+Signatur-Patches (Sigpatches, sys-patch) sind nicht enthalten.
+
+## Aufbau der SD-Karte
+
+```
+SD
+├── payload.bin                    Einstieg, startet hekate
+├── hbmenu.nro                     Sphaira, von Atmosphère über das Album geöffnet
+├── atmosphere/
+│   ├── package3                   Atmosphère, mit eigenem Splash
+│   ├── reboot_payload.bin         hekate, für den Neustart aus dem System
+│   ├── exosphere.bin              nur für emuMMC OC
+│   ├── kips/hoc.kip               nur für emuMMC OC
+│   ├── config/                    exosphere.ini, system_settings.ini, override_config.ini
+│   ├── hosts/                     emummc.txt, sysmmc.txt
+│   ├── exefs_patches/bootlogo/    Logo beim Systemstart
+│   └── contents/                  Systemmodule und Cheats
+├── bootloader/
+│   ├── hekate_ipl.ini             Starteinträge
+│   ├── nyx.ini                    Farben des Menüs
+│   ├── bootlogo.bmp               Bootlogo mit Name und Version
+│   ├── payloads/                  Werkzeuge
+│   └── res/                       Hintergrund und Icons
+├── config/                        Sphaira, Ultrahand, Updater
+├── switch/
+│   ├── .overlays/
+│   ├── .packages/
+│   └── …                          Homebrew
+└── themes/systemPatches/          Patches für den NXThemes Installer
+```
+
+## Selbst bauen
+
+```
+pip install -r requirements.txt
+python build.py
+```
+
+Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`.
+
+| Datei | Zweck |
+| --- | --- |
+| [`pack.toml`](pack.toml) | Quellen und Cheat-Auswahl |
+| [`sd/`](sd) | alle Konfigurationsdateien, so wie sie auf der Karte landen |
+| [`design.py`](design.py) | zeichnet Bootlogo, Splash, Hintergrund und Icons |
+| [`build.py`](build.py) | lädt, prüft und packt |
+
+Der Build bricht ab, wenn ein Starteintrag keine emuMMC erzwingt, die Seriennummer nicht ausgeblendet wird oder die DNS-Sperre fehlt.
+
+## Bekannte Grenzen
+
+- Das Logo beim Systemstart ist an die Firmware gebunden. Für eine neue Firmware erscheint das Nintendo-Logo, bis [switch-logo-patcher](https://github.com/friedkeenan/switch-logo-patcher) sie kennt. Das Bootlogo mit Version ist davon unabhängig.
+- Themes für das Home-Menü brauchen nach jedem Firmware-Update neue Patches.
+
+Alle Programme gehören ihren Autoren und stehen unter deren Lizenzen. Schrift im Bootlogo: Federo, SIL Open Font License.
