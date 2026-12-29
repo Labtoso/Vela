@@ -20,6 +20,15 @@
    "download 'https://github.com/dragonflylee/switchfin/releases/download/1.0.1/Switchfin.nro' '/switch/Switchfin/Switchfin.nro'"
   ]
  ],
+ "NXMP": [
+  "v0.9.3",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/proconsule/nxmp/releases/download/v0.9.3/nxmp-0.9.3.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/nxmp/' '/switch/nxmp/'"
+  ]
+ ],
  "Akira": [
   "v1.2.0",
   [
@@ -168,6 +177,17 @@
    "download 'https://github.com/auggeythecat/NX-FanControl-recomp/releases/download/1.0.3/NXFanControl.zip' /config/vela/laden.zip",
    "unzip /config/vela/laden.zip /config/vela/entpackt/",
    "move '/config/vela/entpackt/atmosphere/' /atmosphere/",
+   "move '/config/vela/entpackt/switch/' /switch/"
+  ]
+ ],
+ "Switch Frame Tap": [
+  "v0.7.26",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/TomasUribe/switch-frame-tap/releases/download/v0.7.26/switch-frame-tap-0.7.26-switch.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/atmosphere/' /atmosphere/",
+   "move '/config/vela/entpackt/config/' /config/",
    "move '/config/vela/entpackt/switch/' /switch/"
   ]
  ],
