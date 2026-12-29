@@ -317,6 +317,10 @@ def updater_page(known):
             "notify 'Bitte zuerst Vela aktualisieren und neu starten. Diese Firmware braucht das neue Atmosphère.' 22 left word 9000", "force_failure", "",
             "[Switch Firmware - aktuell]", f";hos_version=>={newest}", f";ams_version=>={ams}",
             "notify 'Die Firmware ist aktuell. Neuere Versionen kann das Pack noch nicht.' 22 left word 6000", ""]
+    text += [*GAP, "[Cheats]", *version_table, "'Datenbank für Vela Cheats' = ''", "",
+             "[Neue Cheats laden]", "try:", f"download https://github.com/{REPO}/releases/download/lager/cheats.vdb /config/vela/cheats.vdb",
+             "notify 'Die Cheats sind auf dem neuesten Stand.'",
+             "try:", "notify 'Nicht geladen. Bitte WLAN prüfen.'", "force_failure", ""]
     text += [*GAP, "[Changelog]", *version_table, "'Changelog' = ''", "",
              "[*Neueste Änderungen]", ";mode=forwarder", "package_source /switch/.packages/Vela-Downloader/listen/changelog.ini",
              f"download-no-retry {RAW}downloader/changelog.ini /switch/.packages/Vela-Downloader/listen/changelog.ini", ""]

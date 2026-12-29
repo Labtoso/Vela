@@ -12,45 +12,7 @@
 
 [pack]
 name = "Vela"
-version = "1.3"
-# Titel, deren Cheats vorinstalliert werden. "all" übernimmt die ganze Datenbank,
-# das kostet aber spürbar Startzeit, weil Atmosphère jeden Ordner prüft.
-cheats = [
-  "01007EF00011E000", # Zelda: Breath of the Wild
-  "0100F2C0115B6000", # Zelda: Tears of the Kingdom
-  "01008CF01BAAC000", # Zelda: Echoes of Wisdom
-  "01006BB00C6F0000", # Zelda: Link's Awakening
-  "01002DA013484000", # Zelda: Skyward Sword HD
-  "0100000000010000", # Super Mario Odyssey
-  "010015100B514000", # Super Mario Bros. Wonder
-  "0100EA80032EA000", # New Super Mario Bros. U Deluxe
-  "010028600EBDA000", # Super Mario 3D World + Bowser's Fury
-  "0100BC0018138000", # Super Mario RPG
-  "0100ECD018EBE000", # Paper Mario: Die Legende vom Äonentor
-  "0100152000022000", # Mario Kart 8 Deluxe
-  "0100DCA0064A6000", # Luigi's Mansion 3
-  "01006F8002326000", # Animal Crossing: New Horizons
-  "0100ABF008968000", # Pokémon Schwert
-  "01008DB008C2C000", # Pokémon Schild
-  "0100000011D90000", # Pokémon Strahlender Diamant
-  "010018E011D92000", # Pokémon Leuchtende Perle
-  "01001F5010DFA000", # Pokémon-Legenden: Arceus
-  "0100A3D008C5C000", # Pokémon Karmesin
-  "01008F6008C5E000", # Pokémon Purpur
-  "010093801237C000", # Metroid Dread
-  "01004D300C5AE000", # Kirby und das vergessene Land
-  "010055D009F78000", # Fire Emblem: Three Houses
-  "0100FF500E34A000", # Xenoblade Chronicles: Definitive Edition
-  "0100E95004038000", # Xenoblade Chronicles 2
-  "010074F013262000", # Xenoblade Chronicles 3
-  "01000A10041EA000", # Skyrim
-  "01003D100E9C6000", # The Witcher 3
-  "0100E65002BB8000", # Stardew Valley
-  "0100535012974000", # Hades
-  "0100633007D48000", # Hollow Knight
-  "0100B04011742000", # Monster Hunter Rise
-  "01001B300B9BE000", # Diablo III
-]
+version = "1.4"
 
 # --- Basis -----------------------------------------------------------------
 

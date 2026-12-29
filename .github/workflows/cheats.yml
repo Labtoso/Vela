@@ -1,0 +1,32 @@
+name: Cheats sammeln
+
+on:
+  push:
+    branches: [main]
+    paths: ["cheats.py", "cheats/**", ".github/workflows/cheats.yml"]
+  schedule:
+    - cron: "11 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cheats
+  cancel-in-progress: false
+
+jobs:
+  cheats:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python cheats.py
+      - run: cheatmenu/test/pruefen.sh
+      - name: Ins Lager legen
+        run: gh release upload lager dist/cheats.vdb --clobber

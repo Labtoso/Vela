@@ -42,7 +42,7 @@ Die Uhrzeit stellst du über das Overlay QuickNTP, weil die Konsole sie nicht me
 | Spiel ohne Mods und Cheats starten | L halten + Spiel starten |
 | hekate-Menü | erscheint beim Einschalten, bei aktivem Autostart mit VOL- während des Bootlogos |
 
-Cheats sind vorinstalliert, aber ausgeschaltet. Im Spiel Ultrahand öffnen, EdiZon wählen und einzeln einschalten. Cheats gelten immer für genau eine Spielversion.
+Cheats: im Spiel Ultrahand öffnen, zu den Overlays wechseln und *Vela Cheats* wählen. Alles Weitere steht unter [Vela Cheats](docs/CHEATS.md).
 
 ## Menü von hekate
 
@@ -64,7 +64,7 @@ Horizon OC bringt eigene Teile von Atmosphère mit und braucht nach einem große
 
 Auf der Konsole: *Ultrahand → Vela-Downloader → Vela Updater → Vela*, fertig. Ein installiertes Theme wird dabei kurz abgeschaltet und danach wiederhergestellt. Eigene Einstellungen, Spiele und Spielstände bleiben erhalten. Zum Schluss startet hekate, dort wie gewohnt *Launch → CFW emuMMC*.
 
-Der [Vela-Downloader](docs/DOWNLOADER.md) installiert auch Apps, Emulatoren und Betriebssysteme, räumt auf und merkt sich deine Einstellungen. Neue Cheats für alle installierten Spiele lädt der AIO-Switch-Updater unter *Cheats herunterladen*.
+Der [Vela-Downloader](docs/DOWNLOADER.md) installiert auch Apps, Emulatoren und Betriebssysteme, räumt auf und merkt sich deine Einstellungen. Neue Cheats lädt er unter *Vela Updater → Neue Cheats laden*.
 
 Am PC: neue `Vela.zip` über die alten Dateien kopieren. Der Ordner `emuMMC`, Spiele und Spielstände bleiben erhalten.
 
@@ -76,7 +76,7 @@ Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren. Die Fi
 | --- | --- |
 | Basis | Atmosphère, hekate mit Nyx, Sphaira |
 | Payloads | RepairNX, TegraExplorer, Lockpick RCM Pro, modchip_toolbox, HWTest-RCM |
-| Overlays | Ultrahand, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP, DNS-MITM Manager |
+| Overlays | Ultrahand, Vela Cheats, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP, DNS-MITM Manager |
 | Ultrahand-Pakete | Vela-Downloader, RebootNX, Horizon OC (HOC Toolkit), Cool Curves, Alchemist. Alles andere liegt unter *Weitere Pakete* |
 | Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
 
@@ -99,7 +99,7 @@ SD
 │   ├── config/                    system_settings.ini, override_config.ini
 │   ├── hosts/                     emummc.txt, sysmmc.txt
 │   ├── exefs_patches/bootlogo/    Logo beim Systemstart
-│   └── contents/                  Systemmodule und Cheats
+│   └── contents/                  Systemmodule
 ├── bootloader/
 │   ├── hekate_ipl.ini             Eintrag unter Launch
 │   ├── ini/                       Einträge unter More Configs und Tools
@@ -126,7 +126,7 @@ Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Für de
 
 | Datei | Zweck |
 | --- | --- |
-| [`pack.toml`](pack.toml) | Quellen und Cheat-Auswahl |
+| [`pack.toml`](pack.toml) | Quellen |
 | [`sd/`](sd) | alle Konfigurationsdateien, so wie sie auf der Karte landen |
 | [`design.py`](design.py) | zeichnet Bootlogo, Splash, Hintergrund und Icons |
 | [`build.py`](build.py) | lädt, prüft und packt |

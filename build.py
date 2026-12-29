@@ -28,10 +28,10 @@ DIST = ROOT / "dist"
 SD = DIST / "sd"
 LOGO_OFFSETS = "https://raw.githubusercontent.com/friedkeenan/switch-logo-patcher/master/gen_patches.py"
 HOC_VERSION = "https://raw.githubusercontent.com/Horizon-OC/Horizon-OC/{}/ams_ver.txt"
-CHEATS_REPO = "HamletDuFromage/switch-cheats-db"
 # Persönliche Einstellungen. Sie liegen im Vollpack, aber nicht im Update.
 PERSONAL = {"config/ultrahand/config.ini", "config/ultrahand/packages.ini", "switch/.packages/package.ini", "config/ultrahand/theme.ini", "config/sphaira/config.ini",
             "bootloader/nyx.ini", "atmosphere/config/override_config.ini", "config/vela/stand_1.2.1", "config/vela/stand_1.3",
+            "config/vela/stand_1.4", "config/ultrahand/overlays.ini",
             "config/vela/einstellungen.ini"}
 # Genau diese Pakete zeigt Ultrahand, in dieser Reihenfolge.
 PACKAGES = ("Vela-Downloader", "RebootNX", "HOC Toolkit", "Cool Curves", "Alchemist")
@@ -160,21 +160,6 @@ def install(source, found):
         raise BuildError(f"Nach dem Entpacken fehlt: {missing}, Archiv: {names}")
 
 
-def install_cheats(wanted):
-    found = resolve({"repo": CHEATS_REPO, "asset": r"^contents\.zip$"})
-    wanted = wanted if wanted == "all" else {title.upper() for title in wanted}
-    titles = set()
-    with zipfile.ZipFile(io.BytesIO(fetch(found["url"]))) as archive:
-        for info in archive.infolist():
-            match = re.search(r"([0-9A-Fa-f]{16})/cheats/([0-9A-Fa-f]{16}\.txt)$", info.filename)
-            if match and (wanted == "all" or match[1].upper() in wanted):
-                put(f"atmosphere/contents/{match[1].upper()}/cheats/{match[2]}", archive.read(info))
-                titles.add(match[1].upper())
-    if not titles:
-        raise BuildError("Keine Cheats in der Datenbank gefunden")
-    return found["version"], len(titles)
-
-
 def romfs_file(nro, name):
     """Liest eine Datei aus dem RomFS, das an eine NRO angehängt ist."""
     size = struct.unpack_from("<I", nro, 0x18)[0]
@@ -239,6 +224,8 @@ def ultrahand_theme():
     put("config/ultrahand/packages.ini", order.encode())
     put("config/vela/stand_1.2.1", b"")
     put("config/vela/stand_1.3", b"")
+    put("config/vela/stand_1.4", b"")
+    put("config/ultrahand/overlays.ini", b"[Vela-Cheats.ovl]\npriority=1\n")
     put("config/vela/einstellungen.ini", b"[vela]\nautoboot=0\nautoboot_list=0\nusb30=u8!0x0\ncheats=u8!0x0\n")
 
 
@@ -295,6 +282,19 @@ def finish(name, version, repo):
         if overlay[0x10:0x14] != b"NRO0" or b"ovlmenu" not in overlay and len(overlay) < 0x100000:
             raise BuildError("dist/ovlmenu.ovl ist unvollständig")
         put("switch/.overlays/ovlmenu.ovl", overlay)
+
+    # Das Cheat-Menü mit seiner Datenbank, gebaut von cheatmenu/bauen.sh und cheats.py.
+    menu, cheats = built("Vela-Cheats.ovl"), built("cheats.vdb")
+    if menu:
+        if menu[0x10:0x14] != b"NRO0" or not menu.endswith(b"ULTR"):
+            raise BuildError("dist/Vela-Cheats.ovl ist unvollständig")
+        put("switch/.overlays/Vela-Cheats.ovl", menu)
+    if cheats:
+        magic, form, titles, builds, *_, total = struct.unpack_from("<4sIIIIIII", cheats)
+        if magic != b"VCDB" or form != 1 or total < 100_000:
+            raise BuildError("dist/cheats.vdb ist unvollständig")
+        put("config/vela/cheats.vdb", cheats)
+        print(f"  {'Cheats':<22} {total} in {titles} Spielen, {builds} Spielversionen")
     for language, label in (("de", "Weitere Pakete"), ("en", "More Packages")):
         path = SD / f"config/ultrahand/lang/{language}.json"
         texts = json.loads(path.read_text(encoding="utf-8"))
@@ -435,8 +435,6 @@ def main():
         return
 
     try:
-        cheat_version, titles = install_cheats(config["pack"]["cheats"])
-        print(f"  {'Cheats':<22} {cheat_version} ({titles} Titel)")
         finish(name, version, args.repo)
         verify()
         verify_downloader()
