@@ -13,7 +13,7 @@ CLAY = (158, 74, 20)
 CORE = (250, 196, 140)
 BONE = (242, 237, 232)
 ASH = (163, 155, 147)
-FONT = Path(__file__).parent / "assets" / "Federo-Regular.ttf"
+FONT = Path(__file__).parent / "assets" / "MuseoModerno.ttf"
 SCALE = 4
 
 
@@ -55,14 +55,20 @@ def galaxy(width, height, radius, count, dot, background=NIGHT, colors=(CORE, EM
     return big.resize((width, height), Image.LANCZOS)
 
 
+def font(size, weight):
+    face = ImageFont.truetype(str(FONT), size)
+    face.set_variation_by_axes([weight])
+    return face
+
+
 def boot_image(name=None, version=None):
     """Mit Name und Version für hekate, ohne Text für die Stufen danach."""
     image = galaxy(1280, 720, 265, 13000, 1.25, center=(640, 310 if name else 360))
     draw = ImageDraw.Draw(image)
     if name:
-        draw.text((640, 560), name, font=ImageFont.truetype(str(FONT), 64), fill=BONE, anchor="ms")
+        draw.text((640, 560), name, font=font(68, 700), fill=BONE, anchor="ms")
     if version:
-        draw.text((1280 - 40, 720 - 36), version, font=ImageFont.truetype(str(FONT), 20), fill=ASH, anchor="rs")
+        draw.text((1280 - 40, 720 - 36), version, font=font(20, 600), fill=ASH, anchor="rs")
     return image
 
 

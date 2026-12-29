@@ -118,4 +118,4 @@ Der Build bricht ab, wenn ein Starteintrag keine emuMMC erzwingt, die Seriennumm
 - Das Logo beim Systemstart ist an die Firmware gebunden. Für eine neue Firmware erscheint das Nintendo-Logo, bis [switch-logo-patcher](https://github.com/friedkeenan/switch-logo-patcher) sie kennt. Das Bootlogo mit Version ist davon unabhängig.
 - Themes für das Home-Menü brauchen nach jedem Firmware-Update neue Patches.
 
-Alle Programme gehören ihren Autoren und stehen unter deren Lizenzen. Schrift im Bootlogo: Federo, SIL Open Font License.
+Alle Programme gehören ihren Autoren und stehen unter deren Lizenzen. Schrift im Bootlogo: MuseoModerno, SIL Open Font License.

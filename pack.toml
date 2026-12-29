@@ -4,7 +4,8 @@
 #   asset    regulärer Ausdruck für den Dateinamen im Release
 #   unzip    Zielordner im Pack; der ZIP-Inhalt wird dorthin entpackt
 #   copy     Zielpfad einer einzelnen Datei
-#   pick     Datei aus dem ZIP, die nach "copy" gelegt wird (regulärer Ausdruck)
+#   pick     Dateiname im ZIP, der nach "copy" gelegt wird (regulärer Ausdruck)
+#   newest   auch Vorabversionen berücksichtigen
 #   exclude  Pfade im ZIP, die weggelassen werden (reguläre Ausdrücke)
 #   repo_dir Ordner aus dem Quellcode-Stand statt eines Release-Assets
 #   expect   Pfade, die danach im Pack vorhanden sein müssen
@@ -94,7 +95,8 @@ copy = "bootloader/payloads/TegraExplorer.bin"
 [[source]]
 name = "Lockpick RCM Pro"
 repo = "sthetix/Lockpick_RCM_Pro"
-asset = '(?i)^lockpick_rcm(_pro)?\.bin$'
+asset = '^Lockpick_RCM_Pro-[\d.]+\.zip$'
+pick = '(?i)^lockpick_rcm(_pro)?\.bin$'
 copy = "bootloader/payloads/Lockpick_RCM.bin"
 
 [[source]]
@@ -143,7 +145,7 @@ expect = ["switch/.packages/HOC Toolkit/package.ini"]
 [[source]]
 name = "SaltyNX"
 repo = "masagrator/SaltyNX"
-asset = '(?i)^saltynx.*\.zip$'
+asset = '^SaltyNX\.zip$'
 unzip = ""
 expect = ["atmosphere/contents/0000000000534C56/exefs.nsp"]
 
@@ -180,7 +182,8 @@ copy = "switch/.overlays/QuickNTP.ovl"
 [[source]]
 name = "DNS-MITM Manager"
 repo = "sthetix/DNS-MITM_Manager"
-asset = '(?i)\.ovl$'
+asset = '^DNS-MITM_Manager\.zip$'
+pick = '\.ovl$'
 copy = "switch/.overlays/dns-mitm_manager.ovl"
 
 [[source]]
@@ -215,7 +218,9 @@ expect = ["switch/.packages/Broomstick/package.ini"]
 [[source]]
 name = "Breeze"
 repo = "tomvita/Breeze-Beta"
-asset = '^Breeze\.nro$'
+asset = '^Breeze\.(nro|zip)$'
+pick = '^Breeze\.nro$'
+newest = true
 copy = "switch/Breeze/Breeze.nro"
 
 [[source]]
@@ -288,11 +293,13 @@ copy = "switch/SimpleModDownloader/SimpleModDownloader.nro"
 [[source]]
 name = "SimpleModAlchemist"
 repo = "gtiersma/Simple_Mod_Alchemist"
-asset = '(?i)^simple_?mod_?alchemist\.nro$'
+asset = '^simple-mod-alchemist.*\.zip$'
+pick = '(?i)alchemist\.nro$'
 copy = "switch/Simple_Mod_Alchemist/Simple_Mod_Alchemist.nro"
 
 [[source]]
 name = "NXGallery"
 repo = "iUltimateLP/NXGallery"
-asset = '(?i)^nxgallery.*\.nro$'
+asset = '^NXGallery.*\.zip$'
+pick = '(?i)^nxgallery\.nro$'
 copy = "switch/NXGallery/NXGallery.nro"

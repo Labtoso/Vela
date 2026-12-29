@@ -61,11 +61,12 @@ def api(host, path):
 
 def latest_release(source):
     host, repo = source.get("host", "github.com"), source["repo"]
-    try:
-        return api(host, f"{repo}/releases/latest")
-    except BuildError as error:
-        if "HTTP 404" not in str(error):
-            raise
+    if not source.get("newest"):
+        try:
+            return api(host, f"{repo}/releases/latest")
+        except BuildError as error:
+            if "HTTP 404" not in str(error):
+                raise
     # Projekte, die nur Vorabversionen veröffentlichen.
     releases = [r for r in api(host, f"{repo}/releases") if not r.get("draft")]
     if not releases:
@@ -118,6 +119,15 @@ def unpack(data, base, exclude=(), prefix=""):
             put(f"{base}/{name}" if base else name, archive.read(info))
 
 
+def pick(data, pattern):
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        names = [i.filename for i in archive.infolist() if not i.is_dir()]
+        hits = [n for n in names if re.search(pattern, n.rsplit("/", 1)[-1])]
+        if len(hits) != 1:
+            raise BuildError(f"{len(hits)} Treffer für {pattern} im Archiv: {names[:30]}")
+        return archive.read(hits[0])
+
+
 def install(source, found):
     data = fetch(found["url"])
     if found["sha256"] and hashlib.sha256(data).hexdigest() != found["sha256"]:
@@ -131,6 +141,8 @@ def install(source, found):
         unpack(data, source["unzip"], source.get("exclude", ()))
         required = source.get("expect", [])
     else:
+        if "pick" in source and found["url"].endswith(".zip"):
+            data = pick(data, source["pick"])
         put(source["copy"], data)
         required = [source["copy"]]
     missing = [path for path in required if not (SD / path).exists()]
