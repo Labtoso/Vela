@@ -316,6 +316,20 @@
    "exec l4t.10 /config/vela/l4t_teile.ini"
   ]
  ],
+ "Ubuntu Bionic": [
+  "5.1.1-2023-06-12",
+  [
+   "download https://github.com/Labtoso/Vela/releases/download/lager/ubuntu-bionic_5.1.1-2023-06-12_1von3.zip /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /",
+   "delete /config/vela/laden.zip",
+   "download https://github.com/Labtoso/Vela/releases/download/lager/ubuntu-bionic_5.1.1-2023-06-12_2von3.zip /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /",
+   "delete /config/vela/laden.zip",
+   "download https://github.com/Labtoso/Vela/releases/download/lager/ubuntu-bionic_5.1.1-2023-06-12_3von3.zip /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /",
+   "delete /config/vela/laden.zip"
+  ]
+ ],
  "Ubuntu Jammy": [
   "5.1.2-2026-05-13",
   [
