@@ -38,6 +38,8 @@ def short(version):
     """Kurze Angabe für den rechten Rand, damit links der ganze Name Platz hat."""
     if day := re.search(r"^\D*20\d\d[-.](\d\d)[-.](\d\d)$", version):
         return f"{day[2]}.{day[1]}."
+    if day := re.fullmatch(r"(\d\d)/(\d\d)/20\d\d", version):   # JKSV nennt den Monat zuerst
+        return f"{day[2]}.{day[1]}."
     number = re.search(r"\d+(?:\.\d+){0,2}", version)
     return number[0] if number and len(number[0]) <= 8 else version[:8].strip(" -_.")
 
@@ -176,7 +178,12 @@ def from_crdroid(entry):
         steps.append(f"download {quote(f'{base}recovery/{name}')} /{target}")
         if kind == "ini":
             save_ini(entry["name"], fetch(f"{base}recovery/{name}"))
-    return build["version"], [*steps, f"download {quote(base + build['filename'])} /switchroot/install/{build['filename']}"]
+    # Die ROM liegt mal im Ordner der Reihe, mal darüber. Maßgeblich ist die Dateiliste.
+    listing = fetch(f"https://sourceforge.net/projects/crdroid/rss?path=/{device}").decode()
+    rom = re.search(rf"/projects/crdroid/files/({device}/(?:[^/<]+/)?{re.escape(build['filename'])})/download", listing)
+    if not rom:
+        raise BuildError(f"{build['filename']} fehlt")
+    return build["version"], [*steps, f"download {quote('https://downloads.sourceforge.net/project/crdroid/' + rom[1])} /switchroot/install/{build['filename']}"]
 
 
 def save_ini(name, source):
