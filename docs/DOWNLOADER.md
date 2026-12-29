@@ -2,6 +2,8 @@
 
 Aktualisiert das Pack und installiert Apps, Emulatoren und Betriebssysteme direkt auf der Konsole. Unter *Apps* wechselst du mit rechts zu Overlays, Modulen und Paketen.
 
+Ultrahand zeigt auf der ersten Seite fünf Pakete. Alle anderen installierten Pakete liegen eine Seite weiter links unter *Weitere Pakete* (Steuerkreuz links). Mit X wird ein Paket zum Favoriten und steht dann auf der ersten Seite.
+
 **Öffnen:** Ultrahand mit ZL + ZR + Steuerkreuz unten, *Vela-Downloader*.
 
 Die Konsole braucht WLAN. Die Listen lädt der Downloader frisch, sobald du sie antippst. Während eines Downloads nicht in den Standby wechseln.

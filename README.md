@@ -38,7 +38,7 @@ Die Uhrzeit stellst du über das Overlay QuickNTP, weil die Konsole sie nicht me
 | Sphaira öffnen | Album |
 | Echtes Album öffnen | R halten + Album |
 | Sphaira mit vollem Arbeitsspeicher | R halten + Spiel starten |
-| Ultrahand öffnen | ZL + ZR + Steuerkreuz unten, startet bei den Paketen |
+| Ultrahand öffnen | ZL + ZR + Steuerkreuz unten, startet bei den Paketen. Steuerkreuz links zeigt *Weitere Pakete* |
 | Spiel ohne Mods und Cheats starten | L halten + Spiel starten |
 | hekate-Menü | erscheint beim Einschalten, bei aktivem Autostart mit VOL- während des Bootlogos |
 
@@ -62,7 +62,7 @@ Horizon OC bringt eigene Teile von Atmosphère mit und braucht nach einem große
 
 ## Aktualisieren
 
-Auf der Konsole: *Ultrahand → Vela-Downloader → Vela aktualisieren*, fertig. Ein installiertes Theme wird dabei kurz abgeschaltet und danach wiederhergestellt. Eigene Einstellungen, Spiele und Spielstände bleiben erhalten.
+Auf der Konsole: *Ultrahand → Vela-Downloader → Vela aktualisieren*, fertig. Ein installiertes Theme wird dabei kurz abgeschaltet und danach wiederhergestellt. Eigene Einstellungen, Spiele und Spielstände bleiben erhalten. Zum Schluss startet hekate, dort wie gewohnt *Launch → CFW emuMMC*.
 
 Der [Vela-Downloader](docs/DOWNLOADER.md) installiert auch Apps, Emulatoren und Betriebssysteme, räumt auf und merkt sich deine Einstellungen. Neue Cheats für alle installierten Spiele lädt der AIO-Switch-Updater unter *Cheats herunterladen*.
 
@@ -77,7 +77,7 @@ Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren.
 | Basis | Atmosphère, hekate mit Nyx, Sphaira |
 | Payloads | RepairNX, TegraExplorer, Lockpick RCM Pro, modchip_toolbox, HWTest-RCM |
 | Overlays | Ultrahand, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP, DNS-MITM Manager |
-| Ultrahand-Pakete | RebootNX, Horizon OC (HOC Toolkit), Cool Curves, Vela-Downloader, Alchemist |
+| Ultrahand-Pakete | RebootNX, Horizon OC (HOC Toolkit), Cool Curves, Vela-Downloader, Alchemist. Alles andere liegt unter *Weitere Pakete* |
 | Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
 
 sys-clk steckt als Weiterentwicklung in Horizon OC. Beide teilen sich eine Titel-ID und können nicht nebeneinander laufen.
@@ -122,7 +122,7 @@ pip install -r requirements.txt
 python build.py
 ```
 
-Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Für den Knopf *Tools* vorher `nyx/bauen.sh v6.5.6` ausführen, das braucht Docker.
+Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Für den Knopf *Tools*, den Update-Bildschirm und die Seite *Weitere Pakete* vorher `nyx/bauen.sh v6.5.6`, `update/bauen.sh` und `ultrahand/bauen.sh v2.6.5` ausführen, das braucht Docker.
 
 | Datei | Zweck |
 | --- | --- |
@@ -132,6 +132,8 @@ Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Für de
 | [`build.py`](build.py) | lädt, prüft und packt |
 | [`downloader.toml`](downloader.toml) | Angebot des Vela-Downloaders |
 | [`nyx/`](nyx) | Änderung am Menü von hekate (GPL-2.0) und das Skript, das es baut |
+| [`update/`](update) | Bildschirm, der ein Update abschließt und hekate startet (GPL-2.0, Grundlage ist TegraExplorer) |
+| [`ultrahand/`](ultrahand) | Änderung an Ultrahand für die Seite *Weitere Pakete* (GPL-2.0) |
 | [`mirror.toml`](mirror.toml) | Archive, die für die Konsole umgepackt werden |
 
 Der Build bricht ab, wenn ein Starteintrag keine emuMMC erzwingt, die Seriennummer nicht ausgeblendet wird oder die DNS-Sperre fehlt.

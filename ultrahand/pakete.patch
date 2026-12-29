@@ -1,0 +1,82 @@
+diff --git a/source/main.cpp b/source/main.cpp
+index b15cc1c..1f22b1b 100644
+--- a/source/main.cpp
++++ b/source/main.cpp
+@@ -8341,2 +8341,4 @@ public:
+     // memory tell the overlays' from the packages' (both on one page with Inline Packages)
++    inline static bool s_otherPackages = false;   // the last packages list had some on the page to the left
++
+     static std::string hiddenTabName(bool overlays) {
+@@ -8380,2 +8382,9 @@ public:
+         text += DIVIDER_SYMBOL;
++        if (!overlays && usePageSwap && s_otherPackages) {
++            // The way to the other packages and back
++            text += hidden ? " \uE0EE " : " \uE0ED ";
++            text += hidden ? PACKAGES : HIDDEN_PACKAGES;
++            addHeader(list, text);
++            return;
++        }
+         text += " \uE0E3 ";
+@@ -8758,2 +8767,19 @@ public:
+ 
++    // Packages with main=true in packages.ini make up the first page. As soon as there is one, all
++    // others that aren't favorites are listed with the hidden ones, one page to the left.
++    static bool hasMainPackages(const std::map<std::string, std::map<std::string, std::string>>& data) {
++        return std::any_of(data.begin(), data.end(), [](const auto& package) {
++            const auto it = package.second.find("main");
++            return it != package.second.end() && it->second == TRUE_STR;
++        });
++    }
++
++    static bool isOtherPackage(const std::map<std::string, std::string>& section) {
++        const auto isOn = [&section](const std::string& key) {
++            const auto it = section.find(key);
++            return it != section.end() && it->second == TRUE_STR;
++        };
++        return !isOn("main") && !isOn(STAR_STR);
++    }
++
+     // The packages list (packages.ini order, the hidden tab): the packages page, or the overlays
+@@ -8773,2 +8799,4 @@ public:
+     
++                const bool mainPackages = hasMainPackages(packagesIniData);
++                s_otherPackages = false;
+                 bool packagesNeedsUpdate = false;
+@@ -8788,2 +8816,5 @@ public:
+                         packagesNeedsUpdate = true;
++
++                        if (mainPackages) s_otherPackages = true;
++                        if (mainPackages != inHiddenMode.load(std::memory_order_acquire)) continue;
+                 
+@@ -8800,4 +8831,5 @@ public:
+                     } else {
+-                        const std::string hide = (packageIt->second.find(HIDE_STR) != packageIt->second.end()) ? packageIt->second[HIDE_STR] : FALSE_STR;
+-                        if (hide == TRUE_STR) drawHiddenTab = true;
++                        std::string hide = (packageIt->second.find(HIDE_STR) != packageIt->second.end()) ? packageIt->second[HIDE_STR] : FALSE_STR;
++                        if (mainPackages && isOtherPackage(packageIt->second)) hide = TRUE_STR;
++                        if (hide == TRUE_STR) drawHiddenTab = s_otherPackages = true;
+                         
+@@ -9126,2 +9158,13 @@ public:
+                 
++                // Left from the packages: the other packages
++                if (onLeftPage && usePageSwap && !useSinglePage && !isTouching && s_otherPackages &&
++                    (keysDown & KEY_LEFT) && !(keysHeld & ~KEY_LEFT & ALL_KEYS_MASK)) {
++                    resetNavState();
++                    inMainMenu.store(false, std::memory_order_release);
++                    inHiddenMode.store(true, std::memory_order_release);
++                    tsl::changeTo<MainMenu>(PACKAGES_STR);
++                    triggerNavigationFeedback();
++                    return true;
++                }
++
+                 {
+@@ -9212,4 +9255,8 @@ public:
+             simulatedNextPage.exchange(false, std::memory_order_acq_rel);
++
++            // Right from the other packages: back to the packages
++            const bool toMainPackages = usePageSwap && !useSinglePage && !isTouching && menuMode == PACKAGES_STR &&
++                                        (keysDown & KEY_RIGHT) && !(keysHeld & ~KEY_RIGHT & ALL_KEYS_MASK);
+     
+-            if (backKeyPressed) {
++            if (backKeyPressed || toMainPackages) {
+                 // Check if we're in hidden mode with no underlying menu to go back to

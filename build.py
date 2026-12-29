@@ -194,6 +194,22 @@ def romfs_file(nro, name):
     raise BuildError(f"{name} fehlt in der NRO")
 
 
+def replace_romfs_file(nro, name, content):
+    """Tauscht eine Datei im RomFS einer NRO an Ort und Stelle aus. Sie darf nur kleiner werden."""
+    old = romfs_file(nro, name)
+    if len(content) > len(old) or nro.count(old) != 1:
+        raise BuildError(f"{name} passt nicht an die Stelle in der NRO")
+    size = struct.unpack_from("<I", nro, 0x18)[0]
+    base = size + struct.unpack_from("<Q", nro, size + 0x28)[0]
+    table = base + struct.unpack_from("<Q", nro, base + 0x38)[0]
+    entry = nro.index(struct.pack("<I", len(name)) + name.encode(), table) - 28
+    out = bytearray(nro)
+    struct.pack_into("<Q", out, entry + 16, len(content))
+    start = nro.index(old)
+    out[start:start + len(old)] = content.ljust(len(old), b"\0")
+    return bytes(out)
+
+
 def ultrahand_theme():
     """Leitet das Ultrahand-Theme aus dem mitgelieferten ab, damit neue Schlüssel nie fehlen."""
     base = fetch("https://raw.githubusercontent.com/ppkantorski/Ultrahand-Overlay/main/themes/classic.ini").decode()
@@ -219,10 +235,21 @@ def ultrahand_theme():
     put("config/ultrahand/theme.ini", theme)
     put("config/ultrahand/config.ini", b"[ultrahand]\ndefault_lang=de\ncurrent_theme=vela\n"
         b"page_swap=true\nhide_hidden=true\ntouch_haptics=false\nbutton_haptics=false\nhaptic_feedback=false\n")
-    order = "\n".join(f"[{folder}]\npriority={place}\n" for place, folder in enumerate(PACKAGES, 1))
+    order = "\n".join(f"[{folder}]\npriority={place}\nmain=true\n" for place, folder in enumerate(PACKAGES, 1))
     put("config/ultrahand/packages.ini", order.encode())
     put("config/vela/stand_1.2.1", b"")
     put("config/vela/einstellungen.ini", b"[vela]\nautoboot=0\nautoboot_list=0\nusb30=u8!0x0\ncheats=u8!0x0\n")
+
+
+def built(name, required=True):
+    """Liest ein selbst gebautes Programm aus dist/. In der Action darf nur ein optionales fehlen."""
+    path = DIST / name
+    if path.exists():
+        return path.read_bytes()
+    if required and os.environ.get("GITHUB_ACTIONS"):
+        raise BuildError(f"dist/{name} fehlt")
+    print(f"  Hinweis: dist/{name} fehlt, das Pack enthält das Original.")
+    return None
 
 
 def finish(name, version, repo):
@@ -248,6 +275,32 @@ def finish(name, version, repo):
         raise BuildError("dist/nyx.bin fehlt")
     else:
         print("  Hinweis: dist/nyx.bin fehlt, das Pack enthält das Menü ohne den Knopf Tools.")
+
+    # Nach einem Update tauscht dieses Programm die gesperrten Dateien aus und startet hekate.
+    # Ultrahand und der AIO-Switch-Updater bringen je ein eigenes mit, das hier ersetzt wird.
+    updater = built("update.bin")
+    if updater:
+        if not 0x8000 < len(updater) <= 126296:
+            raise BuildError("dist/update.bin hat eine unerwartete Größe")
+        put("config/ultrahand/payloads/ultrahand_updater.bin", updater)
+        aio = SD / "switch/aio-switch-updater/aio-switch-updater.nro"
+        aio.write_bytes(replace_romfs_file(aio.read_bytes(), "aio_rcm.bin", updater))
+    put("config/vela/update.bmp", design.update_screen("Update wird abgeschlossen", "Bitte nicht ausschalten"))
+    put("config/vela/update_fehler.bmp", design.update_screen("Update nicht komplett", "Bitte noch einmal starten"))
+
+    # Ultrahand mit der Seite "Weitere Pakete", gebaut von ultrahand/bauen.sh.
+    overlay = built("ovlmenu.ovl", required=False)
+    if overlay:
+        if overlay[0x10:0x14] != b"NRO0" or b"ovlmenu" not in overlay and len(overlay) < 0x100000:
+            raise BuildError("dist/ovlmenu.ovl ist unvollständig")
+        put("switch/.overlays/ovlmenu.ovl", overlay)
+    for language, label in (("de", "Weitere Pakete"), ("en", "More Packages")):
+        path = SD / f"config/ultrahand/lang/{language}.json"
+        texts = json.loads(path.read_text(encoding="utf-8"))
+        if "HIDDEN_PACKAGES" not in texts:
+            raise BuildError(f"{path.name}: HIDDEN_PACKAGES fehlt")
+        texts["HIDDEN_PACKAGES"] = label
+        path.write_text(json.dumps(texts, indent=4, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # Atmosphères Lader öffnet /hbmenu.nro. Dort liegt Sphaira.
     put("hbmenu.nro", (SD / "switch/sphaira/sphaira.nro").read_bytes())

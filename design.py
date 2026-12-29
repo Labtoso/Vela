@@ -104,6 +104,16 @@ def hekate_logo(name, version):
     return bmp32(boot_image(name, version).transpose(Image.ROTATE_90))
 
 
+def update_screen(text, note=None):
+    """Bild für das Programm in update/. Der Fortschrittsbalken bei y = 610 kommt von dort."""
+    image = galaxy(1280, 720, 200, center=(640, 290))
+    draw = ImageDraw.Draw(image)
+    draw.text((640, 510), text, font=ImageFont.truetype(str(FONT), 46), fill=BONE, anchor="ms", stroke_width=1.6)
+    if note:
+        draw.text((640, 566), note, font=ImageFont.truetype(str(FONT), 28), fill=ASH, anchor="ms", stroke_width=1)
+    return bmp32(image.transpose(Image.ROTATE_90))
+
+
 def splash(package3):
     """Setzt das reine Logo in den Splash-Bereich von Atmosphères package3."""
     if package3[:4] != b"PK31" or len(package3) != 0x800000:
