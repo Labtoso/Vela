@@ -1,6 +1,6 @@
 # Vela-Downloader
 
-Aktualisiert das Pack und installiert Apps, Emulatoren und Betriebssysteme direkt auf der Konsole.
+Aktualisiert das Pack und installiert Apps, Emulatoren und Betriebssysteme direkt auf der Konsole. Unter *Apps* wechselst du mit rechts zu Overlays, Modulen und Paketen.
 
 **Öffnen:** Ultrahand mit ZL + ZR + Steuerkreuz unten, *Vela-Downloader*.
 

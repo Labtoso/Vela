@@ -4,6 +4,7 @@
 # asset   regulärer Ausdruck, der genau eine Datei des Releases trifft
 # nro     Ziel, wenn es um eine einzelne .nro geht (auch aus einem ZIP heraus)
 #         Ohne nro wird das ZIP in das Hauptverzeichnis der SD-Karte entpackt.
+# ordner  Ziel, wenn das ZIP nur den Inhalt des App-Ordners enthält
 # seite   zweite Seite der Liste, umschaltbar mit links und rechts
 # neustart  Hinweis, dass erst ein Neustart das Programm aktiviert
 # lager   Archiv aus mirror.toml, das hier als ZIP bereitliegt
@@ -33,6 +34,7 @@ gruppe = "Streaming und Medien"
 name = "NXMP"
 repo = "proconsule/nxmp"
 asset = '(?i)^nxmp.*\.zip$'
+ordner = "switch/nxmp"
 
 [[apps]]
 gruppe = "Streaming und Medien"
@@ -177,7 +179,7 @@ seite = "Overlays und Module"
 gruppe = "Module"
 name = "Switch Frame Tap"
 repo = "TomasUribe/switch-frame-tap"
-asset = '(?i)\.zip$'
+asset = '(?i)-switch\.zip$'
 neustart = true
 
 [[apps]]

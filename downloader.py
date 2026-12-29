@@ -36,7 +36,7 @@ def quote(text):
     return f"'{text}'"
 
 
-def lay_out(names, nro):
+def lay_out(names, nro, folder=None):
     """Prüft den Inhalt eines ZIPs und liefert die Schritte nach dem Herunterladen."""
     files = [n for n in names if not n.endswith("/")]
     if any(n.startswith("/") or ".." in n.split("/") or "\\" in n for n in files):
@@ -46,6 +46,10 @@ def lay_out(names, nro):
         if len(hits) != 1:
             raise BuildError(f"keine eindeutige .nro im Archiv: {files[:20]}")
         return [f"unzip {TEMP} {STAGE}", f"move {quote(STAGE + hits[0])} {quote('/' + nro)}"]
+
+    if folder:
+        top = files[0].split("/")[0] + "/"
+        return [f"unzip {TEMP} {STAGE}", f"move {quote(STAGE + (top if all(n.startswith(top) for n in files) else ''))} {quote(f'/{folder}/')}"]
 
     tops = {n.split("/")[0] for n in files if "/" in n}
     base = ""
@@ -71,7 +75,7 @@ def from_github(entry):
     if url.lower().endswith(".nro"):
         return version, [f"download {quote(url)} {quote('/' + nro)}"]
     names = zipfile.ZipFile(io.BytesIO(fetch(url))).namelist()
-    return version, [f"delete {STAGE}", f"download {quote(url)} {TEMP}", *lay_out(names, nro)]
+    return version, [f"delete {STAGE}", f"download {quote(url)} {TEMP}", *lay_out(names, nro, entry.get("ordner"))]
 
 
 def from_lineage(entry):
