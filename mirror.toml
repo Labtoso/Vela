@@ -22,3 +22,10 @@ muster = 'theofficialgman-ubuntu-unity-noble-([\w.-]+?)\.7z"'
 url = "https://download.switchroot.org/ubuntu-noble/theofficialgman-ubuntu-unity-noble-{version}.7z"
 hashes = "https://download.switchroot.org/ubuntu-noble/hashes.txt"
 ordner = ["switchroot", "bootloader"]
+
+[[archiv]]
+name = "mgba"
+index = "https://github.com/mgba-emu/mgba/releases/latest"
+muster = '/mgba-emu/mgba/releases/tag/(\d+\.\d+\.\d+)"'
+url = "https://github.com/mgba-emu/mgba/releases/download/{version}/mGBA-{version}-switch.7z"
+nro = "switch/mGBA/mGBA.nro"

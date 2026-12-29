@@ -17,7 +17,7 @@ OUT = ROOT / "downloader"
 REPO = "Labtoso/Vela"
 TEMP = "/config/vela/laden.zip"
 STAGE = "/config/vela/entpackt/"
-ROOTS = {"switch", "atmosphere", "config", "retroarch", "bootloader", "switchroot", "lakka", "SaltySD", "themes"}
+ROOTS = {"switch", "atmosphere", "config", "retroarch", "bootloader", "switchroot", "lakka", "SaltySD", "themes", "emuiibo"}
 # Diese Dateien gehören dem Pack und dürfen von keiner App ersetzt werden.
 OWNED = {"payload.bin", "hbmenu.nro", "atmosphere/package3", "atmosphere/stratosphere.romfs", "atmosphere/reboot_payload.bin",
          "atmosphere/config/exosphere.ini", "atmosphere/config/system_settings.ini", "atmosphere/hosts/emummc.txt",

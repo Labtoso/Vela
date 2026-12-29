@@ -60,4 +60,4 @@ Braucht keine eigene Partition. Laden, in hekate *Nyx Settings → Dump Joy-Con 
 
 ## Herkunft der Dateien
 
-Apps kommen aus dem jeweils neuesten Release ihres eigenen Repos, Android direkt von LineageOS. RetroArch, Lakka und Ubuntu gibt es nur als 7z, das die Konsole nicht entpacken kann. [`mirror.py`](../mirror.py) packt sie unverändert in ZIPs um und legt sie im Release [lager](../../../releases/tag/lager) ab. Welche Einträge erscheinen, steht in [`downloader.toml`](../downloader.toml).
+Apps kommen aus dem jeweils neuesten Release ihres eigenen Repos, Android direkt von LineageOS. RetroArch, mGBA, Lakka und Ubuntu gibt es nur als 7z, das die Konsole nicht entpacken kann. [`mirror.py`](../mirror.py) packt sie unverändert in ZIPs um und legt sie im Release [lager](../../../releases/tag/lager) ab. Welche Einträge erscheinen, steht in [`downloader.toml`](../downloader.toml).

@@ -59,7 +59,12 @@ def convert(archive, present):
     source.unlink()
 
     files = sorted(p for p in tree.rglob("*") if p.is_file() and not p.is_symlink())
-    keep = [p for p in files if p.relative_to(tree).parts[0] in archive["ordner"] and p.relative_to(tree).as_posix() not in OWNED]
+    if "nro" in archive:
+        keep = [p for p in files if p.suffix.lower() == ".nro"]
+        if len(keep) != 1:
+            raise BuildError(f"keine eindeutige .nro: {[p.name for p in files][:20]}")
+    else:
+        keep = [p for p in files if p.relative_to(tree).parts[0] in archive["ordner"] and p.relative_to(tree).as_posix() not in OWNED]
     print(f"{name} {version}: {len(keep)} Dateien, weggelassen: {[p.relative_to(tree).as_posix() for p in files if p not in set(keep)][:20]}")
     if not keep:
         raise BuildError("Archiv hat einen unbekannten Aufbau")
@@ -70,7 +75,7 @@ def convert(archive, present):
         part = WORK / f"{name}_{version}_{number}von{len(groups)}.zip"
         with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as target:
             for path in group:
-                target.write(path, path.relative_to(tree).as_posix())
+                target.write(path, archive.get("nro") or path.relative_to(tree).as_posix())
                 path.unlink()
         if part.stat().st_size > LIMIT:
             raise BuildError(f"{part.name} ist zu groß für GitHub")

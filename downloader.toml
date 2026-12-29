@@ -84,9 +84,7 @@ lager = "retroarch"
 [[emulatoren]]
 gruppe = "Nintendo"
 name = "mGBA"
-repo = "mgba-emu/mgba"
-asset = '(?i)^mgba.*switch.*\.(zip|nro)$'
-nro = "switch/mGBA/mGBA.nro"
+lager = "mgba"
 
 [[emulatoren]]
 gruppe = "Nintendo"
