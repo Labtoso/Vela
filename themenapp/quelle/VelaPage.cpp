@@ -21,7 +21,7 @@ namespace
 	const std::string UltrahandConfig = SD_PREFIX "/config/ultrahand/config.ini";
 	const std::string StandFile = "config/vela/theme_stand"; // Which version of a theme a folder holds.
 	const std::string Original = "original"; // Nintendo's home menu and the look hekate comes with.
-	const std::vector<std::string> Kinds = { "treibend" }, KindTitles = { "Treibend" };
+	const std::vector<std::string> Kinds = { "treibend", "schlank", "hekate" }, KindTitles = { "Standard", "Ohne Online", "Wie in hekate" };
 	const std::vector<std::string> Titles = { "0100000000001000", "0100000000001007", "0100000000001013" };
 
 	std::string Firmware()
@@ -213,7 +213,7 @@ void VelaPage::Change(int step)
 void VelaPage::DrawHome(const Look& look, ImVec2 from, ImVec2 to) const
 {
 	auto draw = ImGui::GetWindowDrawList();
-	const bool moving = look.Scene && Kinds[Kind] != "treibend";
+	const bool moving = look.Scene && Kinds[Kind] == "hekate";
 	if (moving)
 		look.Scene->Zeichnen(draw, look.Sheet->TextureId, from, to, ImGui::GetTime());
 	else

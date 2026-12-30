@@ -78,6 +78,7 @@ namespace
 	// What this service knows about the home menu:
 	//   (no file)      nothing yet, first start after the installation
 	//   neu            hekate has removed broken files of an earlier version, make them again
+	//   abgestuerzt    the home menu crashed with it, hekate has set the files aside: make the plain layout
 	//   eigen <fw>     the theme from Vela Themes, made for this firmware
 	//   fremd          the user's own choice
 	const std::string State = Root + "home/zustand";
@@ -191,8 +192,10 @@ namespace
 		if (!fs::Exists(source + "stand"))
 			return;
 
-		HomeWahl wahl{ name, name, "treibend", ReadText(source + "stand") };
-		wahl.Sounds = Setting(settings, "toene") == "1";
+		const bool crashed = state == "abgestuerzt";
+		const std::string chosen = Setting(settings, "fassung"), kind = crashed ? "sicher" : chosen == "schlank" || chosen == "hekate" ? chosen : "treibend";
+		HomeWahl wahl{ name, name, kind, ReadText(source + "stand") };
+		wahl.Sounds = !crashed && Setting(settings, "toene") == "1";
 
 		// The same try at most twice, and never again once it went through. A theme that hekate switched off
 		// after a crash therefore stays off.

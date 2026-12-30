@@ -3,13 +3,14 @@
 Geändert werden nur Farbe, Rundung, Sichtbarkeit und Lage vorhandener Elemente. Fehlt eines in einer
 Firmware, lässt der Installer es aus.
 """
+import base64
 import json
 
 # Farben aus der Palette der Konsole (dunkles Design). Elemente mit mehreren Zuständen nehmen nur diese Nummern an.
 PALETTE = {"vela": 89, "pulsar": 92, "fjell": 17, "iris": 88, "mosaik": 90}
 ROUND = {"vela": 14, "pulsar": 3, "fjell": 26, "iris": 40, "mosaik": 0}
 BUTTONS = ("LR", "Ntf", "Shop", "Pvr", "Splay", "Ctrl", "Vgc", "Set", "Pow")
-X, Y, FLIP_X, FLIP_Y, WIDE, HIGH, ALPHA = 0, 1, 3, 4, 6, 7, 16
+X, Y, FLIP_X, FLIP_Y, TURN, WIDE, HIGH, ALPHA = 0, 1, 3, 4, 5, 6, 7, 16
 
 
 def color(value, alpha=255):
@@ -82,9 +83,10 @@ def motion(file, group, frames, panes, loop=False):
             if own:
                 tags.append({"Unknown": 0, "TagType": kind, "Entries": own})
         entries.append({"Name": pane, "Target": 0, "Tags": tags, "UnkwnownData": ""})
-    data = {"LittleEndian": True, "Version": 134610944,
+    # Ab Version 9 stehen im Kopf Anfang, Ende und Bindung in je zwei und vier Bytes, das erste davon ist ChildBinding.
+    data = {"LittleEndian": True, "Version": 150994944,
             "pat1": {"AnimationOrder": 8, "Name": file.split("_")[-1], "ChildBinding": 0, "Groups": [group],
-                     "Unk_StartOfFile": 0, "Unk_EndOfFile": 0, "Unk_EndOfHeader": "ADAA"},
+                     "Unk_StartOfFile": 0, "Unk_EndOfFile": 0, "Unk_EndOfHeader": base64.b64encode(bytes((0, frames & 255, frames >> 8, 0, 0, 0, 0))).decode()},
             "pai1": {"FrameSize": frames, "Flags": int(loop), "Textures": [], "Entries": entries}}
     return {"FileName": f"anim/{file}.bflan", "AnimJson": json.dumps(data, separators=(",", ":"))}
 
@@ -146,9 +148,15 @@ def home(t, layout):
         item = files[f"blyt/RdtBtn{name}.bflyt"]
         item["Patches"] = [p for p in item["Patches"] if p["PaneName"] != "P_Effect"] + [tint("P_Effect", t.accent, radius=radius)]
         item["Materials"] = [m for m in item.get("Materials") or [] if m["MaterialName"] != "P_Effect"] + white("P_Effect")
-        item["AddGroups"].append({"GroupName": "Vela_Press", "Panes": ["N_DecideTouch", "P_Effect"]})
         icon, glow = PRESS[t.name]
-        layout["Anims"].append(motion(f"RdtBtn{name}_Effect", "Vela_Press", 28, {"N_DecideTouch": icon, "P_Effect": glow}))
+        moves = {"N_DecideTouch": icon, "P_Effect": glow}
+        if name == "Set":
+            # Das Zahnrad dreht sich sonst.
+            moves["N_PictRotate"] = [track(TURN, (0, 0), (28, 0))]
+        item["AddGroups"].append({"GroupName": "Vela_Press", "Panes": list(moves)})
+        # Taste und Berührung haben eigene Dateien. Fehlt eine in der Firmware, lässt der Installer sie aus.
+        for event in ("Effect", "DecideKey", "DecideTouch"):
+            layout["Anims"].append(motion(f"RdtBtn{name}_{event}", "Vela_Press", 28, moves))
     layout["Files"][layout["Files"].index(files["blyt/Cursor3.bflyt"])] = cursor(t, 6, 48)
     more, anims = waiting(t)
     layout["Files"] += more
@@ -171,9 +179,6 @@ def slim(layout):
     for pane in files["blyt/RdtBtnChildLock.bflyt"]["Patches"]:
         if pane["PaneName"] == "P_BaseOn":
             pane["Size"] = {"X": 356, "Y": 92}
-    # Diese Animation schiebt die Knöpfe sonst je nach Firmware an andere Stellen.
-    still = motion("RdtBase_SystemAppletPos", "G_System", 1, {})
-    layout["Anims"] = [item for item in layout["Anims"] if item["FileName"] != still["FileName"]] + [still]
 
 
 def common(t, layout):
@@ -190,11 +195,10 @@ def lock(t):
     full = {"Size": {"X": 1280, "Y": 720}}
     return [
         layer("EntMain", [
-            *hide("P_BgL", "N_CntL", "N_News", "L_BtnNtf", "N_CntRMain", "L_BtnSystemApplet", "L_BtnSystemAppletLock"),
+            *hide("P_BgL", "N_CntL", "N_News", "L_BtnNtf"),
             {"PaneName": "P_BgR", **full}, {"PaneName": "P_LocBgRMask", **full}, {"PaneName": "P_LockBgR", **full},
-            {"PaneName": "L_BtnResume", "Position": {"X": -180, "Y": 0, "Z": 0}},
-            {"PaneName": "L_Lock", "Position": {"X": 0, "Y": -262, "Z": 0}, "Scale": {"X": 0.8, "Y": 0.8}},
-            {"PaneName": "L_BtnBack", "Position": {"X": -362, "Y": -285, "Z": 0}},
+            # Was rechts stand, kommt in die Mitte.
+            *({"PaneName": name, "Position": {"X": -180}} for name in ("N_CntRMain", "L_BtnSystemAppletLock", "L_BtnResume")),
         ]),
         layer("EntBtnLockIndicator", [tint("P_Btn", t.accent, radius=200 if ROUND[t.name] else 0)], ["P_Btn"]),
         layer("EntBtnCenter", [tint("P_BtnTouch", t.accent, 110, 28 if ROUND[t.name] else 0)]),

@@ -32,7 +32,8 @@ void HomeBereiten(const HomeWahl& wahl, const std::string& source, const std::st
 
 	for (size_t part = 0; part < Parts.size(); part++)
 	{
-		if (Parts[part] == "lock" && !wahl.Lock)
+		// After a crash only the home menu itself, without anything that is new in it.
+		if ((Parts[part] == "lock" && !wahl.Lock) || (part && wahl.Kind == "sicher"))
 			continue;
 
 		DisplayLoading({ wahl.Title + " wird vorbereitet", std::format("Bereich {} von {}", part + 1, Parts.size()) });
@@ -59,7 +60,7 @@ void HomeBereiten(const HomeWahl& wahl, const std::string& source, const std::st
 			{
 				fs::WriteFile(original, files.at(inside));
 				fs::CreateDirectory(target);
-				if (!KlangEinbauen(original, source + "klang/" + wahl.Name, target + "qlaunch.bfsar"))
+				if (!KlangEinbauen(original, source + "klang/" + wahl.Name, target + "qlaunch.bfsar", SD_PREFIX "/config/vela/home/klang.txt"))
 					fs::DeleteDirectory(target);
 			}
 		}

@@ -1310,18 +1310,18 @@ def _wave(size, speed, period, base=0.0):
     return keys
 
 
-# Drei Fassungen je Theme: bewegt wie hekate, ohne alles was online ist, und der treibende Hintergrund bis 1.8.
-LOOKS = ("hekate", "schlank", "treibend")
-# Ausgeliefert wird nur, was auf einer Konsole lief. Mit den Fassungen „hekate“ und „schlank“ und den Unterseiten
-# aus menue.py stürzte das HOME-Menü auf Firmware 22.5.0 beim Start ab (2168-0002).
-PROVEN = ("treibend",)
+# Fassungen je Theme: Standard, ohne alles was online ist, bewegt wie hekate. Mit „hekate“ stürzte das HOME-Menü bis
+# 1.9.3 auf Firmware 22.5.0 beim Start ab (2168-0002), seitdem braucht sie ein Drittel des Speichers, siehe leben.py.
+# „sicher“ ist die Anordnung bis 1.8 ohne jeden Zusatz aus menue.py. Sie lief auf einer Konsole und springt ein,
+# wenn das HOME-Menü mit einer anderen abstürzt.
+LOOKS = ("treibend", "schlank", "hekate", "sicher")
 
 
 def home_layout(t, look):
     """Anordnung des HOME-Menüs mit federnden Symbolen. Der Hintergrund bewegt sich, solange das Menü offen ist.
 
     Das Menü spielt beim Öffnen eine kurze Animation. Sie läuft hier einfach weiter und führt dabei den Hintergrund.
-    Bei „treibend“ schwebt das ganze Bild, sonst baut die App die einzelnen Flächen aus leben.py ein.
+    Das ganze Bild schwebt, nur bei „hekate“ baut die App die einzelnen Flächen aus leben.py ein.
     """
     folder = Path(__file__).parent / "assets/home"
     layout = json.loads((folder / "layout.json").read_text())
@@ -1337,7 +1337,7 @@ def home_layout(t, look):
         anim = json.loads(item["AnimJson"])
         for entry in anim["pai1"]["Entries"]:
             if entry["Name"] == "L_BgNml":
-                entry["Tags"] = [part for part in entry["Tags"] if part["TagType"] != "FLPA"] + ([tag] if look == "treibend" else [])
+                entry["Tags"] = [part for part in entry["Tags"] if part["TagType"] != "FLPA"] + ([tag] if look != "hekate" else [])
                 anim["pai1"]["FrameSize"] = DRIFT_FRAMES
                 led += 1
         item["AnimJson"] = json.dumps(anim, separators=(",", ":"))
@@ -1346,12 +1346,12 @@ def home_layout(t, look):
     layout["TargetFirmware"] = HOME_LAYOUT
     layout["PatchName"] = f"Vela {t.title}"
     common = json.loads((folder / "common.json").read_text())
-    if look not in PROVEN:
+    if look != "sicher":
         menue.home(t, layout)
         if look == "schlank":
             menue.slim(layout)
         menue.common(t, common)
-    return json.dumps(layout, separators=(",", ":")), json.dumps(common, separators=(",", ":")) if look not in PROVEN else (folder / "common.json").read_text()
+    return json.dumps(layout, separators=(",", ":")), json.dumps(common, separators=(",", ":")) if look != "sicher" else (folder / "common.json").read_text()
 
 
 def nxthemes(t):
@@ -1379,14 +1379,14 @@ def nxthemes(t):
 
     for part, kind in HOME_PARTS.items():
         if part != "home":
-            yield part, packed(part, kind)
+            yield part, packed(part, kind, **{"layout.json": menue.page(t, part, HOME_LAYOUT)})
     yield "home_ruhig", packed("home", "wall", **icons)
-    for look in PROVEN:
+    for look in LOOKS:
         layout, common = home_layout(t, look)
         files = {**icons, "layout.json": layout, "common.json": common}
-        if look != "treibend":
+        if look == "hekate":
             files["scene.json"] = scene.data()
-        yield f"home_{look}", packed("home", "wall" if look == "treibend" else "sheet", **files)
+        yield f"home_{look}", packed("home", "sheet" if look == "hekate" else "wall", **files)
 
 
 # ---------------------------------------------------------------- Ultrahand, Sphaira, Installer
@@ -1570,7 +1570,7 @@ def _mask(data):
 
 
 # Steht in jedem Theme-Ordner. Die App lädt ein Theme neu, wenn ihre eigene Nummer eine andere ist.
-STAND = 3
+STAND = 4
 STAND_FILE = "config/vela/theme_stand"
 
 # Was ein Theme bewegt, für die Infoseite in der App.
@@ -1597,9 +1597,10 @@ def about(t, original=False):
         return ["Bewegung", ABOUT[t.name], "Ändert", "Nur hekate und das Bild beim Einschalten: Startseite, Unterseiten, Schriften, Symbole und Auswahl.",
                 "Bleibt", "HOME-Menü, Ultrahand und Sphaira behalten ihr Theme."]
     return ["Bewegung", ABOUT[t.name],
-            "HOME-Menü", "Hintergrund, der langsam treibt, eigene Symbole und federnde Knöpfe.",
-            "Sperrbildschirm", "Eigenes Bild.",
-            "Unterseiten", "Eigenes Bild für Einstellungen, Benutzerauswahl, Profil, Neuigkeiten und Alle Programme. Controller und Album bleiben, wie sie sind.",
+            "HOME-Menü", "Hintergrund, der langsam treibt, eigene Symbole, eigene Bewegung beim Drücken statt der Drehung. ",
+            "Varianten", "Y wechselt: Standard. Ohne Online, da fehlen eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten. Wie in hekate, mit derselben Animation wie dort, eine halbe bis anderthalb Minuten am Stück, danach steht das Bild.",
+            "Sperrbildschirm", "Eigenes Bild über die ganze Breite, ohne Neuigkeiten.",
+            "Unterseiten", "Eigenes Bild, eigene Farben und Formen für Einstellungen, Benutzerauswahl, Profil, Neuigkeiten und Alle Programme. Controller und Album bleiben, wie sie sind.",
             "Klänge", "Zehn eigene Töne für das HOME-Menü, ab Werk aus. Minus schaltet sie ein.",
             "Außerdem", "hekate, Startbilder, Update-Programm, Ultrahand mit bewegtem Hintergrund und Sphaira."]
 

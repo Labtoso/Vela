@@ -2481,7 +2481,7 @@ new file mode 100644
 index 0000000..83dc498
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/rescue.c
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,210 @@
 +/*
 + * Way out when the home menu does not survive its theme, for example after a system update.
 + * Atmosphere leaves a crash report. If it is newer than the theme, the theme is set aside.
@@ -2635,15 +2635,38 @@ index 0000000..83dc498
 +	sd_save_to_file("1", 1, done);
 +}
 +
++// The first word says whose files the home menu uses, see themenapp/dienst.
++static bool _is_ours()
++{
++	char state[5];
++	FIL fp;
++	UINT size = 0;
++
++	if (f_open(&fp, "config/vela/home/zustand", FA_READ) != FR_OK)
++		return false;
++	f_read(&fp, state, sizeof(state), &size);
++	f_close(&fp);
++
++	return size == sizeof(state) && !memcmp(state, "eigen", sizeof(state));
++}
++
 +void rescue_home_menu(void *param)
 +{
-+	bool changed = false;
++	bool changed = false, plain = false;
 +
 +	_drop_broken();
 +
 +	for (u32 i = 0; i < ARRAY_SIZE(_themed); i++)
-+		if (_crashed(i) && _set_aside(_themed[i].folder))
-+			changed = true;
++	{
++		if (!_crashed(i) || !_set_aside(_themed[i].folder))
++			continue;
++		changed = true;
++		// The service vela-home then makes a plain version, but only of a theme from Vela.
++		if (!i)
++			plain = _is_ours();
++	}
++	if (plain)
++		sd_save_to_file("abgestuerzt", 11, "config/vela/home/zustand");
 +
 +	if (!changed)
 +		return;
@@ -2655,7 +2678,11 @@ index 0000000..83dc498
 +	static const char *mbox_btn_map[] = { "\251", "\222OK", "\251", "" };
 +	lv_obj_t *mbox = lv_mbox_create(dark_bg, NULL);
 +	lv_mbox_set_recolor_text(mbox, true);
-+	lv_mbox_set_text(mbox,
++	lv_mbox_set_text(mbox, plain ?
++		"#FF8000 Home menu#\n\n"
++		"The home menu crashed with its theme.\n"
++		"It starts without a theme now and gets\n"
++		"a plain version of it one restart later." :
 +		"#FF8000 Home menu#\n\n"
 +		"The home menu crashed with its theme.\n"
 +		"The theme is switched off there now,\n"

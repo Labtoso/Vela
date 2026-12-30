@@ -23,15 +23,22 @@ Matrix, Blaupause, Papier, Handheld und Plakat ändern nur hekate. Sie stehen in
 | --- | --- |
 | Steuerkreuz hoch, runter | Theme |
 | L, R | HOME-Menü, hekate und Inhalt ansehen |
+| Y | Variante des HOME-Menüs |
 | − | Klänge an oder aus |
 | A | Einschalten |
 | X | Neu starten |
 
 ## HOME-Menü
 
-Der Hintergrund treibt langsam als Ganzes, die Symbole federn. Die Bewegung beginnt bei jeder Rückkehr ins HOME-Menü neu und braucht Firmware 20 oder neuer. Auf älteren steht das Bild still.
+Die Symbole federn und haben beim Drücken eine eigene Bewegung statt der Drehung. Der Sperrbildschirm kommt ohne Neuigkeiten aus. Die Bewegung des Hintergrunds beginnt bei jeder Rückkehr ins HOME-Menü neu und braucht Firmware 20 oder neuer. Auf älteren steht das Bild still.
 
-Die Fassungen *Wie in hekate* und *Ohne Online* aus 1.9.0 bis 1.9.3 sind vorerst draußen: Damit stürzte das HOME-Menü auf Firmware 22.5.0 beim Start ab.
+| Variante | Inhalt |
+| --- | --- |
+| Standard | Hintergrund treibt langsam als Ganzes, alle Knöpfe |
+| Ohne Online | wie Standard, aber ohne eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten |
+| Wie in hekate | dieselbe Animation wie in hekate, je nach Theme eine halbe bis anderthalb Minuten am Stück (Iris länger), danach steht das Bild bis zur nächsten Rückkehr |
+
+*Wie in hekate* stürzte in 1.9.0 bis 1.9.3 auf Firmware 22.5.0 ab, vermutlich wegen des Speichers. Die neue Fassung braucht etwa ein Drittel davon.
 
 | Bereich | Angepasst |
 | --- | --- |
@@ -50,7 +57,7 @@ Das Theme Vela schaltet sich nur einmal von allein ein, nach der ersten Installa
 
 Klappt es zweimal nicht, lässt der Dienst es bleiben. Was er getan hat, steht in `config/vela/home/protokoll.txt`.
 
-Stürzt das HOME-Menü oder eine seiner Seiten ab, die Konsole über hekate starten. hekate erkennt den Absturz, schaltet dort das Theme aus und meldet es.
+Stürzt das HOME-Menü oder eine seiner Seiten ab, die Konsole über hekate starten. hekate erkennt den Absturz, schaltet dort das Theme aus und meldet es. War es ein Theme aus Vela Themes, macht der Dienst beim nächsten Start eine einfache Fassung ohne die Zusätze, sichtbar ab dem Start danach.
 
 ## hekate mit Joy-Con
 

@@ -16,7 +16,9 @@ from leinwand import mix, rgb
 
 SHEET = 1024
 LENGTH = 60000  # höchstens so viele Bilder zu 1/60 Sekunde liegen in einer Datei, danach steht das Bild
-BUDGET = 400_000  # und höchstens so viele Bytes. Wie viel mehr ginge, ist nicht bekannt, und das HOME-Menü hält fünf solche Dateien im Speicher
+BUDGET = 110_000  # und höchstens so viele Bytes. Das HOME-Menü hält fünf solche Dateien im Speicher, mit 400 KB je Datei stürzte es ab
+PICTURE = 1280 * 720 // 2  # so viele Bytes hat ein gewöhnliches Hintergrundbild, der Bogen bekommt nicht mehr
+TOLERANCE = 1.5  # Faktor auf die Abweichung in Bildpunkten, die unten bei jeder Bewegung steht
 X, Y, TURN, WIDE, HIGH, ALPHA = "x", "y", "r", "w", "h", "a"
 TARGETS = {X: 0, Y: 1, TURN: 5, WIDE: 6, HIGH: 7, ALPHA: 16}
 
@@ -64,16 +66,32 @@ class Sheet:
         own = sorted(int(cell[len(name):]) for cell in self.cells if cell.startswith(name) and cell[len(name):].isdigit())
         return f"{name}{next((size for size in own if size >= width * 0.9), own[-1])}"
 
+    def used(self):
+        """Breite und Höhe des benutzten Teils."""
+        _, _, right, low = self.mask.getbbox()
+        return next(v for v in (512, 768, 1024) if v >= right + 2), next(v for v in (512, 768, 1024) if v >= low + 2)
+
     def image(self):
-        out = Image.new("RGBA", (SHEET, SHEET), (255, 255, 255, 0))
-        out.putalpha(self.mask)
+        size = self.used()
+        out = Image.new("RGBA", size, (255, 255, 255, 0))
+        out.putalpha(self.mask.crop((0, 0, *size)))
+        if size[0] * size[1] > PICTURE:
+            out = out.resize((size[0] * 3 // 4, size[1] * 3 // 4), Image.LANCZOS)
+        if out.width * out.height > PICTURE:
+            raise ValueError("Der Bogen ist zu groß")
         return out
+
+    def place(self, name):
+        """Lage einer Zelle im Bild aus image(), 0 bis 1."""
+        size = self.used()
+        return [round(v * SHEET / size[i % 2], 6) for i, v in enumerate(self.cells[name])]
 
 
 # ---------------------------------------------------------------- Bewegungen
 
 def fit(value, loop, tolerance, most=24):
     """Stützstellen (Bild, Wert, Steigung je Bild) einer Funktion von 0 bis 1, so wenige wie möglich."""
+    tolerance *= TOLERANCE
     probe = np.array([value(i / 96) for i in range(97)])
     if np.ptp(probe) < tolerance:
         return float(probe.mean())
@@ -122,12 +140,12 @@ class Scene:
             row = {"p": -1 if part["parent"] is None else part["parent"], "s": part["size"], "o": part["origin"],
                    "c": "FF{2:02X}{1:02X}{0:02X}".format(*part["color"])}
             if part["cell"]:
-                row["u"] = [round(v, 6) for v in self.sheet.cells[part["cell"]]]
+                row["u"] = self.sheet.place(part["cell"])
             row["t"] = {str(TARGETS[k]): [[round(f, 2), round(v, 4), round(s, 7)] for f, v, s in part[k]] if isinstance(part[k], list)
                         else round(part[k], 4) for k in TARGETS}
             rows.append(row)
         rounds = max(1, min(LENGTH // self.loop, BUDGET // max(self.keys() * 12, 1)))
-        return json.dumps({"back": "FF{2:02X}{1:02X}{0:02X}".format(*self.back), "white": self.sheet.cells["voll"],
+        return json.dumps({"back": "FF{2:02X}{1:02X}{0:02X}".format(*self.back), "white": self.sheet.place("voll"),
                            "loop": self.loop, "rounds": rounds, "parts": rows}, separators=(",", ":"))
 
     def draw(self, k):
