@@ -14,7 +14,7 @@ Updates von Vela behalten die Auswahl. Hat sich ein Pack mit dem Update geänder
 
 ## Klänge der Themes
 
-Davon getrennt bringt jedes Komplett-Theme eigene Klänge für das HOME-Menü mit: Vela Vibraphon, Pulsar E-Piano, Fjell Holz und Kalimba, Iris Harfe, Mosaik Balafon, Switch 2 Tropfen und Marimba. Die Symbole unten haben beim Öffnen je einen eigenen Klang: Zeitung, Münzen, Kamera, Ratsche, Schalter, Spielkarten. Sie wechseln mit dem Theme, siehe [THEMES.md](THEMES.md). Die Konsole setzt sie in eine Kopie ihrer eigenen Klangdatei ein, von Nintendo liegt nichts im Pack.
+Davon getrennt bringt jedes Komplett-Theme eigene Klänge für das HOME-Menü mit: Vela Vibraphon, Pulsar E-Piano, Fjell Holz und Kalimba, Iris Harfe, Mosaik Balafon, Switch 2 Tropfen und Marimba. Die Symbole unten und der Spielstart nutzen die kurzen Töne von Ultrahand, je Symbol ein anderer und je Theme anders gestimmt. Beim Wechsel klingen sie wie der Wechsel zwischen den Spielen, etwas höher. Sie wechseln mit dem Theme, siehe [THEMES.md](THEMES.md). Die Konsole setzt sie in eine Kopie ihrer eigenen Klangdatei ein, von Nintendo liegt nichts im Pack.
 
 ## Eigene Packs
 
@@ -33,13 +33,13 @@ Eine ZIP-Datei nach `config/ultrahand/.sounds/` legen, der Dateiname steht dann 
 
 ## Herkunft
 
-*Standard* gehört zu Ultrahand (ppkantorski, GPL-2.0). Die anderen setzt `klaenge.py` aus den Aufnahmen in `aufnahmen/` zusammen, `python klaenge.py` legt sie zum Anhören nach `dist/klaenge/`.
+*Standard* und die Dateien `standard_*.wav` gehören zu [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) (ppkantorski, GPL-2.0). Die anderen setzt `klaenge.py` aus den Aufnahmen in `aufnahmen/` zusammen, `python klaenge.py` legt sie zum Anhören nach `dist/klaenge/`.
 
 | Aufnahmen | Quelle | Lizenz |
 | --- | --- | --- |
 | Marimba, Kalimba, Vibraphon, Harfe, Balafon, Holzblock, Klanghölzer, Schlitztrommel, Ratsche, E-Piano | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | CC0 1.0 |
 | Tasten | [Mechanical Keyboard Simulator](https://github.com/tplai/kbsim), Thomas Lai | MIT, siehe [`aufnahmen/Taster.txt`](../aufnahmen/Taster.txt) |
 | Tropfen, Bong, Klicks | [Interface Sounds](https://kenney.nl/assets/interface-sounds), Kenney | CC0 1.0 |
-| Münzen, Zeitung | [RPG Audio](https://kenney.nl/assets/rpg-audio), Kenney | CC0 1.0 |
-| Spielkarten | [Casino Audio](https://kenney.nl/assets/casino-audio), Kenney | CC0 1.0 |
-| Kamera | [Android Open Source Project](https://android.googlesource.com/platform/frameworks/base/) | Apache 2.0, siehe [`aufnahmen/Kamera.txt`](../aufnahmen/Kamera.txt) |
+| Münzen, Zeitung (zurzeit ungenutzt) | [RPG Audio](https://kenney.nl/assets/rpg-audio), Kenney | CC0 1.0 |
+| Spielkarten (zurzeit ungenutzt) | [Casino Audio](https://kenney.nl/assets/casino-audio), Kenney | CC0 1.0 |
+| Kamera (zurzeit ungenutzt) | [Android Open Source Project](https://android.googlesource.com/platform/frameworks/base/) | Apache 2.0, siehe [`aufnahmen/Kamera.txt`](../aufnahmen/Kamera.txt) |
