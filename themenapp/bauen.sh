@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Baut die App Vela Themes nach dist/Vela-Themes.nro. Sie setzt auf dem NXThemes Installer auf (GPLv2):
 # Dessen Code erzeugt die Dateien für das HOME-Menü auf der Konsole, die Oberfläche kommt aus themenapp/quelle.
+# Aus demselben Code entsteht dist/vela-home.nsp, der Dienst aus themenapp/dienst. Er macht das ohne App.
 set -euo pipefail
 commit=66ccc56c6370908cbc1b09059122004cbb6ee605
 patches=47c8a5d596568ceabfa552bef2e26918ef399582
@@ -29,6 +30,16 @@ for pause in 10 30 60 0; do
     sleep "$pause"
 done
 docker run --rm -v "$work/app:/app" -w /app/SwitchThemesNX devkitpro/devkita64 make -j"$(nproc)" all GITVER=vela
+
+# Der Dienst ist die App ohne Oberfläche: gleiche Quellen, anderes main.cpp.
+service=$work/app/Dienst
+mkdir "$service"
+cp -r "$app/Makefile" "$app/Libs" "$app/source" "$service/"
+cp "$root/themenapp/dienst/main.cpp" "$service/source/"
+cp "$root/themenapp/dienst/vela-home.json" "$service/"
+docker run --rm -v "$work/app:/app" -w /app/Dienst devkitpro/devkita64 make -j"$(nproc)" all GITVER=vela CONFIG_JSON=vela-home.json
+
 mkdir -p "$root/dist"
 cp "$app/SwitchThemesNX.nro" "$root/dist/Vela-Themes.nro"
-ls -l "$root/dist/Vela-Themes.nro"
+cp "$service/Dienst.nsp" "$root/dist/vela-home.nsp"
+ls -l "$root/dist/Vela-Themes.nro" "$root/dist/vela-home.nsp"

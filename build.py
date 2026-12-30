@@ -335,6 +335,18 @@ def finish(name, version, repo):
     if app and (app[0x10:0x14] != b"NRO0" or b"Vela Themes" not in app):
         raise BuildError("dist/Vela-Themes.nro ist unvollständig")
 
+    # Dieser Dienst wendet das gewählte Theme von allein auf das HOME-Menü an, solange dort noch keines liegt.
+    service = built("vela-home.nsp")
+    if service:
+        if service[:4] != b"PFS0" or b"main.npdm" not in service:
+            raise BuildError("dist/vela-home.nsp ist unvollständig")
+        put("atmosphere/contents/4200000056454C41/exefs.nsp", service)
+        put("atmosphere/contents/4200000056454C41/flags/boot2.flag", b"")
+        put("atmosphere/contents/4200000056454C41/toolbox.json",
+            json.dumps({"name": "Vela Theme im HOME-Menü", "tid": "4200000056454C41", "requires_reboot": True}, ensure_ascii=False).encode())
+        for path, data in themen.home_source("vela").items():
+            put(f"config/vela/home/quelle/vela/{path}", data)
+
     # Schaltet ein Theme beim Start ab, das nicht mehr zur Firmware passt.
     installer = (SD / "switch/NXThemesInstaller/NXThemesInstaller.nro").read_bytes()
     module = romfs_file(installer, "ThemeSysmodule.nsp")

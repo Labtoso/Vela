@@ -11,9 +11,7 @@
 #include "../fs.hpp"
 #include "../SwitchThemesCommon/Common.hpp"
 #include "../SwitchTools/PatchMng.hpp"
-#include "../SwitchTools/hactool.hpp"
-#include "ThemeEntry/ThemeEntry.hpp"
-#include "Klang.hpp"
+#include "Bereit.hpp"
 #include "Laden.hpp"
 
 namespace
@@ -21,7 +19,6 @@ namespace
 	const std::string Root = SD_PREFIX "/config/vela/";
 	const std::string Choice = Root + "einstellungen.ini";
 	const std::string UltrahandConfig = SD_PREFIX "/config/ultrahand/config.ini";
-	const std::vector<std::string> Parts = { "home", "lock", "apps", "set", "news", "user", "psl" };
 	const std::string StandFile = "config/vela/theme_stand"; // Which version of a theme a folder holds.
 	const std::string Original = "original"; // Nintendo's home menu and the look hekate comes with.
 	const std::vector<std::string> Kinds = { "hekate", "schlank", "treibend" }, KindTitles = { "Wie in hekate", "Ohne Online", "Treibend" };
@@ -386,56 +383,26 @@ void VelaPage::Update()
 // Makes the files for the home menu. They stay on the card, the next time it only takes a moment.
 void VelaPage::Prepare(const Look& look, const std::string& folder, bool lock)
 {
-	const std::string kind = std::format("{} {} {} {} {}", Stand, Kinds[Kind], lock, Sounds, VER_NUM);
-	if (ReadText(folder + "fertig") == kind)
+	HomeBereiten({ look.Name, look.Title, Kinds[Kind], Stand, lock, Sounds }, ASSET("vela/"), folder);
+
+	// The service vela-home makes them again from here after a firmware update.
+	const std::string source = Root + "home/quelle/" + look.Name + "/", stand = source + "stand";
+	if (ReadText(stand) == Stand)
 		return;
-
-	fs::DeleteDirectory(folder);
-	fs::CreateDirectory(folder);
-	fs::cfw::SetFolder(folder);
-
-	for (size_t part = 0; part < Parts.size(); part++)
+	fs::DeleteDirectory(source);
+	fs::CreateDirectory(source + "klang/" + look.Name);
+	for (auto& entry : std::filesystem::directory_iterator(ASSET("vela")))
 	{
-		if (Parts[part] == "lock" && !lock)
-			continue;
-
-		DisplayLoading({ look.Title + " wird vorbereitet", std::format("Bereich {} von {}", part + 1, Parts.size()) });
-
-		// The moving home menu needs the panes of firmware 20.
-		std::string name = Parts[part];
-		if (name == "home")
-			name += hos::Version.major < 20 ? "_ruhig" : "_" + Kinds[Kind];
-		const auto path = ASSET("vela/") + look.Name + "_" + name + ".nxtheme";
-		NxEntry entry(path, fs::OpenFile(path));
-		if (!entry.CanInstall() || !entry.Install(false))
-			throw std::runtime_error(Parts[part] + ": " + entry.CannotInstallReason);
+		const auto name = fs::GetFileName(entry.path().string());
+		if (name.starts_with(look.Name + "_") && name.ends_with(".nxtheme"))
+			fs::WriteFile(source + name, fs::OpenFile(ASSET("vela/") + name));
 	}
-
-	if (Sounds)
+	for (auto& entry : std::filesystem::directory_iterator(ASSET("vela/klang/") + look.Name))
 	{
-		DisplayLoading({ look.Title + " wird vorbereitet", "Klänge" });
-		const std::string inside = "/sound/qlaunch.bfsar", source = folder + "qlaunch.bfsar", target = folder + "contents/0100000000001000/romfs/sound/";
-		// Without its sounds the theme still works, so nothing here stops it.
-		try
-		{
-			auto files = hactool::ExtractFiles(ThemeTargetInfo::QlaunchID, { inside });
-			if (files.count(inside))
-			{
-				fs::WriteFile(source, files.at(inside));
-				fs::CreateDirectory(target);
-				if (!KlangEinbauen(source, ASSET("vela/klang/") + look.Name, target + "qlaunch.bfsar"))
-					fs::DeleteDirectory(target);
-			}
-		}
-		catch (const std::exception& error)
-		{
-			LOGf("Sounds: %s\n", error.what());
-			fs::DeleteDirectory(target);
-		}
-		if (fs::Exists(source))
-			fs::Delete(source);
+		const auto name = "klang/" + look.Name + "/" + fs::GetFileName(entry.path().string());
+		fs::WriteFile(source + name, fs::OpenFile(ASSET("vela/") + name));
 	}
-	fs::WriteFile(folder + "fertig", { reinterpret_cast<const u8*>(kind.data()), kind.size() });
+	fs::WriteFile(source + "stand", { reinterpret_cast<const u8*>(Stand.data()), Stand.size() });
 }
 
 void VelaPage::Apply()
@@ -494,6 +461,9 @@ void VelaPage::Apply()
 			SetIni(Choice, "vela", "home", look.Name);
 			SetIni(Choice, "vela", "fassung", Kinds[Kind]);
 			SetIni(Choice, "vela", "klang", Sounds ? "1" : "0");
+			// A new choice of the user counts more than an earlier crash.
+			if (fs::Exists(Root + "home/versuch"))
+				fs::Delete(Root + "home/versuch");
 
 			// Ultrahand and Sphaira.
 			const std::string own = SD_PREFIX "/config/ultrahand/";

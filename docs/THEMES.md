@@ -45,7 +45,9 @@ Die Bewegung läuft je nach Theme zwischen zwei und siebzehn Minuten am Stück, 
 | Klänge des HOME-Menüs | ja |
 | Controller, Album, eShop, Tastatur | nein, dafür gibt es keinen sicheren Weg |
 
-Vela enthält keine Dateien von Nintendo. Die App stellt die Dateien für das HOME-Menü auf der Konsole her. Nach jedem Firmware-Update deshalb einmal öffnen und A drücken.
+Vela enthält keine Dateien von Nintendo. Die Dateien für das HOME-Menü entstehen auf der Konsole.
+
+Nach der Installation und nach jedem Firmware-Update macht das der Dienst *vela-home* von allein: Der erste Start zeigt noch das Menü von Nintendo. Im Hintergrund entsteht dabei das Theme, Ultrahand meldet, wenn es bereit ist, und ab dem nächsten Start ist es zu sehen. Er nimmt das zuletzt gewählte Theme. Bei *Original* macht er nichts, ein schon vorhandenes Theme fasst er nicht an. Klappt es zweimal nicht, lässt er es bleiben. Was er getan hat, steht in `config/vela/home/protokoll.txt`. Mit der App geht es jederzeit auch von Hand.
 
 Stürzt das HOME-Menü oder eine seiner Seiten ab, die Konsole über hekate starten. hekate erkennt den Absturz, schaltet dort das Theme aus und meldet es.
 
@@ -64,4 +66,4 @@ Der gewählte Knopf bekommt die Farbe des Themes, sie wandert beim Drücken mit.
 
 ## Aufbau
 
-`themen.py` zeichnet alles, `bewegung.py` packt die Animationen, `nyx/themen.patch` spielt sie in hekate ab, `leben.py` beschreibt den Hintergrund des HOME-Menüs, `menue.py` seine Seiten, `themenapp/` ist die App. `build.py` packt jedes Theme als `Theme-<Name>.zip`. Ändert sich ein Theme, `STAND` in `themen.py` erhöhen, dann lädt die App es neu. `python themen.py pulsar` legt die Dateien eines Themes zum Ansehen nach `dist/themes/`.
+`themen.py` zeichnet alles, `bewegung.py` packt die Animationen, `nyx/themen.patch` spielt sie in hekate ab, `leben.py` beschreibt den Hintergrund des HOME-Menüs, `menue.py` seine Seiten, `themenapp/` ist die App, `themenapp/dienst` der Dienst. `build.py` packt jedes Theme als `Theme-<Name>.zip`. Ändert sich ein Theme, `STAND` in `themen.py` erhöhen, dann lädt die App es neu. `python themen.py pulsar` legt die Dateien eines Themes zum Ansehen nach `dist/themes/`.

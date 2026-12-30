@@ -1717,6 +1717,12 @@ def _build(job):
     return name, hekate_files(t, version)[0], None
 
 
+def home_source(name):
+    """Woraus der Dienst vela-home das HOME-Menü eines Themes herstellt, dieselben Dateien wie in der App."""
+    return {path: data for path, data in app_files().items()
+            if path == "stand" or path.startswith(f"klang/{name}/") or path.startswith(f"{name}_") and path.endswith(".nxtheme")}
+
+
 def pack_files(version, offsets, ultrahand_base, switch_icon):
     """Vela und Original kommen mit dem Pack, die übrigen Themes lädt die App einzeln.
 
