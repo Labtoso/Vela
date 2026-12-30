@@ -38,7 +38,7 @@
  "Cheats Updater": [
   "1.2.2",
   [
-   "download 'https://github.com/Labtoso/Vela/releases/download/1.8.3/Cheats-Updater.nro' '/switch/switch-cheats-updater/switch-cheats-updater.nro'"
+   "download 'https://github.com/Labtoso/Vela/releases/download/1.8.4/Cheats-Updater.nro' '/switch/switch-cheats-updater/switch-cheats-updater.nro'"
   ]
  ],
  "Checkpoint": [
@@ -423,9 +423,9 @@
   ]
  ],
  "PPSSPP": [
-  "1.2.2",
+  "1.2.3",
   [
-   "download 'https://github.com/NaGaa95/ppsspp-nx/releases/download/1.2.2/PPSSPP.nro' '/switch/ppsspp-nx/PPSSPP.nro'"
+   "download 'https://github.com/NaGaa95/ppsspp-nx/releases/download/1.2.3/PPSSPP.nro' '/switch/ppsspp-nx/PPSSPP.nro'"
   ]
  ],
  "RetroArch": [
