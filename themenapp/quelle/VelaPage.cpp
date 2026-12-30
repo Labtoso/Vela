@@ -22,7 +22,6 @@ namespace
 	const std::string UltrahandConfig = SD_PREFIX "/config/ultrahand/config.ini";
 	const std::string StandFile = "config/vela/theme_stand"; // Which version of a theme a folder holds.
 	const std::string Original = "original"; // Nintendo's home menu and the look hekate comes with.
-	const std::vector<std::string> Kinds = { "treibend", "schlank", "hekate" }, KindTitles = { "Standard", "Ohne Online", "Wie in hekate" };
 	const std::vector<std::string> Titles = { "0100000000001000", "0100000000001007", "0100000000001013" };
 
 	std::string Firmware()
@@ -127,9 +126,6 @@ VelaPage::VelaPage() : IPage("Vela Themes")
 	ActiveHekate = GetIni(Choice, "hekate");
 	Sounds = GetIni(Choice, "toene") == "1";
 	Stand = ReadText(ASSET("vela/stand"));
-	for (size_t i = 0; i < Kinds.size(); i++)
-		if (Kinds[i] == GetIni(Choice, "fassung"))
-			Kind = i;
 
 	std::istringstream list(ReadText(ASSET("vela/themes.txt")));
 	std::string line;
@@ -180,6 +176,12 @@ void VelaPage::Select(size_t index)
 
 	auto& look = Looks[index];
 	const bool original = look.Name == Original;
+	// Every theme keeps its own kind. Older versions had one for all.
+	auto kind = GetIni(Choice, "fassung_" + look.Name);
+	if (kind.empty() && look.Name == Active)
+		kind = GetIni(Choice, "fassung");
+	Animated = kind.starts_with("hekate");
+	Offline = kind.ends_with("schlank");
 	if (!look.Ready)
 	{
 		if (look.Whole)
@@ -205,12 +207,21 @@ void VelaPage::Select(size_t index)
 		Shown = look.Whole ? Home : original ? Info : Hekate;
 }
 
-void VelaPage::Choose(size_t kind)
+// The names are those of the files, see LOOKS in themen.py.
+std::string VelaPage::Kind() const
 {
-	Kind = kind;
+	return Animated ? Offline ? "hekate_schlank" : "hekate" : Offline ? "schlank" : "treibend";
+}
+
+void VelaPage::Choose(bool animated, bool offline)
+{
+	const auto& name = Looks[Selected].Name;
+	Animated = animated;
+	Offline = offline;
+	SetIni(Choice, "vela", "fassung_" + name, Kind());
 	Shown = Home;
 	Done = false;
-	Message.clear();
+	Message = name == Active ? "A übernimmt die Änderung" : "";
 }
 
 void VelaPage::Change(int step)
@@ -224,7 +235,7 @@ void VelaPage::Change(int step)
 void VelaPage::DrawHome(const Look& look, ImVec2 from, ImVec2 to) const
 {
 	auto draw = ImGui::GetWindowDrawList();
-	const bool moving = look.Scene && Kinds[Kind] == "hekate";
+	const bool moving = look.Scene && Animated;
 	if (moving)
 		look.Scene->Zeichnen(draw, look.Sheet->TextureId, from, to, ImGui::GetTime());
 	else
@@ -243,7 +254,7 @@ void VelaPage::DrawHome(const Look& look, ImVec2 from, ImVec2 to) const
 		draw->AddImageQuad(look.Wall->TextureId, corner(-x, -y), corner(x, -y), corner(x, y), corner(-x, y));
 		draw->PopClipRect();
 	}
-	draw->AddImage((look.Slim && Kinds[Kind] == "schlank" ? look.Slim : look.Front)->TextureId, from, to);
+	draw->AddImage((look.Slim && Offline ? look.Slim : look.Front)->TextureId, from, to);
 }
 
 void VelaPage::Render(int X, int Y)
@@ -343,26 +354,29 @@ void VelaPage::Render(int X, int Y)
 	int chosen = -1;
 	if (look.Whole && !original)
 	{
-		// All kinds of the home menu side by side, the selected one is filled.
-		float left = from.x;
-		draw->AddText(font25, 25, { left, 600 }, look.Soft, "Y");
-		left += 28;
-		const float first = left;
-		for (size_t i = 0; i < Kinds.size(); i++)
-		{
-			const bool on = i == Kind;
-			const float width = font30->CalcTextSizeA(27, FLT_MAX, 0, KindTitles[i].c_str()).x + 40;
-			if (on)
-				draw->AddRectFilled({ left, 588 }, { left + width, 636 }, look.Accent);
-			draw->AddText(font30, 27, { left + 20, 598 }, on ? look.OnAccent : look.Text, KindTitles[i].c_str());
-			if (i)
-				draw->AddLine({ left, 588 }, { left, 636 }, look.Soft, 1.5f);
-			if (touch(Kinds[i], { left, 588 }, { left + width, 636 }))
-				chosen = i;
-			left += width;
-		}
-		draw->AddRect({ first, 588 }, { left, 636 }, look.Soft, 0, 0, 1.5f);
-		action(4, "-", Sounds ? "Klänge an" : "Klänge aus", left + 14, 588, false);
+		// Two switches, both sides are always visible and the selected one is filled.
+		auto either = [&](int id, const char* key, float left, bool second, const char* one, const char* two) {
+			draw->AddText(font25, 25, { left, 600 }, look.Soft, key);
+			left += 26;
+			const float first = left;
+			for (int side = 0; side < 2; side++)
+			{
+				const bool on = second == (side == 1);
+				const char* text = side ? two : one;
+				const float width = font30->CalcTextSizeA(27, FLT_MAX, 0, text).x + 36;
+				if (on)
+					draw->AddRectFilled({ left, 588 }, { left + width, 636 }, look.Accent);
+				draw->AddText(font30, 27, { left + 18, 598 }, on ? look.OnAccent : look.Text, text);
+				if (touch(text, { left, 588 }, { left + width, 636 }) && !on)
+					chosen = id;
+				left += width;
+			}
+			draw->AddRect({ first, 588 }, { left, 636 }, look.Soft, 0, 0, 1.5f);
+			return left + 22;
+		};
+		float left = either(0, "Y", from.x, Animated, "Statisch", "Animiert");
+		left = either(1, "+", left, Offline, "Alle Symbole", "Ohne Online");
+		action(4, "-", Sounds ? "Klänge an" : "Klänge aus", left, 588, false);
 	}
 	float next = action(0, "A", "Einschalten", 40, 656, !Done);
 	next = action(1, "X", "Neu starten", next, 656, Done);
@@ -376,7 +390,7 @@ void VelaPage::Render(int X, int Y)
 	ImGui::PopStyleColor();
 
 	if (chosen >= 0)
-		Choose(chosen);
+		Choose(Animated != (chosen == 0), Offline != (chosen == 1));
 	if (tapped >= 0)
 		Tapped = tapped;
 	if (touched != Selected)
@@ -414,10 +428,12 @@ void VelaPage::Update()
 		Apply();
 	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_X) || tapped == 1)
 		PlatformReboot();
-	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_B) || KeyPressed(GLFW_GAMEPAD_BUTTON_START) || tapped == 2)
+	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_B) || (KeyPressed(GLFW_GAMEPAD_BUTTON_START) && (!look.Whole || look.Name == Original)) || tapped == 2)
 		App::Quit();
 	else if (look.Whole && look.Name != Original && KeyPressed(GLFW_GAMEPAD_BUTTON_Y))
-		Choose((Kind + 1) % Kinds.size());
+		Choose(!Animated, Offline);
+	else if (look.Whole && look.Name != Original && KeyPressed(GLFW_GAMEPAD_BUTTON_START))
+		Choose(Animated, !Offline);
 	else if (look.Whole && look.Name != Original && (KeyPressed(GLFW_GAMEPAD_BUTTON_BACK) || tapped == 4))
 	{
 		Sounds = !Sounds;
@@ -429,7 +445,7 @@ void VelaPage::Update()
 // Makes the files for the home menu. They stay on the card, the next time it only takes a moment.
 void VelaPage::Prepare(const Look& look, const std::string& folder, bool lock)
 {
-	HomeBereiten({ look.Name, look.Title, Kinds[Kind], Stand, lock, Sounds }, ASSET("vela/"), folder);
+	HomeBereiten({ look.Name, look.Title, Kind(), Stand, lock, Sounds }, ASSET("vela/"), folder);
 
 	// The service vela-home makes them again from here after a firmware update.
 	const std::string source = Root + "home/quelle/" + look.Name + "/", stand = source + "stand";
@@ -505,10 +521,10 @@ void VelaPage::Apply()
 		{
 			SetIni(Choice, "vela", "theme", Active = look.Name);
 			SetIni(Choice, "vela", "home", look.Name);
-			SetIni(Choice, "vela", "fassung", Kinds[Kind]);
+			SetIni(Choice, "vela", "fassung", Kind());
 			SetIni(Choice, "vela", "toene", Sounds ? "1" : "0");
 			// The service vela-home must not bring this back after hekate switched it off because of a crash.
-			const auto tried = std::format("{} {} {} {} fertig", Firmware(), look.Name, Kinds[Kind], Stand);
+			const auto tried = std::format("{} {} {} {} fertig", Firmware(), look.Name, Kind(), Stand);
 			fs::CreateDirectory(Root + "home");
 			fs::WriteFile(Root + "home/versuch", { reinterpret_cast<const u8*>(tried.data()), tried.size() });
 			const std::string state = original ? "fremd" : "eigen " + Firmware();

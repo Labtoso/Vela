@@ -18,6 +18,7 @@ namespace
 	const std::string Menu = "blyt/RdtBase.bflyt", Wall = "blyt/BgNml.bflyt", Behind = "L_BgNml", Root = "Vela_Leben";
 	constexpr std::array<u8, 6> Targets = { 0, 1, 5, 6, 7, 16 };
 	constexpr u8 PaneAlpha = 16;
+	constexpr u16 Longest = 64000; // Frames
 
 	std::string NameOf(size_t part)
 	{
@@ -241,7 +242,9 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 	for (auto& [name, animation] : animations)
 	{
 		auto moves = const_cast<Pai1Section*>(animation->FindSectionByType<Pai1Section>());
-		moves->FrameSize = (u16)(Loop * Rounds);
+		moves->FrameSize = Longest;
+		// These two hardly ever play, so the memory goes to the others.
+		const int rounds = name.ends_with("StarterEnter.bflan") || name.ends_with("HideCnt.bflan") ? 1 : Rounds;
 
 		// Fades together with Nintendo's background.
 		PaiEntry fade;
@@ -252,8 +255,30 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 				for (const auto& tag : entry.Tags)
 					if (tag.TagType == "FLVC")
 						fade.Tags.push_back(tag);
-		if (!fade.Tags.empty())
-			moves->Entries.push_back(std::move(fade));
+		// The menu can not repeat this animation: With the flag for it the console does not start any more.
+		// After the last round the whole picture therefore breathes slowly, for almost 18 minutes in all.
+		PaiTag breath;
+		breath.Unknown = 0;
+		breath.TagType = "FLPA";
+		for (const u8 target : { Targets[Wide], Targets[High] })
+		{
+			PaiTagEntry curve;
+			curve.Index = 0;
+			curve.AnimationTarget = target;
+			curve.DataType = 2;
+			bool big = false;
+			for (float frame = Loop * rounds; frame <= Longest; frame += 600, big = !big)
+			{
+				KeyFrame key;
+				key.Frame = frame;
+				key.Value = big ? 1.06f : 1;
+				key.Blend = 0;
+				curve.KeyFrames.push_back(key);
+			}
+			breath.Entries.push_back(std::move(curve));
+		}
+		fade.Tags.push_back(std::move(breath));
+		moves->Entries.push_back(std::move(fade));
 
 		for (size_t i = 0; i < Parts.size(); i++)
 		{
@@ -278,7 +303,7 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 					// A turn goes on where it ended. Other pieces end where they began or jump back unseen.
 					const float step = track.back().Value - track.front().Value;
 					const bool turns = move == Turn, jumps = !turns && std::abs(step) > 0.001f;
-					for (int round = 0; round < Rounds; round++)
+					for (int round = 0; round < rounds; round++)
 						for (size_t k = round && !jumps ? 1 : 0; k < track.size(); k++)
 						{
 							KeyFrame key;

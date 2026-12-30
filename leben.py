@@ -15,8 +15,8 @@ import design
 from leinwand import mix, rgb
 
 SHEET = 1024
-LENGTH = 60000  # höchstens so viele Bilder zu 1/60 Sekunde liegen in einer Datei, danach steht das Bild
-BUDGET = 110_000  # und höchstens so viele Bytes. Das HOME-Menü hält fünf solche Dateien im Speicher, mit 400 KB je Datei stürzte es ab
+LENGTH = 60000  # höchstens so viele Bilder zu 1/60 Sekunde läuft die Animation, danach atmet das Bild nur noch, siehe Leben.cpp
+BUDGET = 520_000  # und höchstens so viele Bytes zusammen. Das HOME-Menü hält fünf solche Dateien im Speicher, mit 2 MB stürzte es ab
 PICTURE = 1280 * 720 // 2  # so viele Bytes hat ein gewöhnliches Hintergrundbild, der Bogen bekommt nicht mehr
 TOLERANCE = 1.5  # Faktor auf die Abweichung in Bildpunkten, die unten bei jeder Bewegung steht
 X, Y, TURN, WIDE, HIGH, ALPHA = "x", "y", "r", "w", "h", "a"
@@ -144,7 +144,8 @@ class Scene:
             row["t"] = {str(TARGETS[k]): [[round(f, 2), round(v, 4), round(s, 7)] for f, v, s in part[k]] if isinstance(part[k], list)
                         else round(part[k], 4) for k in TARGETS}
             rows.append(row)
-        rounds = max(1, min(LENGTH // self.loop, BUDGET // max(self.keys() * 12, 1)))
+        # Drei Dateien bekommen alle Runden, die zwei seltenen nur eine.
+        rounds = max(1, min(LENGTH // self.loop, (BUDGET // max(self.keys() * 12, 1) - 2) // 3))
         return json.dumps({"back": "FF{2:02X}{1:02X}{0:02X}".format(*self.back), "white": self.sheet.place("voll"),
                            "loop": self.loop, "rounds": rounds, "parts": rows}, separators=(",", ":"))
 

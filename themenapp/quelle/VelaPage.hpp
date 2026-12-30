@@ -40,7 +40,7 @@ class VelaPage : public IPage
 		std::unique_ptr<Bewegung> Moving; // hekate's home page of the selected theme.
 		double MoveAt = 0; // When to load it, so that nobody waits while scrolling through the list.
 		size_t Selected = 0, Shown = Home;
-		int Kind = 0; // Which of the three home menus.
+		bool Animated = false, Offline = false; // Like hekate, and without what needs Nintendo's servers.
 		bool Sounds = true, Done = false, Loaded = false;
 		std::string Stand, Active, ActiveHekate, Message;
 		int Tapped = -1; // Button on the screen, see the actions in Render.
@@ -48,7 +48,8 @@ class VelaPage : public IPage
 		bool Fits(size_t tab) const;
 		void Select(size_t index);
 		void Change(int step);
-		void Choose(size_t kind);
+		std::string Kind() const;
+		void Choose(bool animated, bool offline);
 		void Apply();
 		void Prepare(const Look& look, const std::string& folder, bool lock);
 		void DrawHome(const Look& look, ImVec2 from, ImVec2 to) const;

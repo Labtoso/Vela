@@ -193,7 +193,7 @@ namespace
 			return;
 
 		const bool crashed = state == "abgestuerzt";
-		const std::string chosen = Setting(settings, "fassung"), kind = crashed ? "sicher" : chosen == "schlank" || chosen == "hekate" ? chosen : "treibend";
+		const std::string chosen = Setting(settings, "fassung"), kind = crashed ? "sicher" : chosen == "schlank" || chosen == "hekate" || chosen == "hekate_schlank" ? chosen : "treibend";
 		HomeWahl wahl{ name, name, kind, ReadText(source + "stand") };
 		wahl.Sounds = !crashed && Setting(settings, "toene") == "1";
 

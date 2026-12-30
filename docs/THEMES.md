@@ -24,7 +24,8 @@ Matrix, Blaupause, Papier, Handheld und Plakat ändern nur hekate. Sie stehen in
 | --- | --- |
 | Steuerkreuz hoch, runter | Theme |
 | L, R | HOME-Menü, hekate und Inhalt ansehen |
-| Y oder antippen | Variante des HOME-Menüs: Standard, Ohne Online, Wie in hekate |
+| Y | HOME-Menü *Statisch* oder *Animiert*, die App merkt sich die Wahl je Theme |
+| + | *Alle Symbole* oder *Ohne Online* |
 | − | Klänge an oder aus |
 | A | Einschalten |
 | X | Neu starten |
@@ -33,13 +34,13 @@ Matrix, Blaupause, Papier, Handheld und Plakat ändern nur hekate. Sie stehen in
 
 Die Symbole federn und haben beim Drücken eine eigene Bewegung statt der Drehung. Der Sperrbildschirm kommt ohne Neuigkeiten aus. Die Bewegung des Hintergrunds beginnt bei jeder Rückkehr ins HOME-Menü neu und braucht Firmware 20 oder neuer. Auf älteren steht das Bild still.
 
-| Variante | Inhalt |
+| Schalter | Wirkung |
 | --- | --- |
-| Standard | Hintergrund treibt langsam als Ganzes, alle Knöpfe |
-| Ohne Online | wie Standard, aber ohne eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten |
-| Wie in hekate | dieselbe Animation wie in hekate, je nach Theme eine halbe bis anderthalb Minuten am Stück (Iris länger), danach steht das Bild bis zur nächsten Rückkehr |
+| Statisch | Hintergrund treibt nur leicht als Ganzes, so ist es ab Werk |
+| Animiert | dieselbe Animation wie in hekate |
+| Alle Symbole, Ohne Online | mit oder ohne eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten, geht mit beidem |
 
-*Wie in hekate* stürzte in 1.9.0 bis 1.9.3 auf Firmware 22.5.0 ab, vermutlich wegen des Speichers. Die neue Fassung braucht etwa ein Drittel davon.
+*Animiert* läuft je nach Theme eine bis zweieinhalb Minuten am Stück (Iris und Switch 2 eine Viertelstunde), danach atmet das Bild langsam weiter. Jede Rückkehr ins HOME-Menü beginnt die Animation neu. Eine echte Endlosschleife geht nicht: Mit dem Merkmal dafür startet die Konsole laut [Themezer](https://layoutdocs.themezer.net/guide/7-animations/going-further/) nicht mehr richtig, und mehr Wiederholungen passen nicht in den Speicher des HOME-Menüs. Die frühere Fassung brauchte viermal so viel und stürzte in 1.9.0 bis 1.9.3 auf Firmware 22.5.0 ab, vermutlich deshalb.
 
 | Bereich | Angepasst |
 | --- | --- |
