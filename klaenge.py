@@ -1,4 +1,4 @@
-"""Erzeugt die Soundpacks für Ultrahand: Klassik, Taster, Tropfen und Kalimba.
+"""Erzeugt die Soundpacks: vier für Ultrahand und je eines für das HOME-Menü der fünf Komplett-Themes.
 
 Alle Töne werden berechnet, es gibt keine Aufnahmen und keine fremden Dateien. Das Ergebnis ist bei jedem
 Lauf gleich. "python klaenge.py" legt die Packs zum Anhören nach dist/klaenge/.
@@ -184,6 +184,133 @@ def kalimba():
     }
 
 
+# --- HOME-Menü ------------------------------------------------------------------
+# Ein Pack je Theme mit denselben zehn Tönen. themenapp/quelle/Klang.cpp verteilt sie auf die Klänge der
+# Konsole und passt die Lautstärke an. Kurze Töne müssen früh klingen, denn die Vorlage gibt die Länge vor.
+
+HOME_LOUDNESS = {"fokus": -18, "seite": -18, "wahl": -15, "zurueck": -16, "rand": -18, "start": -14,
+                 "auf": -16, "tippen": -20, "taste": -16, "entsperrt": -14}
+
+
+def star(hz, decay=40, length=160):
+    """Schwebende Sinustöne, leicht gegeneinander verstimmt."""
+    return ring(length, [(hz, 1, decay), (hz * 1.004, 0.6, decay), (hz * 2.003, 0.22, decay * 0.6), (hz * 3.01, 0.08, decay * 0.3)], 2.0)
+
+
+def space(y):
+    """Echo, das leiser und weicher wird."""
+    far = np.convolve(y, np.ones(9) / 9, "same")
+    return mix((0, 1, y), (70, 0.28, far), (140, 0.12, np.convolve(far, np.ones(15) / 15, "same")))
+
+
+def vela_klang():
+    h, e, fis, a, h2 = 493.9, 659.3, 740.0, 880.0, 987.8
+    return {
+        "fokus": star(h2, 16, 70),
+        "seite": star(a, 18, 80),
+        "wahl": space(mix((0, 0.7, star(e, 26)), (45, 1, star(h2, 40)))),
+        "zurueck": space(mix((0, 0.7, star(h2, 24)), (45, 1, star(e, 38)))),
+        "rand": star(h / 2 * 1.5, 14, 70),
+        "start": space(mix((0, 0.6, star(e, 60, 240)), (70, 0.7, star(h2, 70, 280)), (140, 1, star(e * 2, 110, 420)), (0, 0.25, glide(300, 220, 880, 260, 140, 60)))),
+        "auf": space(mix((0, 0.8, star(fis, 30)), (50, 1, star(a, 46, 190)))),
+        "tippen": star(e * 2, 7, 34),
+        "taste": mix((0, 1, star(fis, 24, 100)), (0, 0.15, noise(4, 2000, 7000, 0.8, 60))),
+        "entsperrt": space(mix((0, 0.7, star(e, 40, 200)), (55, 0.8, star(a, 50, 220)), (110, 1, star(h2, 90, 360)))),
+    }
+
+
+def pulse(hz, beats, gap, decay=6):
+    """Folge kurzer Radiopulse, wie ein Pulsar im Empfänger."""
+    one = mix((0, 1, ring(gap + 14, [(hz, 1, decay), (hz * 2.5, 0.35, decay * 0.4)], 0.3)), (0, 0.22, noise(5, 1500, 7000, 0.8, int(hz))))
+    return mix(*((i * gap, 0.55 + 0.45 * (i + 1) / beats, one) for i in range(beats)))
+
+
+def pulsar_klang():
+    return {
+        "fokus": pulse(1320, 1, 24),
+        "seite": pulse(990, 2, 17, 5),
+        "wahl": mix((0, 0.8, pulse(880, 3, 18)), (54, 1, ring(110, [(1760, 1, 26), (3520, 0.2, 9)], 0.8))),
+        "zurueck": mix((0, 0.8, pulse(1320, 3, 18)), (54, 1, ring(110, [(660, 1, 24), (1320, 0.3, 11)], 0.8))),
+        "rand": pulse(330, 2, 26, 9),
+        "start": mix((0, 0.7, pulse(660, 4, 42, 9)), (168, 0.8, pulse(990, 6, 24, 8)), (312, 1, ring(330, [(1980, 1, 80), (990, 0.7, 95), (3960, 0.12, 24)], 2))),
+        "auf": mix((0, 0.8, pulse(990, 2, 22)), (44, 1, pulse(1485, 3, 22, 11))),
+        "tippen": pulse(1980, 1, 14, 3),
+        "taste": pulse(740, 2, 22, 9),
+        "entsperrt": mix((0, 0.7, pulse(740, 3, 24)), (72, 0.85, pulse(1110, 4, 20)), (152, 1, ring(240, [(1480, 1, 64), (2960, 0.18, 20)], 1.5))),
+    }
+
+
+def stone(hz, decay=7, length=46):
+    return mix((0, 1, ring(length, [(hz, 1, decay), (hz * 2.32, 0.5, decay * 0.5), (hz * 4.1, 0.2, decay * 0.25)], 0.3)), (0, 0.3, noise(8, 600, 3800, 1.4, int(hz))))
+
+
+def bell(hz, decay=80, length=320):
+    """Kleine Glocke, wie sie Schafe tragen."""
+    return ring(length, [(hz, 1, decay), (hz * 1.47, 0.55, decay * 0.7), (hz * 2.09, 0.4, decay * 0.5), (hz * 2.93, 0.2, decay * 0.3), (hz * 4.2, 0.1, decay * 0.15)], 0.5)
+
+
+def fjell_klang():
+    return {
+        "fokus": stone(720),
+        "seite": stone(540, 8),
+        "wahl": mix((0, 0.8, stone(520, 8)), (48, 1, stone(860, 9)), (48, 0.22, bell(1240, 34, 150))),
+        "zurueck": mix((0, 0.8, stone(860, 8)), (48, 1, stone(470, 10))),
+        "rand": mix((0, 1, stone(300, 10, 60)), (0, 0.25, noise(24, 250, 1100, 6, 71))),
+        "start": mix((0, 0.8, stone(430, 11, 70)), (90, 0.9, stone(610, 11, 70)), (180, 0.8, bell(1100, 130, 520)), (250, 0.45, bell(1310, 120, 450))),
+        "auf": mix((0, 0.7, stone(640, 8)), (52, 0.6, bell(1310, 52, 220))),
+        "tippen": stone(1150, 3.5, 24),
+        "taste": stone(620, 9, 54),
+        "entsperrt": mix((0, 0.9, stone(520, 9)), (60, 0.9, stone(780, 9)), (120, 0.75, bell(1240, 100, 400))),
+    }
+
+
+def blades(low, high, decay, seed, body):
+    """Lamellen einer Blende: feines Schaben und ein harter Anschlag."""
+    return mix((0, 0.55, noise(decay * 5, low, high, decay, seed, 0.6)), (0, 1, ring(34, [(body, 1, 4), (body * 1.71, 0.7, 2.8), (body * 2.9, 0.35, 1.5)])))
+
+
+def iris_klang():
+    click = blades(2200, 7500, 1.6, 80, 1450)
+    shut = blades(1400, 5200, 3.2, 81, 820)
+    whirr = noise(110, 1800, 5200, 60, 82, 30)
+    return {
+        "fokus": click,
+        "seite": blades(1800, 6200, 2, 83, 1100),
+        "wahl": mix((0, 0.7, click), (42, 1, shut)),
+        "zurueck": mix((0, 0.8, shut), (42, 0.8, blades(1100, 4200, 2.6, 84, 610))),
+        "rand": blades(700, 2600, 3.5, 85, 420),
+        "start": mix((0, 0.9, click), (30, 0.4, whirr), (135, 1, shut), (175, 0.55, click), (180, 0.5, ring(260, [(1174, 1, 60), (1760, 0.6, 50)], 3))),
+        "auf": mix((0, 0.35, whirr), (62, 1, blades(2000, 7000, 2.4, 86, 1250))),
+        "tippen": blades(3000, 8500, 0.9, 87, 2100),
+        "taste": mix((0, 1, blades(1600, 5600, 2.4, 88, 980)), (24, 0.4, click)),
+        "entsperrt": mix((0, 0.8, click), (34, 0.35, whirr), (120, 1, shut), (124, 0.45, ring(220, [(880, 1, 55), (1320, 0.6, 45)], 2))),
+    }
+
+
+def tile(hz, decay=11, length=64):
+    """Glasierte Fliese: hart, hell, unharmonisch."""
+    return mix((0, 1, ring(length, [(hz, 1, decay), (hz * 1.83, 0.7, decay * 0.65), (hz * 2.71, 0.4, decay * 0.4), (hz * 4.35, 0.16, decay * 0.2)], 0.25)),
+               (0, 0.16, noise(4, 2500, 9000, 0.7, int(hz))))
+
+
+def mosaik_klang():
+    return {
+        "fokus": tile(1050, 8, 46),
+        "seite": tile(840, 9, 50),
+        "wahl": mix((0, 0.75, tile(840, 9)), (40, 1, tile(1260, 14, 90))),
+        "zurueck": mix((0, 0.75, tile(1260, 9)), (40, 1, tile(710, 13, 84))),
+        "rand": mix((0, 1, tile(390, 9, 54)), (14, 0.4, tile(460, 6, 40))),
+        "start": mix(*((at, level, tile(hz, 15, 100)) for at, level, hz in ((0, .7, 630), (58, .75, 840), (116, .8, 1050), (174, .85, 1260), (232, 1, 1680))), (232, 0.35, tile(840, 46, 260))),
+        "auf": mix((0, 0.7, tile(1050, 9)), (34, 0.7, tile(1400, 9)), (68, 1, tile(1050, 16, 100))),
+        "tippen": tile(1680, 4, 26),
+        "taste": tile(940, 11, 60),
+        "entsperrt": mix((0, 0.75, tile(840, 11)), (48, 0.85, tile(1050, 11)), (96, 1, tile(1680, 30, 180))),
+    }
+
+
+THEMES = {"vela": vela_klang, "pulsar": pulsar_klang, "fjell": fjell_klang, "iris": iris_klang, "mosaik": mosaik_klang}
+
+
 PACKS = {"Klassik": klassik, "Taster": taster, "Tropfen": tropfen, "Kalimba": kalimba}
 
 
@@ -232,6 +359,14 @@ def pack(name):
     return out.getvalue()
 
 
+def theme_files(theme):
+    """Die Töne eines Themes für das HOME-Menü: {Dateiname: Inhalt}."""
+    sounds = THEMES[theme]()
+    if set(sounds) != set(HOME_LOUDNESS):
+        raise ValueError(f"Klänge für {theme}: {sorted(set(sounds) ^ set(HOME_LOUDNESS))}")
+    return {f"{sound}.wav": wav(finish(y, HOME_LOUDNESS[sound])) for sound, y in sorted(sounds.items())}
+
+
 if __name__ == "__main__":
     folder = Path(__file__).resolve().parent / "dist/klaenge"
     folder.mkdir(parents=True, exist_ok=True)
@@ -240,3 +375,7 @@ if __name__ == "__main__":
         (folder / f"{title}.zip").write_bytes(data)
         zipfile.ZipFile(io.BytesIO(data)).extractall(folder / title)
         print(f"{title:<9} {len(data) / 1024:.0f} KB")
+    for title in THEMES:
+        (folder / title).mkdir(exist_ok=True)
+        for file, data in theme_files(title).items():
+            (folder / title / file).write_bytes(data)
