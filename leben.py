@@ -390,4 +390,25 @@ def mosaik(t):
     return s
 
 
-SCENES = {"vela": vela, "pulsar": pulsar, "fjell": fjell, "iris": iris, "mosaik": mosaik}
+def zwei(t):
+    """Die Controller lösen sich seitlich von der Konsole und rasten wieder ein."""
+    s = Scene(t.bg, 840)
+    s.sheet.array("kante", lambda x, y: np.minimum(np.minimum(x, y), np.minimum(256 - x, 256 - y)) - 2, 256)
+    s.sheet.array("griff", lambda x, y: 124 - np.hypot(np.maximum(126 - x, 0), np.maximum(np.maximum(126 - y, y - 306), 0)) - 9999 * (x > 126), 128, 432)
+    s.sheet.array("kreis", lambda x, y: 62 - np.hypot(x - 64, y - 64), 128)
+    dark, azur, coral = mix(t.bg, 0, 0.28), mix(t.bg, 0x59BFE8, 0.42), mix(t.bg, 0xFF6A5C, 0.42)
+    s.add("kante", 676, 436, dark)
+    s.add("kante", 612, 372, mix(t.bg, t.text, 0.05))
+
+    keys = [(f * s.loop, v, 0) for f, v in ((0, 0), (0.18, 0), (0.45, 1), (0.68, 1), (0.77, 0), (1, 0))]
+    for side, color, stick, buttons in ((-1, azur, 96, -50), (1, coral, -56, 90)):
+        joy = s.add(None, 1, 1, x=[(f, side * (398 + 70 * v), 0) for f, v, _ in keys])
+        s.add("griff", 124, 430, color, parent=joy, wide=-side)
+        s.add("kreis", 68, 68, dark, parent=joy, y=-stick)
+        s.add("kreis", 36, 36, color, parent=joy, y=-stick)
+        for dx, dy in ((0, 27), (27, 0), (0, -27), (-27, 0)):
+            s.add("kreis", 25, 25, dark, parent=joy, x=dx, y=-buttons + dy)
+    return s
+
+
+SCENES = {"zwei": zwei, "vela": vela, "pulsar": pulsar, "fjell": fjell, "iris": iris, "mosaik": mosaik}

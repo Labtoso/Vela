@@ -1,4 +1,4 @@
-"""Die Themes des Packs: fünf für alles zusammen (KOMPLETT) und fünf nur für hekate (HEKATE).
+"""Die Themes des Packs: sechs für alles zusammen (KOMPLETT) und fünf nur für hekate (HEKATE).
 
 Aufruf zum Ansehen: python themen.py [Name ...] -> dist/themes/
 """
@@ -37,6 +37,7 @@ FAMILJEN = ("themes/FamiljenGrotesk.ttf", 500)
 FAMILJEN_BOLD = ("themes/FamiljenGrotesk.ttf", 650)
 KRONA = ("themes/KronaOne.ttf",)
 SCHIBSTED = ("themes/SchibstedGrotesk.ttf", 500)
+SCHIBSTED_BOLD = ("themes/SchibstedGrotesk.ttf", 700)
 JOST = ("themes/Jost.ttf", 500)
 JOST_BOLD = ("themes/Jost.ttf", 600)
 TECH = ("themes/ShareTechMono.ttf",)
@@ -517,6 +518,86 @@ def mosaik_boot(c, t, name, version):
         c.text(640, 612, name, JOST_BOLD, 88, t.text, "ms")
     if version:
         c.text(1236, 680, version, JOST, 26, t.hint, "rs")
+
+
+# ---------------------------------------------------------------- Switch 2
+
+# Himmelblau und Koralle der Controller, dazu die Farben der Symbole in der unteren Leiste.
+AZUR, KORALLE = 0x59BFE8, 0xFF6A5C
+SYMBOLE = {"nso": 0xF0455A, "news": 0x46B874, "shop": 0xFF8A2B, "album": 0x5B8DEF, "share": 0x2FC4B2, "controller": 0xC9CDD2,
+           "card": 0xE3B341, "settings": 0xC9CDD2, "power": 0xC9CDD2}
+
+
+def konsole(c, x, y, wide, gap, left=AZUR, right=KORALLE, body=0x17181A, screen=0x3A3C40, ink=0x17181A):
+    """Konsole mit zwei Controllern, gap ist ihr Abstand zum Gehäuse. wide gilt für die ganze Breite ohne Abstand."""
+    u = wide / 200
+    c.rect(x - 72 * u, y - 46 * u, 144 * u, 92 * u, fill=body, radius=5 * u)
+    c.rect(x - 65 * u, y - 39 * u, 130 * u, 78 * u, fill=screen, radius=2 * u)
+    for side, tone in ((-1, left), (1, right)):
+        edge = x + side * (74 * u + gap)
+        # Innen gerade, außen rund.
+        c.rect(edge if side > 0 else edge - 26 * u, y - 46 * u, 26 * u, 92 * u, fill=tone, radius=13 * u)
+        c.rect(edge if side > 0 else edge - 13 * u, y - 46 * u, 13 * u, 92 * u, fill=tone, radius=2 * u)
+        middle = edge + side * 13 * u
+        stick, keys = (-20, 10) if side < 0 else (12, -19)
+        c.circle(middle, y + stick * u, 7 * u, fill=ink)
+        c.circle(middle, y + stick * u, 3.6 * u, fill=tone)
+        for dx, dy in ((0, -5.6), (5.6, 0), (0, 5.6), (-5.6, 0)):
+            c.circle(middle + dx * u, y + (keys + dy) * u, 2.5 * u, fill=ink)
+
+
+def _andocken(k):
+    """Abstand der Controller, 0 bis 1: Sie lösen sich, schweben und rasten mit einem kleinen Nachfedern ein."""
+    if k < 0.18:
+        return 0.0
+    if k < 0.45:
+        v = (k - 0.18) / 0.27
+        return v * v * (3 - 2 * v)
+    if k < 0.66:
+        return 1 + 0.06 * math.sin((k - 0.45) / 0.21 * 2 * math.pi)
+    if k < 0.76:
+        return (1 - (k - 0.66) / 0.1) ** 2
+    return 0.10 * math.exp(-(k - 0.76) * 34) * abs(math.sin((k - 0.76) * 60))
+
+
+def zwei_home(c, t):
+    k, areas = getattr(c, "k", 0), {}
+    fields = (("launch", "Launch"), ("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC"))
+    x, y, size = 64, 128, 270
+    for key, label in fields:
+        c.rect(x, y, size, size, fill=t.button, radius=30)
+        if key == "launch":
+            konsole(c, x + size / 2, y + 112, 176, 15 * _andocken(k), body=t.bg)
+        else:
+            icon(c, key, x + size / 2, y + 110, 92, t.text, 5)
+        c.text(x + size / 2, y + 234, label, SCHIBSTED_BOLD, 31, t.text, "ms")
+        areas[key] = (x, y, size, size)
+        choose(c, t, areas, (key,), 0, radius=30, back=t.button)
+        x += size + 24
+    # Die Leiste unten, wie im HOME-Menü eine Kapsel mit bunten Symbolen.
+    keys = (("settings", "Nyx Settings", 0x5B8DEF), ("tools", "Tools", 0x46B874), ("reload", "Reload", 0xFF8A2B),
+            ("reboot", "Reboot", 0xF0455A), ("off", "Power Off", 0xC9CDD2))
+    step, left = 196, 640 - 5 * 196 / 2
+    c.rect(left - 14, 474, 5 * step + 28, 132, fill=t.panel, radius=66)
+    for i, (key, label, tone) in enumerate(keys):
+        middle = left + step * (i + 0.5)
+        icon(c, key, middle, 520, 40, tone, 4)
+        c.text(middle, 578, label, SCHIBSTED, 23, t.text, "ms")
+        areas[key] = (round(left + step * i), 474, step, 132)
+        choose(c, t, areas, (key,), box=(left + step * i + 6, 482, step - 12, 116), radius=56, back=t.panel)
+    return areas
+
+
+def zwei_back(c, t):
+    konsole(c, 880, 420, 640, 24, mix(t.bg, AZUR, 0.13), mix(t.bg, KORALLE, 0.13), mix(t.bg, 0, 0.22), mix(t.bg, t.text, 0.03), mix(t.bg, 0, 0.1))
+
+
+def zwei_boot(c, t, name, version):
+    konsole(c, 640, 300, 560, 0, body=0x101113)
+    if name:
+        c.text(640, 590, name, SCHIBSTED_BOLD, 84, t.text, "ms")
+    if version:
+        c.text(1236, 680, version, SCHIBSTED, 23, t.hint, "rs")
 
 
 # ---------------------------------------------------------------- Matrix
@@ -1009,6 +1090,10 @@ def mosaik_mark(c, t):
     tiles(c, 12, 12, 84, "gyc ywd/dwb syo", mosaik_colors(t))
 
 
+def zwei_mark(c, t):
+    konsole(c, 96, 96, 178, 0, body=0x101113)
+
+
 def matrix_mark(c, t):
     rnd = random.Random(2)
     for col in range(5):
@@ -1047,6 +1132,8 @@ KOMPLETT = (
           SCHIBSTED, iris_home, iris_back, iris_boot, radius=14),
     Theme("mosaik", "Mosaik", 0x181C21, 0x292C31, 0x33373D, 0x5A4F22, 0x4A4F57, 0xF1ECDF, 0xA6A79F, 0xFFC93C, 0x181C21,
           JOST, mosaik_home, mosaik_back, mosaik_boot, radius=0),
+    Theme("zwei", "Switch 2", 0x2B2C2F, 0x222326, 0x3B3D41, 0x4C5661, 0x55585E, 0xF6F7F8, 0xB3B6BB, 0x3CC8F0, 0x17181A,
+          SCHIBSTED, zwei_home, zwei_back, zwei_boot, radius=20),
 )
 HEKATE = (
     Theme("matrix", "Matrix", 0x000000, 0x031208, 0x04190B, 0x0B4A20, 0x0F5A29, 0xD9FFE4, 0x2FA357, 0x1FE668, 0x000000,
@@ -1125,7 +1212,7 @@ def check_areas(t, areas):
 
 
 # Dauer eines Durchlaufs in Sekunden, Bilder je Sekunde und Zahl der Farben.
-MOTION = {"vela": (10, 30, 256), "pulsar": (8, 30, 64), "fjell": (7, 26, 20), "iris": (10, 30, 64), "mosaik": (8, 30, 64),
+MOTION = {"vela": (10, 30, 256), "pulsar": (8, 30, 64), "fjell": (7, 26, 20), "iris": (10, 30, 64), "mosaik": (8, 30, 64), "zwei": (7, 30, 64),
           "matrix": (6, 30, 16), "blaupause": (10, 30, 64), "papier": (6, 30, 64), "handheld": (10, 20, 16), "plakat": (7, 30, 32)}
 
 
@@ -1222,6 +1309,10 @@ def iris_wall(c, t):
     c.circle(640, 360, 262, line=mix(t.bg, t.accent, 0.3), width=2)
 
 
+def zwei_wall(c, t):
+    """Eine ruhige Fläche wie auf der Konsole."""
+
+
 def mosaik_wall(c, t):
     k = {key: mix(t.bg, tone, 0.22) for key, tone in mosaik_colors(t).items()}
     tiles(c, 0, 0, 160, "gyc dwd gsa ywb dso gyc swd gya/ywb gyo syc gsd ywa dwb gyo swc/gsd wyb dwv syh gwa ysd dwc gsb"
@@ -1268,7 +1359,7 @@ def homescreen_icon(t, name):
         c.circle(20, 28, 5.5, fill=white)
         c.arc(20, 28, 15, -48, 48, white, w)
         c.arc(20, 28, 25, -42, 42, white, w)
-    image = Image.new("RGBA", (64, 56), (*rgb(t.accent), 255))
+    image = Image.new("RGBA", (64, 56), (*rgb(SYMBOLE[name] if t.name == "zwei" else t.accent), 255))
     image.putalpha(c.finish().convert("L"))
     return image
 
@@ -1288,7 +1379,7 @@ HOME_LAYOUT = 2000
 
 # Bewegung des Hintergrunds: Dauer in Sekunden, waagerecht, senkrecht, Grad, Größe, Atmen in der Breite und Höhe.
 DRIFT = {"vela": (48, 26, 12, 7, 1.27, 0.03, 0.03), "pulsar": (22, 44, 0, 0, 1.12, 0, 0.11), "fjell": (30, 78, 38, 0, 1.17, 0.03, 0.03),
-         "iris": (36, 0, 0, 13, 1.46, 0.06, 0.06), "mosaik": (32, 72, 40, 0, 1.14, 0, 0)}
+         "iris": (36, 0, 0, 13, 1.46, 0.06, 0.06), "mosaik": (32, 72, 40, 0, 1.14, 0, 0), "zwei": (40, 0, 0, 0, 1.0, 0, 0)}
 DRIFT_FRAMES = 64000  # Bilder zu je 1/60 Sekunde, mehr fasst das Format nicht
 
 
@@ -1433,6 +1524,8 @@ def _wall_moment(t, k):
                  t.bg, turn=11 + 180 * k, width=5)
     elif t.name == "mosaik":
         turning_tiles(c, 0, 196, 149.34, "gyc dwd gsa/ywb gyo syc/gsd wyb dwv", {key: mix(t.bg, tone, 0.16) for key, tone in mosaik_colors(t).items()})
+    elif t.name == "zwei":
+        konsole(c, 224, 440, 330, 22 * _andocken(k), mix(t.bg, AZUR, 0.2), mix(t.bg, KORALLE, 0.2), mix(t.bg, 0, 0.25), mix(t.bg, t.text, 0.05), mix(t.bg, 0, 0.1))
     c.rect(0, 648, 448, 72, fill=t.bg)
     return c.finish()
 
@@ -1482,7 +1575,7 @@ highlight_2 = {tone(t.accent)}
 
 
 SPHAIRA_ORIGINAL = b"[meta]\nname=Original\nauthor=Sphaira\nversion=1.0.0\ninherit=romfs:/themes/base_black_theme.ini\n"
-TITLE_FACES = {"pulsar": SOMETYPE_BOLD, "fjell": FAMILJEN_BOLD, "iris": KRONA, "mosaik": JOST_BOLD}
+TITLE_FACES = {"pulsar": SOMETYPE_BOLD, "fjell": FAMILJEN_BOLD, "iris": KRONA, "mosaik": JOST_BOLD, "zwei": SCHIBSTED_BOLD}
 
 
 LOGO_SECONDS, LOGO_RATE = 6, 60  # so schnell wie der Bildschirm
@@ -1507,6 +1600,8 @@ def _logo_moment(t, k):
         c.circle(300, 270, 250, line=t.accent, width=3)
     elif t.name == "iris":
         aperture(c, 300, 270, 240, 105 + 60 * math.cos(2 * math.pi * k), [mix(t.bg, t.accent, v) for v in (0.45, 0.8, 0.6, 1)], t.bg, turn=11 + 180 * k, width=4)
+    elif t.name == "zwei":
+        konsole(c, 300, 270, 440, 40 * _andocken(k), body=0x101113)
     elif t.name == "mosaik":
         turning_tiles(c, 90, 60, 140, "gyc dwd gsa/ywb gyo syc/gsd wyb dwv", mosaik_colors(t))
     return c.finish()
@@ -1571,6 +1666,7 @@ ABOUT = {
     "pulsar": "Ein Gebirge aus Linien, wie die Funksignale eines Pulsars. Jeder Hügel steigt, fällt und wandert.",
     "fjell": "Eine Wanderkarte. Die Höhenlinien fließen langsam zu den Gipfeln.",
     "iris": "Die Blende einer Kamera dreht sich und atmet dabei.",
+    "zwei": "Die Controller lösen sich von der Konsole und rasten wieder ein. HOME-Menü ruhig und grau, mit runden Kacheln, Kapsel unten und bunten Symbolen.",
     "mosaik": "Geometrische Fliesen drehen sich nacheinander um ein Viertel weiter.",
     "original": "Alles wie ab Werk, ohne ein Bild oder eine Farbe von Vela.",
     "matrix": "Grüne Zeichen regnen herab, daneben eine Kommandozeile.",
@@ -1593,7 +1689,7 @@ def about(t, original=False):
         return ["Bewegung", ABOUT[t.name], "Ändert", "Nur hekate und das Bild beim Einschalten: Startseite, Unterseiten, Schriften, Symbole und Auswahl.",
                 "Bleibt", "HOME-Menü, Ultrahand und Sphaira behalten ihr Theme."]
     return ["Bewegung", ABOUT[t.name],
-            "HOME-Menü", "Hintergrund, der langsam treibt, eigene Symbole, eigene Bewegung beim Drücken statt der Drehung. ",
+            "HOME-Menü", ("Ruhiger" if t.name == "zwei" else "Langsam treibender") + " Hintergrund, eigene Symbole, eigene Bewegung beim Drücken statt der Drehung. ",
             "Varianten", "Y wechselt: Standard. Ohne Online, da fehlen eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten. Wie in hekate, mit derselben Animation wie dort, eine halbe bis anderthalb Minuten am Stück, danach steht das Bild.",
             "Sperrbildschirm", "Eigenes Bild über die ganze Breite, ohne Neuigkeiten.",
             "Unterseiten", "Eigenes Bild, eigene Farben und Formen für Einstellungen, Benutzerauswahl, Profil, Neuigkeiten und Alle Programme. Controller und Album bleiben, wie sie sind.",
@@ -1626,7 +1722,7 @@ def app_files(previews=True):
     rows = [(t.name, t.title, "komplett", t.bg, t.text, t.hint, t.accent, t.on_accent, DRIFT[t.name]) for t in KOMPLETT]
     rows.append((ORIGINAL, "Original", "komplett", 0x2D2D2D, 0xFFFFFF, 0xA8A8A8, 0x00C3E3, 0x000000, nothing))
     rows += [(t.name, t.title, "hekate", t.bg, t.text, t.hint, t.accent, t.on_accent, nothing) for t in HEKATE]
-    files = {"themes.txt": "".join(f"{n} {title} {kind} " + " ".join(f"{c:06x}" for c in colors) + " " + " ".join(map(str, moves)) + "\n"
+    files = {"themes.txt": "".join(f"{n} {title.replace(' ', '_')} {kind} " + " ".join(f"{c:06x}" for c in colors) + " " + " ".join(map(str, moves)) + "\n"
                                    for n, title, kind, *colors, moves in rows).encode(),
              "stand": str(STAND).encode()}
     for t in KOMPLETT:
@@ -1636,7 +1732,7 @@ def app_files(previews=True):
         files[f"{t.name}.json"] = scene.data().encode()
         files[f"{t.name}_bogen.png"] = encoded(scene.sheet.image(), "PNG", optimize=True)
         files[f"{t.name}_schlank.png"] = encoded(home_front(t, slim=True), "PNG")
-        for path, data in klaenge.theme_files(t.name).items():
+        for path, data in klaenge.theme_files(t.name if t.name in klaenge.THEMES else "vela").items():
             files[f"klang/{t.name}/{path}"] = data
     for name, t in [(t.name, t) for t in KOMPLETT] + [(ORIGINAL, None)]:
         files[f"{name}.jpg"] = encoded(wall(t), "JPEG", quality=90, subsampling=0)
@@ -1649,7 +1745,7 @@ def app_files(previews=True):
             for name, still, moving in workers.map(_hekate_preview, [t.name for t in KOMPLETT + HEKATE]):
                 files[f"{name}_hekate.jpg"], files[f"{name}_hekate.zip"] = still, moving
     c = Canvas(256, 256, back=0)
-    for i, t in enumerate(KOMPLETT[1:]):
+    for i, t in enumerate(KOMPLETT[1:5]):
         c.rect(i % 2 * 128, i // 2 * 128, 128, 128, fill=t.bg)
         c.paste(emblem(t, 84).convert("RGBA"), i % 2 * 128 + 22, i // 2 * 128 + 22)
     c.circle(128, 128, 44, fill=0)
@@ -1681,10 +1777,11 @@ def home_front(t, slim=False):
         c.text(1160, 86, "12:30", VOLTAIRE, 32, text, "rs")
         c.rect(1180, 66, 34, 18, line=text, width=2)
         if t:
+            cover = 26 if t.name == "zwei" else 44
             for i in range(4):
-                c.rect(418 + i * 229, 211, 218, 218, fill=tile, radius=34)
-            c.rect(169, 193, 254, 254, fill=mix(tile, accent, 0.35), radius=44)
-            c.rect(169, 193, 254, 254, line=accent, width=6, radius=44)
+                c.rect(418 + i * 229, 211, 218, 218, fill=tile, radius=round(cover * 34 / 44))
+            c.rect(169, 193, 254, 254, fill=mix(tile, accent, 0.35), radius=cover)
+            c.rect(169, 193, 254, 254, line=accent, width=6, radius=cover)
             c.rect(first - 52, 529, 84 * len(names) + 20, 92, fill=tile, radius=46)
         else:
             for i in range(5):

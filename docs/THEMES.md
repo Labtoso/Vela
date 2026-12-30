@@ -15,6 +15,7 @@ Im Pack liegen nur *Vela* und *Original*. Alles Weitere steckt in der App *Vela 
 | Fjell | Höhenlinien fließen über die Karte |
 | Iris | Eine Blende öffnet und schließt sich |
 | Mosaik | Fliesen drehen sich |
+| Switch 2 | Ruhig und grau wie die Switch 2, mit bunten Symbolen. In hekate lösen sich die Controller und rasten wieder ein |
 | Original | Alles wieder wie von Nintendo und hekate |
 
 Matrix, Blaupause, Papier, Handheld und Plakat ändern nur hekate. Sie stehen in derselben Liste unter *Nur hekate*. Danach bringt jedes komplette Theme auch hekate wieder in seinen Stil.

@@ -47,7 +47,7 @@ Cheats: im Spiel Ultrahand öffnen, zu den Overlays wechseln und *Vela Cheats* w
 
 ## Themes
 
-Fünf bewegte Themes für alles zusammen und fünf weitere nur für hekate. *Vela* ist dabei, die übrigen lädt die App *Vela Themes*, installiert über den Vela-Downloader. Mehr in [docs/THEMES.md](docs/THEMES.md).
+Sechs bewegte Themes für alles zusammen und fünf weitere nur für hekate. *Vela* ist dabei, die übrigen lädt die App *Vela Themes*, installiert über den Vela-Downloader. Mehr in [docs/THEMES.md](docs/THEMES.md).
 
 ## Sounds in Ultrahand
 

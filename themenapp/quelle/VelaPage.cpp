@@ -1,5 +1,6 @@
 #include "VelaPage.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <format>
@@ -140,6 +141,8 @@ VelaPage::VelaPage() : IPage("Vela Themes")
 		Look look;
 		if (!(row >> look.Name >> look.Title >> kind >> back >> text >> soft >> accent >> onAccent))
 			continue;
+		// Words are joined there, because a blank separates the values.
+		std::ranges::replace(look.Title, '_', ' ');
 		for (auto& value : look.Drift)
 			row >> value;
 		look.Whole = kind == "komplett";
@@ -265,13 +268,13 @@ void VelaPage::Render(int X, int Y)
 		}
 		const bool on = i == Selected, active = row.Name == (row.Whole ? Active : ActiveHekate);
 		if (on)
-			draw->AddRectFilled({ 40, y }, { 340, y + 44 }, look.Accent);
+			draw->AddRectFilled({ 40, y }, { 340, y + 43 }, look.Accent);
 		draw->AddText(font30, 31, { 56, y + 6 }, on ? look.OnAccent : look.Text, row.Title.c_str());
 		if (active)
 			draw->AddCircleFilled({ 318, y + 22 }, 6, on ? look.OnAccent : look.Accent, 24);
-		if (touch(row.Name, { 40, y }, { 340, y + 44 }))
+		if (touch(row.Name, { 40, y }, { 340, y + 43 }))
 			touched = i;
-		y += 45;
+		y += 44;
 	}
 
 	// Pages of the selected theme.

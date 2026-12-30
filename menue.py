@@ -7,8 +7,8 @@ import base64
 import json
 
 # Farben aus der Palette der Konsole (dunkles Design). Elemente mit mehreren Zuständen nehmen nur diese Nummern an.
-PALETTE = {"vela": 89, "pulsar": 92, "fjell": 17, "iris": 88, "mosaik": 90}
-ROUND = {"vela": 14, "pulsar": 3, "fjell": 26, "iris": 40, "mosaik": 0}
+PALETTE = {"vela": 89, "pulsar": 92, "fjell": 17, "iris": 88, "mosaik": 90, "zwei": 92}
+ROUND = {"vela": 14, "pulsar": 3, "fjell": 26, "iris": 40, "mosaik": 0, "zwei": 20}
 BUTTONS = ("LR", "Ntf", "Shop", "Pvr", "Splay", "Ctrl", "Vgc", "Set", "Pow")
 X, Y, FLIP_X, FLIP_Y, TURN, WIDE, HIGH, ALPHA = 0, 1, 3, 4, 5, 6, 7, 16
 
@@ -112,6 +112,10 @@ PRESS = {
                 track(ALPHA, (0, 140), (7, 90), (14, 45), (21, 0), steps=True)]),
 }
 
+# Kurz nach unten gedrückt und zurückgefedert, ohne Schein in Farbe.
+PRESS["zwei"] = ([track(WIDE, (0, 1), (6, .88), (15, 1.05), (24, 1)), track(HIGH, (0, 1), (6, .88), (15, 1.05), (24, 1))],
+                 [track(WIDE, (0, 1), (24, 1.35)), track(HIGH, (0, 1), (24, 1.35)), track(ALPHA, (0, 90), (24, 0))])
+
 # Statt des kreisenden Ladezeichens, eine Runde dauert so viele Bilder.
 WAIT = {
     "vela": (80, [track(WIDE, (0, .8), (40, 1.05), (80, .8)), track(HIGH, (0, .8), (40, 1.05), (80, .8)), track(ALPHA, (0, 80), (40, 255), (80, 80))]),
@@ -121,6 +125,9 @@ WAIT = {
     "mosaik": (48, [track(WIDE, (0, 1), (12, .75), (24, .5), (36, .75), (48, 1), steps=True),
                     track(HIGH, (0, 1), (12, .75), (24, .5), (36, .75), (48, 1), steps=True)]),
 }
+
+
+WAIT["zwei"] = (60, [track(WIDE, (0, .7), (30, 1), (60, .7)), track(HIGH, (0, .7), (30, 1), (60, .7)), track(ALPHA, (0, 110), (30, 255), (60, 110))])
 
 
 def waiting(t):
@@ -151,6 +158,8 @@ LAUNCHER = {
     # Vier Lamellen um eine Öffnung.
     "iris": (100, ((-13, 25, 46, 15, 0, "accent"), (25, 13, 15, 46, 0, "accent"), (13, -25, 46, 15, 0, "accent"), (-25, -13, 15, 46, 0, "accent"))),
     # Vier Fliesen ohne Fuge.
+    # Vier runde Kacheln auf einer Scheibe.
+    "zwei": (100, tuple((x, y, 30, 30, 0, "text") for x, y in ((-18, 18), (18, 18), (-18, -18), (18, -18)))),
     "mosaik": (0, ((-20, 20, 40, 40, 0, "accent"), (20, 20, 40, 40, 0, "line"), (-20, -20, 40, 40, 0, "text"), (20, -20, 40, 40, 0, "accent"))),
 }
 
@@ -158,7 +167,7 @@ LAUNCHER = {
 def launcher(t, item):
     """Knopf „Alle Software“ neben den Spielen."""
     radius, tiles = LAUNCHER[t.name]
-    soft = {"vela": 100, "pulsar": 6, "fjell": 5, "iris": 3, "mosaik": 0}[t.name]
+    soft = {"vela": 100, "pulsar": 6, "fjell": 5, "iris": 3, "mosaik": 0, "zwei": 9}[t.name]
     patches = [tint("P_PictBase", t.button, 0xC0, radius)]
     for i, (x, y, wide, high, turn, tone) in enumerate(tiles):
         patches.append(tint(f"P_Pict_{i:02}", getattr(t, tone), 0xC0, soft, Position={"X": x, "Y": y, "Z": 0},
@@ -171,10 +180,17 @@ def launcher(t, item):
     item["AddGroups"].append({"GroupName": "Vela_Press", "Panes": ["N_DecideTouch"]})
 
 
+COVER = {"zwei": 28}  # Rundung der Spiele, sonst 44
+
+
 def home(t, layout):
     """Ergänzt die Anordnung des HOME-Menüs um Rahmenfarbe und Tastendruck."""
     files = {item["FileName"]: item for item in layout["Files"]}
     radius = 100 if ROUND[t.name] else 0
+    for pane in files["blyt/RdtBtnIconGame.bflyt"]["Patches"] if t.name in COVER else ():
+        for prop in pane.get("UsdPatches") or ():
+            if prop["PropName"] == "S_RoundRadius":
+                prop["PropValues"] = [str(COVER[t.name])]
     for name in BUTTONS:
         item = files[f"blyt/RdtBtn{name}.bflyt"]
         item["Patches"] = [p for p in item["Patches"] if p["PaneName"] != "P_Effect"] + [tint("P_Effect", t.accent, radius=radius)]
@@ -191,7 +207,7 @@ def home(t, layout):
     launcher(t, files["blyt/RdtBtnFullLauncher.bflyt"])
     layout["Anims"] += [motion(f"RdtBtnFullLauncher_{event}", "Vela_Press", 28, {"N_DecideTouch": PRESS[t.name][0]})
                         for event in ("DecideKey", "DecideTouch")]
-    layout["Files"][layout["Files"].index(files["blyt/Cursor3.bflyt"])] = cursor(t, 6, 48)
+    layout["Files"][layout["Files"].index(files["blyt/Cursor3.bflyt"])] = cursor(t, 6, COVER.get(t.name, 44) + 4)
     more, anims = waiting(t)
     layout["Files"] += more
     layout["Anims"] += anims
