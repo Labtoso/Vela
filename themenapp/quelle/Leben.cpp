@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <map>
 #include <stdexcept>
 
 #include "../UI/imgui/imgui_internal.h"
@@ -20,7 +21,7 @@ namespace
 	constexpr u8 PaneAlpha = 16;
 	constexpr u16 Longest = 64000; // Frames
 
-	// These two hardly ever play. There the picture only fades in and breathes, its pieces need no memory for them.
+	// These two hardly ever play and get fewer rounds, that saves memory.
 	bool Rare(const std::string& animation)
 	{
 		return animation.ends_with("StarterEnter.bflan") || animation.ends_with("HideCnt.bflan");
@@ -54,6 +55,104 @@ namespace
 		for (float value : { pane.X, pane.Y, 0.0f, 0.0f, 0.0f, pane.Turn, pane.Wide, pane.High, pane.Width, pane.Height })
 			bin.Write(value);
 		return bin;
+	}
+
+	// Writes the movements so that equal curves are in the file only once. Every curve says how far away its
+	// keys are, so several can point to the same ones.
+	void Share(Bflan& animation)
+	{
+		for (auto& section : animation.Sections)
+		{
+			auto moves = dynamic_cast<Pai1Section*>(section);
+			if (!moves)
+				continue;
+			if (!moves->Textures.empty())
+				return;
+			for (const auto& entry : moves->Entries)
+				if (entry.Target == PaiEntry::AnimationTarget::UserData || std::ranges::any_of(entry.Tags, [](const auto& tag) { return tag.TagType == "FLEU"; }))
+					return;
+
+			Buffer bin;
+			bin.ByteOrder = animation.byteOrder;
+			auto patch = [&bin](size_t at, size_t value) {
+				const auto end = bin.Position;
+				bin.Position = at;
+				bin.Write(u32(value));
+				bin.Position = end;
+			};
+			std::map<std::vector<u8>, std::vector<size_t>> curves; // The keys and where the curves that use them begin.
+
+			bin.Write(moves->FrameSize);
+			bin.Write(moves->Flags);
+			bin.Write(u8(0));
+			bin.Write(u16(0));
+			bin.Write(u16(moves->Entries.size()));
+			bin.Write(u32(bin.Position + 4 + 8)); // Counted from the head of the section, 8 bytes further ahead.
+			const auto table = bin.Position;
+			for (size_t i = 0; i < moves->Entries.size(); i++)
+				bin.Write(u32(0));
+			for (size_t i = 0; i < moves->Entries.size(); i++)
+			{
+				const auto& entry = moves->Entries[i];
+				const auto start = bin.Position;
+				patch(table + i * 4, start + 8);
+				bin.WriteFixedLengthString(entry.Name, 28);
+				bin.Write(u8(entry.Tags.size()));
+				bin.Write(u8(entry.Target));
+				bin.Write(u16(0));
+				const auto tags = bin.Position;
+				for (size_t k = 0; k < entry.Tags.size(); k++)
+					bin.Write(u32(0));
+				bin.Write(entry.UnkwnownData);
+				for (size_t k = 0; k < entry.Tags.size(); k++)
+				{
+					const auto& tag = entry.Tags[k];
+					const auto head = bin.Position;
+					patch(tags + k * 4, head - start);
+					bin.Write(tag.TagType, Buffer::BinaryString::NoPrefixOrTermination);
+					bin.Write(u32(tag.Entries.size()));
+					for (size_t n = 0; n < tag.Entries.size(); n++)
+						bin.Write(u32(8 + tag.Entries.size() * 4 + n * 12));
+					for (const auto& curve : tag.Entries)
+					{
+						Buffer keys;
+						keys.ByteOrder = bin.ByteOrder;
+						for (const auto& key : curve.KeyFrames)
+						{
+							keys.Write(key.Frame);
+							if (curve.DataType == 2)
+							{
+								keys.Write(key.Value);
+								keys.Write(key.Blend);
+							}
+							else
+							{
+								keys.Write(u16(key.Value));
+								keys.Write(u16(key.Blend));
+							}
+						}
+						curves[keys.getBuffer()].push_back(bin.Position);
+						bin.Write(curve.Index);
+						bin.Write(curve.AnimationTarget);
+						bin.Write(curve.DataType);
+						bin.Write(u16(curve.KeyFrames.size()));
+						bin.Write(u16(0));
+						bin.Write(u32(0));
+					}
+				}
+			}
+			for (const auto& [keys, users] : curves)
+			{
+				for (const auto user : users)
+					patch(user + 8, bin.Position - user);
+				bin.Write(keys);
+			}
+
+			auto shared = new BflanSection("pai1", bin.getBuffer());
+			delete section;
+			section = shared;
+			return;
+		}
 	}
 
 	Panes::PanePtr Carrier(const PaneData& pane)
@@ -189,7 +288,7 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 
 	// The animations that show the menu and move its background. After that they go on for minutes.
 	std::vector<std::pair<std::string, std::unique_ptr<Bflan>>> animations;
-	std::vector<std::string> groups, moving; // All of them and those that move the pieces.
+	std::vector<std::string> groups;
 	for (const auto& [name, data] : menu.files)
 	{
 		if (!name.starts_with("anim/RdtBase_") || !name.ends_with(".bflan"))
@@ -200,8 +299,6 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 		if (!moves || !head || moves->Flags || std::ranges::none_of(moves->Entries, [](const auto& entry) { return entry.Name == Behind; }))
 			continue;
 		groups.insert(groups.end(), head->Groups.begin(), head->Groups.end());
-		if (!Rare(name))
-			moving.insert(moving.end(), head->Groups.begin(), head->Groups.end());
 		animations.emplace_back(name, std::move(animation));
 	}
 	if (animations.empty())
@@ -216,7 +313,7 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 	const u16 material = BflytPatcher(layout).AddBgMat(texture);
 	auto root = Carrier({ .Name = Root, .Width = 1280, .Height = 720 });
 	std::vector<Panes::PanePtr> panes;
-	std::vector<std::string> names;
+	std::vector<std::string> names = { Root };
 
 	for (size_t i = 0; i < Parts.size(); i++)
 	{
@@ -242,10 +339,7 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 		auto own = std::dynamic_pointer_cast<Panes::Grp1Pane>(pane);
 		if (!own)
 			throw std::runtime_error(group);
-		if (std::ranges::find(own->Panes, Root) != own->Panes.end())
-			continue;
-		own->Panes.push_back(Root);
-		if (std::ranges::find(moving, group) != moving.end())
+		if (std::ranges::find(own->Panes, Root) == own->Panes.end())
 			own->Panes.insert(own->Panes.end(), names.begin(), names.end());
 	}
 	menu.files[Menu] = layout.SaveFile();
@@ -254,7 +348,7 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 	{
 		auto moves = const_cast<Pai1Section*>(animation->FindSectionByType<Pai1Section>());
 		moves->FrameSize = Longest;
-		const int rounds = Rare(name) ? 0 : Rounds;
+		const int rounds = Rare(name) ? std::max(1, Rounds / 6) : Rounds;
 
 		// Fades together with Nintendo's background.
 		PaiEntry fade;
@@ -266,12 +360,14 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 					if (tag.TagType == "FLVC")
 						fade.Tags.push_back(tag);
 		// The menu can not repeat this animation: With the flag for it the console does not start any more.
-		// After the last round the whole picture therefore breathes slowly, for almost 18 minutes in all.
+		// So it holds as many rounds as fit. Where they end early the whole picture breathes slowly.
 		PaiTag breath;
 		breath.Unknown = 0;
 		breath.TagType = "FLPA";
 		for (const u8 target : { Targets[Wide], Targets[High] })
 		{
+			if (Loop * rounds >= Longest)
+				break;
 			PaiTagEntry curve;
 			curve.Index = 0;
 			curve.AnimationTarget = target;
@@ -287,10 +383,11 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 			}
 			breath.Entries.push_back(std::move(curve));
 		}
-		fade.Tags.push_back(std::move(breath));
+		if (!breath.Entries.empty())
+			fade.Tags.push_back(std::move(breath));
 		moves->Entries.push_back(std::move(fade));
 
-		for (size_t i = 0; rounds && i < Parts.size(); i++)
+		for (size_t i = 0; i < Parts.size(); i++)
 		{
 			PaiEntry entry;
 			entry.Name = NameOf(i);
@@ -330,6 +427,7 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 			if (!entry.Tags.empty())
 				moves->Entries.push_back(std::move(entry));
 		}
+		Share(*animation);
 		menu.files[name] = animation->WriteFile();
 	}
 }

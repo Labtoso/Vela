@@ -40,7 +40,7 @@ Die Symbole federn und haben beim Drücken eine eigene Bewegung statt der Drehun
 | Animiert | dieselbe Animation wie in hekate |
 | Alle Symbole, Ohne Online | mit oder ohne eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten, geht mit beidem |
 
-*Animiert* läuft je nach Theme eine bis sechs Minuten am Stück (Iris und Switch 2 eine Viertelstunde), danach atmet das Bild langsam weiter. Jede Rückkehr ins HOME-Menü beginnt die Animation neu. Eine echte Endlosschleife geht nicht: Mit dem Merkmal dafür startet die Konsole laut [Themezer](https://layoutdocs.themezer.net/guide/7-animations/going-further/) nicht mehr richtig, und mehr Wiederholungen passen nicht in den Speicher des HOME-Menüs. Bis 1.9.12 stürzte *Animiert* auf Firmware 22.5.0 ab. Wahrscheinlicher Grund sind die vielen einzeln bewegten Flächen, je nach Theme bis zu 209. Jetzt sind es höchstens 38, deshalb ist die Animation dort etwas einfacher als in hekate.
+*Animiert* wiederholt sich 64000 Bilder lang ohne Pause, bei 60 Bildern je Sekunde sind das knapp 18 Minuten. Mehr fasst das Format nicht, danach steht das Bild. Jede Rückkehr ins HOME-Menü beginnt die Animation neu. Eine echte Endlosschleife geht nicht: Mit dem Merkmal dafür startet die Konsole laut [Themezer](https://layoutdocs.themezer.net/guide/7-animations/going-further/) nicht mehr richtig. Bis 1.9.12 stürzte *Animiert* auf Firmware 22.5.0 ab. Wahrscheinlicher Grund sind die vielen einzeln bewegten Flächen, je nach Theme bis zu 209. Jetzt sind es höchstens 30, deshalb ist die Animation dort etwas einfacher als in hekate.
 
 | Bereich | Angepasst |
 | --- | --- |

@@ -15,8 +15,8 @@ import design
 from leinwand import mix, rgb
 
 SHEET = 1024
-LENGTH = 60000  # höchstens so viele Bilder zu 1/60 Sekunde läuft die Animation, danach atmet das Bild nur noch, siehe Leben.cpp
-BUDGET = 180_000  # und höchstens so viele Bytes zusammen. Mit 2 MB und mit 520 KB stürzte das HOME-Menü ab
+LENGTH = 64000  # so viele Bilder läuft die Animation, mehr fasst das Format nicht. Eine echte Schleife lässt das HOME-Menü nicht zu
+BUDGET = 160_000  # so viele Bytes darf eine Datei haben. Alle fünf bleiben im Speicher, die zwei seltenen sind viel kürzer, siehe Leben.cpp
 PANES = 30  # und höchstens so viele gezeichnete Flächen. Beide Abstürze hatten 107 bis 209 und lagen in Nintendos Animationsteil
 PICTURE = 1280 * 720 // 2  # so viele Bytes hat ein gewöhnliches Hintergrundbild, der Bogen bekommt nicht mehr
 TOLERANCE = 1.5  # Faktor auf die Abweichung in Bildpunkten, die unten bei jeder Bewegung steht
@@ -142,7 +142,8 @@ class Scene:
         return len(self.parts) - 1
 
     def keys(self):
-        return sum(len(part[k]) for part in self.parts for k in TARGETS if isinstance(part[k], list))
+        """Stützstellen je Runde. Gleiche Bewegungen liegen nur einmal in der Datei."""
+        return sum(len(track) - 1 for track in {tuple(part[k]) for part in self.parts for k in TARGETS if isinstance(part[k], list)})
 
     def data(self):
         if sum(1 for part in self.parts if part["cell"]) > PANES:
@@ -156,8 +157,9 @@ class Scene:
             row["t"] = {str(TARGETS[k]): [[round(f, 2), round(v, 4), round(s, 7)] for f, v, s in part[k]] if isinstance(part[k], list)
                         else round(part[k], 4) for k in TARGETS}
             rows.append(row)
-        # Drei Dateien bewegen die Flächen, in den zwei seltenen blendet das Bild nur ein.
-        rounds = max(1, min(LENGTH // self.loop, BUDGET // max(self.keys() * 12, 1) // 3))
+        rounds = math.ceil(LENGTH / self.loop)
+        if rounds * self.keys() * 12 > BUDGET:
+            raise ValueError(f"Zu viele Stützstellen für das HOME-Menü: {self.keys()}, erlaubt sind {BUDGET // 12 // rounds}")
         return json.dumps({"back": "FF{2:02X}{1:02X}{0:02X}".format(*self.back), "white": self.sheet.place("voll"),
                            "loop": self.loop, "rounds": rounds, "parts": rows}, separators=(",", ":"))
 
@@ -180,6 +182,9 @@ class Scene:
             u0, v0, u1, v1 = (v * SHEET for v in self.sheet.cells[part["cell"]])
             # Bogen -> Fläche -> Bildschirm, für PIL umgekehrt.
             cell = np.array([[w / (u1 - u0), 0, left], [0, -h / (v1 - v0), top], [0, 0, 1]])
+            if u1 < u0 or v1 < v0:  # gespiegelt
+                cell = cell @ np.array([[1, 0, min(u1 - u0, 0)], [0, 1, min(v1 - v0, 0)], [0, 0, 1]])
+                u0, v0, u1, v1 = min(u0, u1), min(v0, v1), max(u0, u1), max(v0, v1)
             screen = np.array([[1, 0, 640], [0, -1, 360], [0, 0, 1]])
             whole = screen @ own @ cell
             corners = whole @ np.array([[0, u1 - u0, 0, u1 - u0], [0, 0, v1 - v0, v1 - v0], [1, 1, 1, 1]])
@@ -214,18 +219,25 @@ def paint(size, scale, back, draw):
 def vela(t):
     """Das Logo als räumliches Gebilde: Es schwenkt um den Kern, Licht läuft vom Kern nach außen.
 
-    Die Linien liegen auf senkrechten Streifen, die wie ein gefaltetes Band schwenken. So reichen sechs Flächen
-    statt einer je Linie. Die kleinsten Sterne liegen mit darauf, die anderen bleiben einzeln und rund.
+    Alles liegt auf senkrechten Streifen, die wie ein gefaltetes Band schwenken. So führen wenige Bewegungen das
+    ganze Bild. Die großen Sterne sind eigene Flächen, die der Faltung entgegenwirken und rund bleiben.
     """
     s = Scene(t.bg, 840)
     s.sheet.array("kreis", lambda x, y: 60 - np.hypot(x - 64, y - 64), 128)
     light, unit, tilt, fine = 0.66, 2.35, math.radians(-27), 1.65
     core, near, far, wire = (mix(0, v, light) for v in (design.CORE, design.EMBER, design.CLAY, design.WIRE))
-    cuts = [-302, -200, -100, 0, 100, 200, 302]
-    small = {star for star in design.STARS if star[2] < 6.5 and min(abs(star[0] - cut) for cut in cuts) > star[2] + 1}
+    # Die Schnitte liegen dort, wo sie die wenigsten kleinen Sterne treffen.
+    crossed = lambda cut: sum(abs(px - cut) < size + 2 for px, _, size in design.STARS if size < 6.2)
+    cuts = [-302, *(min(range(v - 24, v + 25), key=lambda c: (crossed(c), abs(c - v))) for v in (-200, -100, 0, 100, 200)), 302]
 
     def color(px):
         return mix(near, far, min(max((abs(px) / 300 - 0.25) / 0.7, 0), 1))
+
+    def strip(px):
+        return next(i for i, cut in enumerate(cuts[1:]) if px <= cut or i == len(cuts) - 2)
+
+    def baked(px, size):
+        return size < 6.2 and not any(abs(px - cut) < size + 2 for cut in cuts)
 
     def drawing(d, z, tone):
         def at_(px, py):
@@ -238,7 +250,7 @@ def vela(t):
             (x, y), r = at_(px, py), (size + 4) * z
             if d.im.mode == "L":
                 d.ellipse((x - r, y - r, x + r, y + r), fill=0)
-            if (px, py, size) in small:
+            if baked(px, size):
                 r = size * z
                 d.ellipse((x - r, y - r, x + r, y + r), fill=tone(color(px)))
 
@@ -247,22 +259,24 @@ def vela(t):
         box = (round((a + 306) * fine) - 3, 0, round((b + 306) * fine) + 3, whole[0].height)
         s.sheet.picture(f"streifen{i}", whole[0].crop(box), whole[1].crop(box), inset=2)
 
-    bends = [42 * math.sin(x * 0.0145 + 0.6) for x in cuts]
+    bends = [36 * math.sin(x * 0.0145 + 0.6) for x in cuts]
     bends = [v - np.interp(0, cuts, bends) for v in bends]
 
     def place(px, py, k):
-        swing, deep = 0.5 * math.sin(2 * math.pi * k), float(np.interp(px, cuts, bends))
-        depth = 1 + (deep * math.cos(swing) - px * math.sin(swing)) / 1500
+        swing, deep = 0.38 * math.sin(2 * math.pi * k), float(np.interp(px, cuts, bends))
+        depth = 1 + (deep * math.cos(swing) - px * math.sin(swing)) / 3000
         return (px * math.cos(swing) + deep * math.sin(swing)) * depth * unit, py * depth * unit, depth
 
     # Alles liegt auf einem Träger, der die Neigung hat.
     base = s.add(None, 1, 1, y=10, r=math.degrees(tilt))
+    strips, against = [], []
     for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
         ends = lambda k: (place(a, 0, k)[0], place(b, 0, k)[0])
         grow = lambda k: (ends(k)[1] - ends(k)[0]) / (b - a) / unit
         middle, high = lambda k: sum(ends(k)) / 2, lambda k: (place(a, 0, k)[2] + place(b, 0, k)[2]) / 2
-        s.add(f"streifen{i}", (b - a + 2 / fine) * unit, whole[0].height / fine * unit, parent=base,
-              x=fit(middle, s.loop, 1.0), wide=fit(grow, s.loop, 0.012), high=fit(high, s.loop, 0.01))
+        strips.append(s.add(f"streifen{i}", (b - a + 2 / fine) * unit, whole[0].height / fine * unit, parent=base,
+                            x=fit(middle, s.loop, 1.0), wide=fit(grow, s.loop, 0.012), high=fit(high, s.loop, 0.01)))
+        against.append(fit(lambda k: high(k) / grow(k), s.loop, 0.03))
 
     links, reach, todo = {}, {28: 0}, [28]
     for a, b in design.LINKS:
@@ -275,44 +289,22 @@ def vela(t):
                 reach[b] = reach[a] + 1
                 todo.append(b)
 
-    for px, py, size in design.STARS:
-        if (px, py, size) in small:
-            continue
+    shown = sorted((reach[i], *star) for i, star in enumerate(design.STARS) if not baked(star[0], star[2]))
+    glowing = [star for star in shown if star[3] >= 7.3 and star[1]]
+    for star in shown:
+        _, px, py, size = star
         width, moves = 2 * size * unit * 64 / 60, bool(px or py)
-        big = fit(lambda k: place(px, py, k)[2], s.loop, 0.05) if moves else 1
-        s.add("kreis", width, width, color(px) if moves else core, parent=base,
-              x=fit(lambda k: place(px, py, k)[0], s.loop, 1.3) if moves else 0, y=fit(lambda k: -place(px, py, k)[1], s.loop, 1.3) if moves else 0,
-              wide=big, high=big)
-
-    # Drei Lichter springen dunkel von Stern zu Stern und leuchten dort kurz auf, zwei Wellen je Durchlauf.
-    glow = 3
-    stops = sorted((reach[i] / 7 / 2 % 0.5 + 0.5 * wave, i) for i, (px, py, size) in enumerate(design.STARS) if size >= 6.5 and (px or py) for wave in (0, 1))
-    slots = [(n // glow, n % glow) for n in range(len(stops))]
-    rounds = slots[-1][0] + 1
-    for lamp in range(glow):
-        tracks = {X: [], Y: [], WIDE: [], ALPHA: []}
-        for (turn, own), (_, i) in zip(slots, stops):
-            if own != lamp:
-                continue
-            px, py, size = design.STARS[i]
-            begin = (turn + lamp / glow) / (rounds + 1)
-            end = begin + 1 / (rounds + 1)
-            for part in range(4):
-                k = begin + (end - begin) * part / 3
-                (x, y, d), near_, next_ = place(px, py, k), place(px, py, k - 5e-4), place(px, py, k + 5e-4)
-                slope = [(v1 - v0) / (1e-3 * s.loop) for v0, v1 in zip(near_, next_)]
-                frame = k * s.loop - (0.05 if part == 3 else 0)
-                tracks[X].append((frame, x, slope[0]))
-                tracks[Y].append((frame, -y, -slope[1]))
-                tracks[WIDE].append((frame, d * size / 10, slope[2] * size / 10))
-            tracks[ALPHA] += [(begin * s.loop, 0, 0), ((begin + end) / 2 * s.loop, 215, 0), (end * s.loop - 0.05, 0, 0)]
-        for track in tracks.values():
-            # Anfang und Ende gleich, dort ist das Licht aus.
-            if track[0][0] > 0:
-                track.insert(0, (0, track[0][1], 0))
-            track.append((s.loop, track[0][1], 0))
-        width = 2 * 10 * unit * 64 / 60 * 1.15
-        s.add("kreis", width, width, core, parent=base, x=tracks[X], y=tracks[Y], wide=tracks[WIDE], high=tracks[WIDE], alpha=tracks[ALPHA])
+        if not moves:
+            s.add("kreis", width, width, core, parent=base)
+            continue
+        i = strip(px)
+        own = {"parent": strips[i], "x": (px - (cuts[i] + cuts[i + 1]) / 2) * unit, "y": -py * unit, "wide": against[i]}
+        s.add("kreis", width, width, color(px), **own)
+        if star in glowing:
+            # Das Licht wandert vom Kern nach außen durch diese Sterne.
+            begin = 0.02 + 0.8 * glowing.index(star) / len(glowing)
+            s.add("kreis", width * 1.12, width * 1.12, core, **own,
+                  alpha=[(0, 0, 0), (begin * s.loop, 0, 0), ((begin + 0.08) * s.loop, 215, 0), ((begin + 0.17) * s.loop, 0, 0), (s.loop, 0, 0)])
     return s
 
 
@@ -400,7 +392,7 @@ def fjell(t):
                 start = min((-slot - 0.18) / flow, 0.95) * s.loop
                 alpha = [(0, 0, 0), (start, 0, 0), (min(start + 0.12 * s.loop, 0.99 * s.loop), 255, 0), (s.loop, 255, 0)]
             size = 216 if most > 60 else 96
-            scale = fit(lambda k: radius(k) / most, s.loop, 0.9 / most, most=20)
+            scale = fit(lambda k: radius(k) / most, s.loop, 2.0 / most, most=10)
             s.add(f"gipfel{i}_{size}", 2 * most * 1.25 * size / (size - 4), 2 * most * size / (size - 4), x=px - 640, y=py - 360, wide=scale, high=scale, alpha=alpha)
     return s
 
@@ -465,6 +457,10 @@ def mosaik(t):
 
     s.sheet.picture("boden", *paint((600, 375), 600 / 1280, tones["g"], still), inset=1)
     s.sheet.array("viertel", lambda x, y: np.minimum(164 - np.hypot(x - 3, y - 3), np.minimum(x, y) - 3), 170)
+    # Gespiegelt statt gedreht, dann teilen sich alle Fliesen dieselben Bewegungen.
+    left, high_, right, low = s.sheet.cells["viertel"]
+    s.sheet.cells |= {"viertel_a": [left, high_, right, low], "viertel_b": [right, high_, left, low],
+                      "viertel_c": [right, low, left, high_], "viertel_d": [left, low, right, high_]}
     s.sheet.array("halb", lambda x, y: np.minimum(82 - np.hypot(x - 85, y - 3), y - 3), 170)
     s.sheet.array("kreis", lambda x, y: 28 - np.hypot(x - 30, y - 30), 60)
     s.add("boden", 1280 * 598 / 600, 800)
@@ -472,7 +468,7 @@ def mosaik(t):
         for col, cell in enumerate(line):
             if (row + col) % 2:
                 continue
-            late = (0.004 + (col + row) * 0.009 + (0.03 if (col * 2 + row) % 3 == 1 else 0)) * s.loop
+            late = (0.004 + (col + row) // 3 * 0.03) * s.loop
             place = {"color": tones[cell[1]], "x": (col - 3.5) * size, "y": (row - 2) * size}
             quarter, time = s.loop / 4, 0.105 * s.loop
             if cell[2] == "o":
@@ -483,7 +479,7 @@ def mosaik(t):
                 scale.append((s.loop, 1, 0))
                 s.add("kreis", size * 0.52 * 60 / 56, size * 0.52 * 60 / 56, wide=scale, high=scale, **place)
                 continue
-            way, start = 1 if col % 2 else -1, {"a": 0, "b": 90, "c": 180, "d": 270, "h": 0, "v": -90}[cell[2]]
+            way, start = 1 if col % 2 else -1, -90 if cell[2] == "v" else 0
             turn, scale = [(0, start, 0)], [(0, 1, 0)]
             for n in range(4):
                 begin = late + n * quarter
@@ -491,7 +487,7 @@ def mosaik(t):
                 scale += [(begin, 1, 0), (begin + time / 2, 0.69, 0), (begin + time, 1, 0)]
             turn.append((s.loop, start + 360 * way, 0))
             scale.append((s.loop, 1, 0))
-            s.add("halb" if cell[2] in "hv" else "viertel", size * 170 / 164, size * 170 / 164, r=turn, wide=scale, high=scale, **place)
+            s.add("halb" if cell[2] in "hv" else f"viertel_{cell[2]}", size * 170 / 164, size * 170 / 164, r=turn, wide=scale, high=scale, **place)
     return s
 
 

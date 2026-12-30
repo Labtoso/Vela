@@ -1402,7 +1402,7 @@ def _wave(size, speed, period, base=0.0):
 
 
 # Fassungen je Theme: leicht treibend oder bewegt wie hekate, beides auch ohne alles was online ist. Mit „hekate“ stürzte das HOME-Menü bis
-# 1.9.12 auf Firmware 22.5.0 beim Start ab (2168-0002), seitdem reichen dafür höchstens 40 Flächen, siehe leben.py.
+# 1.9.12 auf Firmware 22.5.0 beim Start ab (2168-0002), seitdem reichen dafür höchstens 30 Flächen, siehe leben.py.
 # „sicher“ ist die Anordnung bis 1.8 ohne jeden Zusatz aus menue.py. Sie lief auf einer Konsole und springt ein,
 # wenn das HOME-Menü mit einer anderen abstürzt.
 LOOKS = ("treibend", "schlank", "hekate", "hekate_schlank", "sicher")
@@ -1657,7 +1657,7 @@ def original_files(offsets):
 
 
 # Steht in jedem Theme-Ordner. Die App lädt ein Theme neu, wenn ihre eigene Nummer eine andere ist.
-STAND = 10
+STAND = 11
 STAND_FILE = "config/vela/theme_stand"
 
 # Was ein Theme bewegt, für die Infoseite in der App.
@@ -1677,11 +1677,6 @@ ABOUT = {
 }
 
 
-# So lange läuft die Animation im HOME-Menü, folgt aus BUDGET in leben.py.
-PLAYS = {"vela": "knapp eine Minute", "pulsar": "knapp sechs Minuten", "fjell": "gut eine Minute", "iris": "eine Viertelstunde",
-         "mosaik": "anderthalb Minuten", "zwei": "eine Viertelstunde"}
-
-
 def about(t, original=False):
     """Zeilen der Infoseite: Überschrift und Text im Wechsel."""
     if original:
@@ -1695,7 +1690,7 @@ def about(t, original=False):
                 "Bleibt", "HOME-Menü, Ultrahand und Sphaira behalten ihr Theme."]
     return ["Bewegung", ABOUT[t.name],
             "HOME-Menü", ("Ruhiger" if t.name == "zwei" else "Langsam treibender") + " Hintergrund, eigene Symbole, eigene Bewegung beim Drücken statt der Drehung. ",
-            "Animation", "Y wechselt zwischen Statisch, da treibt das Bild nur leicht, und Animiert wie in hekate. Das läuft " + PLAYS[t.name] + " am Stück, danach atmet das Bild langsam weiter. Jede Rückkehr ins HOME-Menü beginnt neu.",
+            "Animation", "Y wechselt zwischen Statisch, da treibt das Bild nur leicht, und Animiert wie in hekate. Das wiederholt sich viele Minuten lang ohne Pause. Jede Rückkehr ins HOME-Menü beginnt neu.",
             "Ohne Online", "Plus nimmt eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten heraus. Geht mit beidem.",
             "Sperrbildschirm", "Eigenes Bild über die ganze Breite, ohne Neuigkeiten.",
             "Unterseiten", "Eigenes Bild, eigene Farben und Formen für Einstellungen, Benutzerauswahl, Profil, Neuigkeiten und Alle Programme. Controller und Album bleiben, wie sie sind.",
