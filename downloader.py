@@ -324,8 +324,11 @@ def updater_page(known):
     hoc = fetch(HOC_VERSION.format(versions["Horizon OC"])).decode().strip()
     tuned = supported_firmware(hoc)
     pack = api("github.com", f"{REPO}/releases/latest")["tag_name"]
+    installed = f"matching_ini_val /config/vela/version.ini vela version {pack}"
     text = [";title=Vela Updater", "", "[@CFW Pack]", *heading("Installiert", "{ini_file(vela,version)}", "ini_file /config/vela/version.ini"),
-            f"[Vela - {pack}]", *update_steps(), "",
+            f"[Vela - {pack}]", f";visibility_condition=!{installed}", *update_steps(), "",
+            "[Vela - aktuell]", f";visibility_condition={installed}",
+            f"notify 'Die neueste Version {pack} ist schon installiert.' 22 left word 6000", "",
             "[In hekate fortfahren]", f";visibility_condition=path_exists {UPDATE}", "reboot HEKATE", "", *GAP,
             *heading("Firmware", "{hos_version}"),
             f"[Switch Firmware - {newest}]", f";ams_version=>={ams}", f";hos_version=<{newest}", *firmware_steps(newest, url),
