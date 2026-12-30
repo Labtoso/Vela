@@ -16,7 +16,8 @@ from leinwand import mix, rgb
 
 SHEET = 1024
 LENGTH = 60000  # höchstens so viele Bilder zu 1/60 Sekunde läuft die Animation, danach atmet das Bild nur noch, siehe Leben.cpp
-BUDGET = 520_000  # und höchstens so viele Bytes zusammen. Das HOME-Menü hält fünf solche Dateien im Speicher, mit 2 MB stürzte es ab
+BUDGET = 180_000  # und höchstens so viele Bytes zusammen. Das HOME-Menü hält fünf solche Dateien im Speicher, mit 2 MB und mit 520 KB stürzte es ab
+PANES = 40  # und höchstens so viele gezeichnete Flächen. Beide Abstürze hatten 107 bis 209, die Dateigröße allein war es nicht
 PICTURE = 1280 * 720 // 2  # so viele Bytes hat ein gewöhnliches Hintergrundbild, der Bogen bekommt nicht mehr
 TOLERANCE = 1.5  # Faktor auf die Abweichung in Bildpunkten, die unten bei jeder Bewegung steht
 X, Y, TURN, WIDE, HIGH, ALPHA = "x", "y", "r", "w", "h", "a"
@@ -26,10 +27,11 @@ TARGETS = {X: 0, Y: 1, TURN: 5, WIDE: 6, HIGH: 7, ALPHA: 16}
 # ---------------------------------------------------------------- Bogen
 
 class Sheet:
-    """Weiße Formen, nur die Deckkraft zählt. Jede Zelle hat rundum einen leeren Rand."""
+    """Weiße Formen, bei denen nur die Deckkraft zählt, und farbige Bilder. Jede Zelle hat rundum einen leeren Rand."""
 
     def __init__(self):
         self.mask = Image.new("L", (SHEET, SHEET))
+        self.tone, self.colored = Image.new("RGB", (SHEET, SHEET), (255, 255, 255)), set()
         self.cells, self.x, self.y, self.row = {}, 0, 0, 0
         self.put("voll", 24, lambda d, s: d.rectangle((0, 0, s, s), fill=255), inset=8)
 
@@ -55,6 +57,16 @@ class Sheet:
         cover = cover.reshape(high, 4, size, 4).mean((1, 3))
         self.mask.paste(Image.fromarray(np.rint(cover * 255).astype(np.uint8), "L"), (u0, v0))
 
+    def picture(self, name, colors, mask, inset=0):
+        """Ein farbiges Bild. colors reicht unter den Rand der Maske, sonst entstehen helle Säume."""
+        self.put(name, colors.width, lambda d, s: None, high=colors.height)
+        at = tuple(round(v * SHEET) for v in self.cells[name][:2])
+        self.tone.paste(colors, at)
+        self.mask.paste(mask, at)
+        self.colored.add(name)
+        left, top, right, low = self.cells[name]
+        self.cells[name] = [left + inset / SHEET, top, right - inset / SHEET, low]
+
     def sizes(self, name, field, *sizes):
         """Dieselbe Form in mehreren Größen, field rechnet mit 256. Ohne Zwischenstufen flimmern kleine Flächen."""
         for size in sizes:
@@ -69,14 +81,12 @@ class Sheet:
     def used(self):
         """Breite und Höhe des benutzten Teils."""
         _, _, right, low = self.mask.getbbox()
-        return next(v for v in (512, 768, 1024) if v >= right + 2), next(v for v in (512, 768, 1024) if v >= low + 2)
+        return next(v for v in (512, 768, 1024) if v >= right), next(v for v in range(256, SHEET + 1, 64) if v >= low)
 
     def image(self):
         size = self.used()
-        out = Image.new("RGBA", size, (255, 255, 255, 0))
+        out = self.tone.crop((0, 0, *size)).convert("RGBA")
         out.putalpha(self.mask.crop((0, 0, *size)))
-        if size[0] * size[1] > PICTURE:
-            out = out.resize((size[0] * 3 // 4, size[1] * 3 // 4), Image.LANCZOS)
         if out.width * out.height > PICTURE:
             raise ValueError("Der Bogen ist zu groß")
         return out
@@ -135,6 +145,8 @@ class Scene:
         return sum(len(part[k]) for part in self.parts for k in TARGETS if isinstance(part[k], list))
 
     def data(self):
+        if sum(1 for part in self.parts if part["cell"]) > PANES:
+            raise ValueError("Zu viele Flächen für das HOME-Menü")
         rows = []
         for part in self.parts:
             row = {"p": -1 if part["parent"] is None else part["parent"], "s": part["size"], "o": part["origin"],
@@ -181,21 +193,73 @@ class Scene:
             mask = piece.transform((x1 - x0, y1 - y0), Image.AFFINE, back[:2].flatten().tolist(), Image.BILINEAR)
             if a < 254:
                 mask = mask.point(lambda v: round(v * a / 255))
-            out.paste(part["color"], (x0, y0), mask)
+            tone = part["color"]
+            if part["cell"] in self.sheet.colored:
+                tone = self.sheet.tone.crop([round(v) for v in (u0, v0, u1, v1)]).transform(
+                    (x1 - x0, y1 - y0), Image.AFFINE, back[:2].flatten().tolist(), Image.BILINEAR)
+            out.paste(tone, (x0, y0, x1, y1), mask)
         return out
 
 
 # ---------------------------------------------------------------- Themes
 
+def paint(size, scale, back, draw):
+    """Farben und Maske eines Bildes. draw bekommt für beide dieselbe Zeichenfunktion mit Farbe oder None."""
+    colors, mask = Image.new("RGB", [v * 4 for v in size], tuple(back)), Image.new("L", [v * 4 for v in size])
+    for image, solid in ((colors, None), (mask, 255)):
+        draw(ImageDraw.Draw(image), scale * 4, lambda color, solid=solid: solid if solid is not None else tuple(color))
+    return colors.resize(size, Image.LANCZOS), mask.resize(size, Image.LANCZOS)
+
+
 def vela(t):
-    """Das Logo als räumliches Gebilde: Es schwenkt um den Kern, Licht läuft vom Kern nach außen."""
+    """Das Logo als räumliches Gebilde: Es schwenkt um den Kern, Licht läuft vom Kern nach außen.
+
+    Die Linien liegen auf senkrechten Streifen, die wie ein gefaltetes Band schwenken. So reichen sechs Flächen
+    statt einer je Linie. Die Sterne bleiben einzeln und rund.
+    """
     s = Scene(t.bg, 840)
-    s.sheet.sizes("kreis", lambda x, y, z: 120 - np.hypot(x - 128, y - 128), 128, 64, 32, 16)
-    s.sheet.array("strich", lambda x, y: 2.4 - abs(y - 6) + 0 * x, 32, 12)
-    s.sheet.cells["strich"][0] += 8 / SHEET
-    s.sheet.cells["strich"][2] -= 8 / SHEET
-    light, unit, tilt = 0.66, 2.35, math.radians(-27)
+    s.sheet.array("kreis", lambda x, y: 60 - np.hypot(x - 64, y - 64), 128)
+    light, unit, tilt, fine = 0.66, 2.35, math.radians(-27), 1.65
     core, near, far, wire = (mix(0, v, light) for v in (design.CORE, design.EMBER, design.CLAY, design.WIRE))
+    cuts = [-302, -200, -100, 0, 100, 200, 302]
+
+    def color(px):
+        return mix(near, far, min(max((abs(px) / 300 - 0.25) / 0.7, 0), 1))
+
+    def drawing(d, z, tone):
+        def at_(px, py):
+            return (px + 306) * z, (80 - py) * z
+
+        for a, b in design.LINKS:
+            d.line([at_(*design.STARS[a][:2]), at_(*design.STARS[b][:2])], fill=tone(wire), width=round(1.9 * z))
+        for px, py, size in design.STARS:
+            # Um jeden Stern bleibt die Linie frei.
+            (x, y), r = at_(px, py), (size + 4) * z
+            if d.im.mode == "L":
+                d.ellipse((x - r, y - r, x + r, y + r), fill=0)
+
+    whole = paint((round(612 * fine), round(160 * fine)), fine, wire, drawing)
+    for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+        box = (round((a + 306) * fine) - 3, 0, round((b + 306) * fine) + 3, whole[0].height)
+        s.sheet.picture(f"streifen{i}", whole[0].crop(box), whole[1].crop(box), inset=2)
+
+    bends = [42 * math.sin(x * 0.0145 + 0.6) for x in cuts]
+    bends = [v - np.interp(0, cuts, bends) for v in bends]
+
+    def place(px, py, k):
+        swing, deep = 0.5 * math.sin(2 * math.pi * k), float(np.interp(px, cuts, bends))
+        depth = 1 + (deep * math.cos(swing) - px * math.sin(swing)) / 1500
+        return (px * math.cos(swing) + deep * math.sin(swing)) * depth * unit, py * depth * unit, depth
+
+    # Alles liegt auf einem Träger, der die Neigung hat.
+    base = s.add(None, 1, 1, y=10, r=math.degrees(tilt))
+    for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+        ends = lambda k: (place(a, 0, k)[0], place(b, 0, k)[0])
+        grow = lambda k: (ends(k)[1] - ends(k)[0]) / (b - a) / unit
+        middle, high = lambda k: sum(ends(k)) / 2, lambda k: (place(a, 0, k)[2] + place(b, 0, k)[2]) / 2
+        s.add(f"streifen{i}", (b - a + 2 / fine) * unit, whole[0].height / fine * unit, parent=base,
+              x=fit(middle, s.loop, 1.0), wide=fit(grow, s.loop, 0.012), high=fit(high, s.loop, 0.01))
+
     links, reach, todo = {}, {28: 0}, [28]
     for a, b in design.LINKS:
         links.setdefault(a, []).append(b)
@@ -207,77 +271,89 @@ def vela(t):
                 reach[b] = reach[a] + 1
                 todo.append(b)
 
-    def place(i, k):
-        px, py, _ = design.STARS[i]
-        if not (px or py):
-            return 0.0, 0.0, 1.0
-        swing, deep = 0.62 * math.sin(2 * math.pi * k), math.sin(i * 2.4) * (150 - abs(px) * 0.25)
-        depth = 1 + (deep * math.cos(swing) - px * math.sin(swing)) / 1100
-        fx = (px * math.cos(swing) + deep * math.sin(swing)) * depth
-        fy = (py + 5 * math.sin(2 * math.pi * k + i)) * depth
-        return (fx * math.cos(tilt) - fy * math.sin(tilt)) * unit, (fx * math.sin(tilt) + fy * math.cos(tilt)) * unit - 10, depth
+    for px, py, size in design.STARS:
+        width, moves = 2 * size * unit * 64 / 60, bool(px or py)
+        big = fit(lambda k: place(px, py, k)[2], s.loop, 0.05) if moves else 1
+        s.add("kreis", width, width, color(px) if moves else core, parent=base,
+              x=fit(lambda k: place(px, py, k)[0], s.loop, 1.3) if moves else 0, y=fit(lambda k: -place(px, py, k)[1], s.loop, 1.3) if moves else 0,
+              wide=big, high=big)
 
-    def between(a, b, k):
-        (x0, y0, d0), (x1, y1, d1) = place(a, k), place(b, k)
-        length = max(math.hypot(x1 - x0, y1 - y0), 1)
-        f0 = (design.STARS[a][2] * d0 + 4) * unit / length
-        f1 = 1 - (design.STARS[b][2] * d1 + 4) * unit / length
-        mid = (f0 + f1) / 2
-        turn = math.degrees(math.atan2(y1 - y0, x1 - x0))
-        return x0 + (x1 - x0) * mid, y0 + (y1 - y0) * mid, turn, max((f1 - f0) * length, 0) / 100
-
-    for a, b in design.LINKS:
-        first = between(a, b, 0)[2]
-        # Der Winkel darf nicht über 180 Grad springen.
-        s.add("strich", 100, 12, wire, x=fit(lambda k: between(a, b, k)[0], s.loop, 1.6), y=fit(lambda k: between(a, b, k)[1], s.loop, 1.6),
-              r=fit(lambda k: first + (between(a, b, k)[2] - first + 180) % 360 - 180, s.loop, 1.6), wide=fit(lambda k: between(a, b, k)[3], s.loop, 0.035))
-    for i, (px, py, size) in enumerate(design.STARS):
-        fade = min(max((abs(px) / 300 - 0.25) / 0.7, 0), 1)
-        color = mix(near, far, fade) if px or py else core
-        width = 2 * size * unit * 64 / 60
-        big = fit(lambda k: place(i, k)[2], s.loop, 0.05)
-        star = s.add(s.sheet.pick("kreis", width), width, width, color, x=fit(lambda k: place(i, k)[0], s.loop, 1.4), y=fit(lambda k: place(i, k)[1], s.loop, 1.4),
-                     wide=big, high=big)
-        if px or py:
-            # Zwei Wellen je Durchlauf lassen jeden Stern kurz aufleuchten.
-            top, half = (reach[i] / 7 / 2) % 0.5 * s.loop, 0.075 * s.loop
-            points = sorted((f % s.loop, v) for n in (0, 1) for f, v in ((top + n * s.loop / 2 - half, 0), (top + n * s.loop / 2, 215), (top + n * s.loop / 2 + half, 0)))
-            edge = max(0, 215 * (1 - min(top, s.loop / 2 - top) / half)) if min(top, s.loop / 2 - top) < half else 0
-            keys = [(0, edge, 0)] * (points[0][0] > 0) + [(f, v, 0) for f, v in points] + [(s.loop, edge, 0)]
-            s.add(s.sheet.pick("kreis", width * 1.2), width * 1.2, width * 1.2, core, alpha=keys, parent=star)
+    # Drei Lichter springen dunkel von Stern zu Stern und leuchten dort kurz auf, zwei Wellen je Durchlauf.
+    glow = 3
+    stops = sorted((reach[i] / 7 / 2 % 0.5 + 0.5 * wave, i) for i, (px, py, size) in enumerate(design.STARS) if size >= 6.5 and (px or py) for wave in (0, 1))
+    slots = [(n // glow, n % glow) for n in range(len(stops))]
+    rounds = slots[-1][0] + 1
+    for lamp in range(glow):
+        tracks = {X: [], Y: [], WIDE: [], ALPHA: []}
+        for (turn, own), (_, i) in zip(slots, stops):
+            if own != lamp:
+                continue
+            px, py, size = design.STARS[i]
+            begin = (turn + lamp / glow) / (rounds + 1)
+            end = begin + 1 / (rounds + 1)
+            for part in range(4):
+                k = begin + (end - begin) * part / 3
+                (x, y, d), near_, next_ = place(px, py, k), place(px, py, k - 5e-4), place(px, py, k + 5e-4)
+                slope = [(v1 - v0) / (1e-3 * s.loop) for v0, v1 in zip(near_, next_)]
+                frame = k * s.loop - (0.05 if part == 3 else 0)
+                tracks[X].append((frame, x, slope[0]))
+                tracks[Y].append((frame, -y, -slope[1]))
+                tracks[WIDE].append((frame, d * size / 10, slope[2] * size / 10))
+            tracks[ALPHA] += [(begin * s.loop, 0, 0), ((begin + end) / 2 * s.loop, 215, 0), (end * s.loop - 0.05, 0, 0)]
+        for track in tracks.values():
+            # Anfang und Ende gleich, dort ist das Licht aus.
+            if track[0][0] > 0:
+                track.insert(0, (0, track[0][1], 0))
+            track.append((s.loop, track[0][1], 0))
+        width = 2 * 10 * unit * 64 / 60 * 1.15
+        s.add("kreis", width, width, core, parent=base, x=tracks[X], y=tracks[Y], wide=tracks[WIDE], high=tracks[WIDE], alpha=tracks[ALPHA])
     return s
 
 
 def pulsar(t):
-    """Gebirge aus Linien. Jeder Hügel steigt, fällt und wandert in seinem eigenen Takt."""
+    """Gebirge aus Linien. Jeder Kamm steigt, fällt und wandert in seinem eigenen Takt."""
     s = Scene(t.bg, 900)
-    s.sheet.array("berg", lambda x, y: (y - 252 * (1 - np.exp(-((x - 192) / 60) ** 2 / 2)) - 2) /
-                  np.sqrt(1 + (252 * np.exp(-((x - 192) / 60) ** 2 / 2) * (x - 192) / 3600) ** 2), 384, 256)
-    s.sheet.cells["berg"][3] -= 2 / SHEET
-    middle, spread, height, step = 0, 400, 150, 31
-    for row in range(19):
-        base = -250 + row * step
-        color = mix(t.bg, t.accent, 0.9) if row == 6 else mix(t.bg, t.text, 0.42)
-        s.add("voll", 1400, 3 if row == 6 else 2, color, y=base)
+    spread, height, step, rows, wide, high = 400, 150, 31, 19, 840, 150
+    fine, shapes = (500 - 4) / wide, 10
+    plain, loud = mix(t.bg, t.text, 0.42), mix(t.bg, t.accent, 0.9)
+
+    def ridge(row):
         rnd, hills = random.Random(row * 7 + 3), []
-        for n in range(5):
-            m = middle + rnd.gauss(0, 0.33) * spread
-            width, a = spread * rnd.uniform(0.07, 0.15), rnd.uniform(0.25, 1)
-            turn, shift = rnd.choice((1, 1, 2)), rnd.uniform(0, 2 * math.pi)
+        for n in range(6):
+            m = rnd.gauss(0, 0.33) * spread
+            hills.append((m, spread * rnd.uniform(0.07, 0.15), rnd.uniform(0.35, 1) * 0.92 * math.exp(-(m / spread / 1.25) ** 4 * 1.6)))
+        return lambda x: height * np.max([a * np.exp(-((x - m) / w) ** 2 / 2) for m, w, a in hills], axis=0) * np.clip((wide / 2 - 6 - abs(x)) / 60, 0, 1)
 
-            def swing(k):
-                return math.sin(2 * math.pi * turn * k + shift) - math.sin(shift)
+    for row in range(shapes):
+        curve, size = ridge(row), (500, 84)
+        y, x = np.mgrid[0:size[1] * 4, 0:size[0] * 4].astype(np.float32)
+        across, up = ((x + 0.5) / 4 - size[0] / 2) / fine, (size[1] - (y + 0.5) / 4) / (size[1] - 3) * high
+        slope = (curve(across + 0.5) - curve(across - 0.5))
+        gap = (curve(across) - up) / np.sqrt(1 + slope ** 2)
+        line = 3.8 if row == 6 else 2.9
+        cover, body = np.clip(gap * 2 + 0.5, 0, 1), np.clip((gap - line) * 2 + 0.5, 0, 1)
+        cover[:, :8] = cover[:, -8:] = 0
+        shrink = lambda v: v.reshape(size[1], 4, size[0], 4).mean((1, 3))
+        cover, body = shrink(cover), shrink(body)
+        ink, back = np.array(loud if row == 6 else plain, float), np.array(t.bg if isinstance(t.bg, tuple) else rgb(t.bg), float)
+        colors = ink + (back - ink) * body[..., None]
+        s.sheet.picture(f"kamm{row}", Image.fromarray(np.rint(colors).astype(np.uint8)), Image.fromarray(np.rint(cover * 255).astype(np.uint8)))
 
-            def lift(k):
-                where = m + 0.12 * spread * swing(k)
-                return max((a + 0.42 * swing(k)) * 0.8 * math.exp(-((where - middle) / spread / 1.25) ** 4 * 1.6), 0.02)
-
-            hills.append((fit(lambda k: m + 0.12 * spread * swing(k), s.loop, 2), fit(lift, s.loop, 0.022), width))
-        line = 3.6 if row == 6 else 2.4
-        for x, lift, width in hills:
-            s.add("berg", width * 6.4, height, color, x=x, y=base, high=lift, origin=(0, 2))
-        for x, lift, width in hills:
-            s.add("berg", width * 6.4 - 3, height, t.bg, x=x, y=base + line, high=lift, origin=(0, 2))
+    s.sheet.array("linien", lambda x, y: 1.0 - abs(x % step - step / 2) + 0 * y, 10 * step, 16)
+    lines = s.sheet.cells["linien"]
+    # Die geraden Linien, zehn und neun auf je einer Fläche. Im Bogen liegen sie quer.
+    top = -250
+    for first, count in ((0, 10), (10, 9)):
+        left, high_, right, low = lines
+        s.sheet.cells[f"linien{count}"] = [left, high_ + 5 / SHEET, left + count * step / SHEET, low - 5 / SHEET]
+        s.add(f"linien{count}", count * step, 1400, plain, y=top + (first + (count - 1) / 2) * step, r=90)
+    s.add("voll", 1400, 3, loud, y=top + 6 * step)
+    for row in range(rows):
+        shape, rnd = row % shapes if row != 16 else 2, random.Random(row * 11 + 5)
+        turn, shift = rnd.choice((1, 1, 2)), rnd.uniform(0, 2 * math.pi)
+        s.add(f"kamm{shape}", 500 / fine, 84 / 81 * high, y=top + row * step + 1.5, origin=(0, 2),
+              x=fit(lambda k: 34 * math.sin(2 * math.pi * k + shift * 2), s.loop, 0.8),
+              high=fit(lambda k: 0.68 + 0.34 * math.sin(2 * math.pi * turn * k + shift), s.loop, 0.008), wide=1 if row < shapes else -1)
     return s
 
 
@@ -287,16 +363,22 @@ PEAKS = ((300, 250, 210, 1.0), (930, 170, 170, 0.72), (640, 520, 190, 0.55), (11
 def fjell(t):
     """Höhenlinien fließen über die Karte zu den Gipfeln."""
     s = Scene(t.bg, 1080)
+    line = mix(t.bg, t.accent, 0.36)
     for i in range(len(PEAKS)):
         rnd = random.Random(i * 13 + 5)
         waves = [(n, rnd.uniform(0.02, 0.10) / n ** 0.5, rnd.uniform(0, 6.3)) for n in (2, 3, 4, 5, 7)]
-        s.sheet.sizes(f"gipfel{i}_", lambda x, y, z: 124 / (1 + sum(w[1] for w in waves)) * (1 + sum(
-            a * np.sin(n * np.arctan2(y - 128, x - 128) + p) for n, a, p in waves)) - np.hypot(x - 128, y - 128), 256, 128, 64)
-    levels, step = 8, 0.9 / 8
-    for slot in range(-4, levels):
+        for size, thick in ((216, 1.0), (96, 1.7)):
+            y, x = (np.mgrid[0:size * 4, 0:size * 4].astype(np.float32) + 0.5) / 4 - size / 2
+            angle = np.arctan2(y, x)
+            gap = (size / 2 - 2) / (1 + sum(w[1] for w in waves)) * (1 + sum(a * np.sin(n * angle + p) for n, a, p in waves)) - np.hypot(x, y)
+            cover, body = (np.clip(v * 4 + 0.5, 0, 1).reshape(size, 4, size, 4).mean((1, 3)) for v in (gap, gap - thick))
+            colors = np.array(line, float) + (np.array(rgb(t.bg), float) - np.array(line, float)) * body[..., None]
+            s.sheet.picture(f"gipfel{i}_{size}", Image.fromarray(np.rint(colors).astype(np.uint8)), Image.fromarray(np.rint(cover * 255).astype(np.uint8)))
+    flow, step = 2, 0.17
+    for slot in range(-flow, 6):
         for i, (px, py, wide, high) in enumerate(PEAKS):
             def cut(k):
-                return 0.17 + (slot + 4 * k) * step
+                return 0.17 + (slot + flow * k) * step
 
             def radius(k):
                 a = 2 * math.pi * k + i * 2.1
@@ -305,33 +387,35 @@ def fjell(t):
                 return wide * 0.98 * math.sqrt(math.log(rise / here)) if rise > here else 0.0
 
             most = max(radius(k / 60) for k in range(61))
-            if most < 8:
+            if most < 14:
                 continue
-            bold = slot % 4 == 3
-            color, line = mix(t.bg, t.accent, 0.42 if bold else 0.20), 2.3 if bold else 1.6
             alpha = 255
             if slot < 0:
-                start = min((-slot - 0.18) / 4, 0.95) * s.loop
-                alpha = [(0, 0, 0), (start, 0, 0), (min(start + 0.09 * s.loop, 0.99 * s.loop), 255, 0), (s.loop, 255, 0)]
-                if start <= 0:
-                    alpha = alpha[1:]
-            for shade, less in ((color, 0), (t.bg, line)):
-                scale = fit(lambda k: max(radius(k) - less, 0) / most, s.loop, 0.8 / most, most=20)
-                if isinstance(scale, float) and scale * most < 2:
-                    continue
-                s.add(s.sheet.pick(f"gipfel{i}_", 1.7 * most), 2 * most * 1.25 * 128 / 124, 2 * most * 128 / 124, shade, x=px - 640, y=py - 360, wide=scale, high=scale,
-                      alpha=alpha if not less else 255)
+                start = min((-slot - 0.18) / flow, 0.95) * s.loop
+                alpha = [(0, 0, 0), (start, 0, 0), (min(start + 0.12 * s.loop, 0.99 * s.loop), 255, 0), (s.loop, 255, 0)]
+            size = 216 if most > 60 else 96
+            scale = fit(lambda k: radius(k) / most, s.loop, 0.9 / most, most=20)
+            s.add(f"gipfel{i}_{size}", 2 * most * 1.25 * size / (size - 4), 2 * most * size / (size - 4), x=px - 640, y=py - 360, wide=scale, high=scale, alpha=alpha)
     return s
 
 
 def iris(t):
     """Lamellen einer Blende: Sie dreht sich halb und atmet dabei zweimal."""
     s = Scene(t.bg, 1200)
-    s.sheet.array("lamelle", lambda x, y: np.minimum(y - 1.5, (x - y) / math.sqrt(2) - 1.5), 704)
+    s.sheet.array("lamelle", lambda x, y: np.minimum(y - 1.5, (x - y) / math.sqrt(2) - 1.5), 448)
     s.sheet.cells["lamelle"][2] -= 2 / SHEET
     s.sheet.cells["lamelle"][3] -= 2 / SHEET
-    s.sheet.array("ring", lambda x, y: np.minimum(1.0 - abs(np.hypot(x - 128, y - 128) - 125), 9), 256)
-    s.sheet.array("strich", lambda x, y: 1.5 - abs(x - 4) + 0 * y, 8)
+    # Ringe und Striche der Skala auf einem Bild.
+    ring, mark, zoom = mix(t.bg, t.accent, 0.32), mix(t.bg, t.hint, 0.75), 448 / 480
+
+    def scale(d, z, tone):
+        for r in (236, 222):
+            d.ellipse([240 * z + side * r * z for side in (-1, -1, 1, 1)], outline=tone(ring), width=round(2 * z))
+        for i in range(60):
+            c, n = math.cos(math.radians(6 * i)), math.sin(math.radians(6 * i))
+            d.line([((240 + r * c) * z, (240 + r * n) * z) for r in (224.5, 233.5)], fill=tone(mark), width=round(3 * z))
+
+    s.sheet.picture("skala", *paint((448, 448), zoom, ring, scale))
     axle = s.add(None, 1, 1, r=[(0, 11, 180 / s.loop), (s.loop, 191, 180 / s.loop)])
 
     def hole(k):
@@ -341,12 +425,7 @@ def iris(t):
         a = math.radians(45 * i)
         s.add("lamelle", 1080, 1080, mix(t.bg, t.accent, (0.13, 0.24, 0.17, 0.30)[i % 4]), parent=axle, r=45 * i + 67.5, origin=(1, 1),
               x=fit(lambda k: hole(k) * math.cos(a), s.loop, 1), y=fit(lambda k: hole(k) * math.sin(a), s.loop, 1))
-    for r in (236, 222):
-        s.add("ring", 2 * r * 128 / 125, 2 * r * 128 / 125, mix(t.bg, t.accent, 0.32))
-    dial = s.add(None, 1, 1, r=[(0, 0, -60 / s.loop), (s.loop, -60, -60 / s.loop)])
-    for i in range(60):
-        a = math.radians(6 * i)
-        s.add("strich", 8, 9, mix(t.bg, t.hint, 0.75), parent=dial, x=229 * math.cos(a), y=229 * math.sin(a), r=6 * i + 90)
+    s.add("skala", 480, 480, r=[(0, 0, -60 / s.loop), (s.loop, -60, -60 / s.loop)])
     return s
 
 
@@ -357,17 +436,36 @@ PATTERN = ("gyc dwd gsa ywb dso gyc swd gya/ywb gyo syc gsd ywa dwb gyo swc/gsd 
 def mosaik(t):
     """Die Fliesen drehen sich nacheinander um je ein Viertel weiter."""
     s = Scene(t.bg, 960)
-    s.sheet.array("viertel", lambda x, y: np.minimum(250 - np.hypot(x - 3, y - 3), np.minimum(x, y) - 3), 256)
-    s.sheet.array("halb", lambda x, y: np.minimum(125 - np.hypot(x - 128, y - 3), y - 3), 256)
-    s.sheet.array("kreis", lambda x, y: 62 - np.hypot(x - 64, y - 64), 128)
     tones = {"g": t.bg, "y": t.accent, "w": t.text, "s": 0x565C66, "d": t.panel}
     tones = {key: mix(t.bg, tone, 0.36) for key, tone in tones.items()}
     size, cells = 160, [line.split() for line in PATTERN.split("/")]
+
+    def still(d, z, tone):
+        """Der Boden und jede zweite Fliese, sie stehen."""
+        for row, line in enumerate(cells):
+            for col, cell in enumerate(line):
+                x, y, r = col * size * z, row * size * z, size * z
+                d.rectangle((x, y, x + r, y + r), fill=tone(tones[cell[0]]))
+                if (row + col) % 2:
+                    if cell[2] == "o":
+                        d.ellipse((x + r * 0.24, y + r * 0.24, x + r * 0.76, y + r * 0.76), fill=tone(tones[cell[1]]))
+                    elif cell[2] in "hv":
+                        box = (x - r * 0, y - r / 2, x + r, y + r / 2) if cell[2] == "h" else (x - r / 2, y, x + r / 2, y + r)
+                        d.pieslice(box, *((0, 180) if cell[2] == "h" else (-90, 90)), fill=tone(tones[cell[1]]))
+                    else:
+                        cx, cy = {"a": (0, 0), "b": (1, 0), "c": (1, 1), "d": (0, 1)}[cell[2]]
+                        begin = {"a": 0, "b": 90, "c": 180, "d": 270}[cell[2]]
+                        d.pieslice((x + (cx - 1) * r, y + (cy - 1) * r, x + (cx + 1) * r, y + (cy + 1) * r), begin, begin + 90, fill=tone(tones[cell[1]]))
+
+    s.sheet.picture("boden", *paint((600, 375), 600 / 1280, tones["g"], still), inset=1)
+    s.sheet.array("viertel", lambda x, y: np.minimum(164 - np.hypot(x - 3, y - 3), np.minimum(x, y) - 3), 170)
+    s.sheet.array("halb", lambda x, y: np.minimum(82 - np.hypot(x - 85, y - 3), y - 3), 170)
+    s.sheet.array("kreis", lambda x, y: 28 - np.hypot(x - 30, y - 30), 60)
+    s.add("boden", 1280 * 598 / 600, 800)
     for row, line in enumerate(cells):
         for col, cell in enumerate(line):
-            s.add("voll", size + 1, size + 1, tones[cell[0]], x=(col - 3.5) * size, y=(row - 2) * size)
-    for row, line in enumerate(cells):
-        for col, cell in enumerate(line):
+            if (row + col) % 2:
+                continue
             late = (0.004 + (col + row) * 0.009 + (0.03 if (col * 2 + row) % 3 == 1 else 0)) * s.loop
             place = {"color": tones[cell[1]], "x": (col - 3.5) * size, "y": (row - 2) * size}
             quarter, time = s.loop / 4, 0.105 * s.loop
@@ -377,9 +475,9 @@ def mosaik(t):
                     begin = late + n * quarter
                     scale += [(begin, 1, 0), (begin + time / 2, 1.6, 0), (begin + time, 1, 0)]
                 scale.append((s.loop, 1, 0))
-                s.add("kreis", size * 0.54, size * 0.54, wide=scale, high=scale, **place)
+                s.add("kreis", size * 0.52 * 60 / 56, size * 0.52 * 60 / 56, wide=scale, high=scale, **place)
                 continue
-            way, start = 1 if (col + row) % 2 else -1, {"a": 0, "b": 90, "c": 180, "d": 270, "h": 0, "v": -90}[cell[2]]
+            way, start = 1 if col % 2 else -1, {"a": 0, "b": 90, "c": 180, "d": 270, "h": 0, "v": -90}[cell[2]]
             turn, scale = [(0, start, 0)], [(0, 1, 0)]
             for n in range(4):
                 begin = late + n * quarter
@@ -387,28 +485,38 @@ def mosaik(t):
                 scale += [(begin, 1, 0), (begin + time / 2, 0.69, 0), (begin + time, 1, 0)]
             turn.append((s.loop, start + 360 * way, 0))
             scale.append((s.loop, 1, 0))
-            s.add("halb" if cell[2] in "hv" else "viertel", size * 256 / 250, size * 256 / 250, r=turn, wide=scale, high=scale, **place)
+            s.add("halb" if cell[2] in "hv" else "viertel", size * 170 / 164, size * 170 / 164, r=turn, wide=scale, high=scale, **place)
     return s
 
 
 def zwei(t):
     """Die Controller lösen sich seitlich von der Konsole und rasten wieder ein."""
     s = Scene(t.bg, 840)
-    s.sheet.array("kante", lambda x, y: np.minimum(np.minimum(x, y), np.minimum(256 - x, 256 - y)) - 2, 256)
-    s.sheet.array("griff", lambda x, y: 124 - np.hypot(np.maximum(126 - x, 0), np.maximum(np.maximum(126 - y, y - 306), 0)) - 9999 * (x > 126), 128, 432)
-    s.sheet.array("kreis", lambda x, y: 62 - np.hypot(x - 64, y - 64), 128)
     dark, azur, coral = mix(t.bg, 0, 0.28), mix(t.bg, 0x59BFE8, 0.42), mix(t.bg, 0xFF6A5C, 0.42)
-    s.add("kante", 676, 436, dark)
-    s.add("kante", 612, 372, mix(t.bg, t.text, 0.05))
+
+    def console(d, z, tone):
+        d.rectangle((2 * z, 2 * z, 674 * z, 434 * z), fill=tone(dark))
+        d.rectangle((34 * z, 34 * z, 642 * z, 402 * z), fill=tone(mix(t.bg, t.text, 0.05)))
+
+    s.sheet.picture("konsole", *paint((608, 392), 608 / 676, dark, console))
+    s.add("konsole", 676, 436)
 
     keys = [(f * s.loop, v, 0) for f, v in ((0, 0), (0.18, 0), (0.45, 1), (0.68, 1), (0.77, 0), (1, 0))]
     for side, color, stick, buttons in ((-1, azur, 96, -50), (1, coral, -56, 90)):
-        joy = s.add(None, 1, 1, x=[(f, side * (398 + 70 * v), 0) for f, v, _ in keys])
-        s.add("griff", 124, 430, color, parent=joy, wide=-side)
-        s.add("kreis", 68, 68, dark, parent=joy, y=-stick)
-        s.add("kreis", 36, 36, color, parent=joy, y=-stick)
-        for dx, dy in ((0, 27), (27, 0), (0, -27), (-27, 0)):
-            s.add("kreis", 25, 25, dark, parent=joy, x=dx, y=-buttons + dy)
+        def grip(d, z, tone):
+            left = 2 if side < 0 else -122
+            d.rounded_rectangle((left * z, 2 * z, (left + 244) * z, 428 * z), 122 * z, fill=tone(color))
+
+            def dot(x, y, r, ink):
+                d.ellipse(((62 + x - r) * z, (215 + y - r) * z, (62 + x + r) * z, (215 + y + r) * z), fill=tone(ink))
+
+            dot(0, -stick, 33, dark)
+            dot(0, -stick, 17.5, color)
+            for dx, dy in ((0, 27), (27, 0), (0, -27), (-27, 0)):
+                dot(dx, dy - buttons, 12, dark)
+
+        s.sheet.picture(f"griff{side}", *paint((112, 388), 112 / 124, color, grip))
+        s.add(f"griff{side}", 124, 430, x=[(f, side * (398 + 70 * v), 0) for f, v, _ in keys])
     return s
 
 

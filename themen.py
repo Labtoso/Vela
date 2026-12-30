@@ -1402,7 +1402,7 @@ def _wave(size, speed, period, base=0.0):
 
 
 # Fassungen je Theme: leicht treibend oder bewegt wie hekate, beides auch ohne alles was online ist. Mit „hekate“ stürzte das HOME-Menü bis
-# 1.9.3 auf Firmware 22.5.0 beim Start ab (2168-0002), seitdem braucht sie ein Drittel des Speichers, siehe leben.py.
+# 1.9.12 auf Firmware 22.5.0 beim Start ab (2168-0002), seitdem reichen dafür höchstens 40 Flächen, siehe leben.py.
 # „sicher“ ist die Anordnung bis 1.8 ohne jeden Zusatz aus menue.py. Sie lief auf einer Konsole und springt ein,
 # wenn das HOME-Menü mit einer anderen abstürzt.
 LOOKS = ("treibend", "schlank", "hekate", "hekate_schlank", "sicher")
@@ -1657,7 +1657,7 @@ def original_files(offsets):
 
 
 # Steht in jedem Theme-Ordner. Die App lädt ein Theme neu, wenn ihre eigene Nummer eine andere ist.
-STAND = 7
+STAND = 8
 STAND_FILE = "config/vela/theme_stand"
 
 # Was ein Theme bewegt, für die Infoseite in der App.
@@ -1678,8 +1678,8 @@ ABOUT = {
 
 
 # So lange läuft die Animation im HOME-Menü, folgt aus BUDGET in leben.py.
-PLAYS = {"vela": "gut eine Minute", "pulsar": "anderthalb Minuten", "fjell": "knapp eine Minute", "iris": "eine Viertelstunde",
-         "mosaik": "gut zwei Minuten", "zwei": "eine Viertelstunde"}
+PLAYS = {"vela": "knapp eine Minute", "pulsar": "knapp sechs Minuten", "fjell": "gut eine Minute", "iris": "eine Viertelstunde",
+         "mosaik": "anderthalb Minuten", "zwei": "eine Viertelstunde"}
 
 
 def about(t, original=False):

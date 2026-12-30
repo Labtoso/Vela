@@ -90,6 +90,47 @@ namespace
 		return "";
 	}
 
+	// What matters in the newest crash report of the home menu, once for every report. It fits on one photo.
+	std::string CrashReport()
+	{
+		const std::string seen = Root + "home/bericht", folder = SD_PREFIX "/atmosphere/crash_reports";
+		std::string newest;
+		std::error_code error;
+		for (auto& entry : std::filesystem::directory_iterator(folder, error))
+		{
+			const auto name = fs::GetFileName(entry.path().string());
+			if (name.ends_with("_0100000000001000.log") && name > newest)
+				newest = name;
+		}
+		if (newest.empty() || ReadText(seen) == newest)
+			return "";
+		fs::CreateDirectory(Root + "home");
+		fs::WriteFile(seen, { reinterpret_cast<const u8*>(newest.data()), newest.size() });
+
+		std::istringstream in(ReadText(folder + "/" + newest));
+		std::string out = "Das HOME-Menü ist abgestürzt. Ein Foto von dieser Seite hilft, die Ursache zu finden.\n\n";
+		size_t calls = 0;
+		for (std::string line; std::getline(in, line) && !line.starts_with("Module Info");)
+		{
+			std::istringstream words(line);
+			std::string key, rest;
+			std::getline(words >> std::ws, key, ':');
+			std::getline(words >> std::ws, rest);
+			const bool call = key.starts_with("ReturnAddress");
+			if (call && ++calls > 12)
+				continue;
+			// Inside of a module only the distance to its start says something.
+			const auto from = rest.find('('), to = rest.find(')');
+			if (from != std::string::npos && to != std::string::npos && to > from)
+				rest = rest.substr(from + 1, to - from - 1);
+			if (call)
+				out += (calls == 1 ? "Aufrufe: " : ", ") + rest;
+			else if (key == "Result" || key == "Type" || key == "Fault Address" || key == "PC" || key == "LR" || key == "X[00]" || key == "X[01]")
+				out += key + ": " + rest + "\n";
+		}
+		return out + "\n\n" + newest + ", " + Firmware() + ", " + ReadText(Root + "home/versuch");
+	}
+
 	void CopyFolder(const std::string& from, const std::string& to)
 	{
 		fs::CreateDirectory(to);
@@ -401,6 +442,12 @@ void VelaPage::Update()
 {
 	const int tapped = std::exchange(Tapped, -1);
 	const auto& look = Looks[Selected];
+
+	if (!std::exchange(Asked, true))
+	{
+		if (const auto report = CrashReport(); !report.empty())
+			return Dialog(report);
+	}
 
 	if (Shown == Hekate && !Moving && MoveAt && ImGui::GetTime() >= MoveAt)
 	{

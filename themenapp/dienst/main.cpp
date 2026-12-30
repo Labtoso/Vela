@@ -78,7 +78,8 @@ namespace
 	// What this service knows about the home menu:
 	//   (no file)      nothing yet, first start after the installation
 	//   neu            hekate has removed broken files of an earlier version, make them again
-	//   abgestuerzt    the home menu crashed with it, hekate has set the files aside: make the plain layout
+	//   abgestuerzt    the home menu crashed with it, hekate has set the files aside: make it without the
+	//                  animation, or the plain layout if it had none
 	//   eigen <fw>     the theme from Vela Themes, made for this firmware
 	//   fremd          the user's own choice
 	const std::string State = Root + "home/zustand";
@@ -193,7 +194,10 @@ namespace
 			return;
 
 		const bool crashed = state == "abgestuerzt";
-		const std::string chosen = Setting(settings, "fassung"), kind = crashed ? "sicher" : chosen == "schlank" || chosen == "hekate" || chosen == "hekate_schlank" ? chosen : "treibend";
+		const std::string chosen = Setting(settings, "fassung"), last = crashed ? ReadText(Attempt) : "";
+		std::string kind = chosen == "schlank" || chosen == "hekate" || chosen == "hekate_schlank" ? chosen : "treibend";
+		if (crashed)
+			kind = last.find(" hekate_schlank ") != std::string::npos ? "schlank" : last.find(" hekate ") != std::string::npos ? "treibend" : "sicher";
 		HomeWahl wahl{ name, name, kind, ReadText(source + "stand") };
 		wahl.Sounds = !crashed && Setting(settings, "toene") == "1";
 

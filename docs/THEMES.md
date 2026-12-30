@@ -40,7 +40,7 @@ Die Symbole federn und haben beim Drücken eine eigene Bewegung statt der Drehun
 | Animiert | dieselbe Animation wie in hekate |
 | Alle Symbole, Ohne Online | mit oder ohne eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten, geht mit beidem |
 
-*Animiert* läuft je nach Theme eine bis zweieinhalb Minuten am Stück (Iris und Switch 2 eine Viertelstunde), danach atmet das Bild langsam weiter. Jede Rückkehr ins HOME-Menü beginnt die Animation neu. Eine echte Endlosschleife geht nicht: Mit dem Merkmal dafür startet die Konsole laut [Themezer](https://layoutdocs.themezer.net/guide/7-animations/going-further/) nicht mehr richtig, und mehr Wiederholungen passen nicht in den Speicher des HOME-Menüs. Die frühere Fassung brauchte viermal so viel und stürzte in 1.9.0 bis 1.9.3 auf Firmware 22.5.0 ab, vermutlich deshalb.
+*Animiert* läuft je nach Theme eine bis sechs Minuten am Stück (Iris und Switch 2 eine Viertelstunde), danach atmet das Bild langsam weiter. Jede Rückkehr ins HOME-Menü beginnt die Animation neu. Eine echte Endlosschleife geht nicht: Mit dem Merkmal dafür startet die Konsole laut [Themezer](https://layoutdocs.themezer.net/guide/7-animations/going-further/) nicht mehr richtig, und mehr Wiederholungen passen nicht in den Speicher des HOME-Menüs. Bis 1.9.12 stürzte *Animiert* auf Firmware 22.5.0 ab. Wahrscheinlicher Grund sind die vielen einzeln bewegten Flächen, je nach Theme bis zu 209. Jetzt sind es höchstens 38, deshalb ist die Animation dort etwas einfacher als in hekate.
 
 | Bereich | Angepasst |
 | --- | --- |
@@ -59,7 +59,7 @@ Das Theme Vela schaltet sich nur einmal von allein ein, nach der ersten Installa
 
 Klappt es zweimal nicht, lässt der Dienst es bleiben. Was er getan hat, steht in `config/vela/home/protokoll.txt`.
 
-Stürzt das HOME-Menü oder eine seiner Seiten ab, die Konsole über hekate starten. hekate erkennt den Absturz, schaltet dort das Theme aus und meldet es. War es ein Theme aus Vela Themes, macht der Dienst beim nächsten Start eine einfache Fassung ohne die Zusätze, sichtbar ab dem Start danach.
+Stürzt das HOME-Menü oder eine seiner Seiten ab, die Konsole über hekate starten. hekate erkennt den Absturz, schaltet dort das Theme aus und meldet es. War es ein Theme aus Vela Themes, macht der Dienst beim nächsten Start aus *Animiert* die Fassung *Statisch*, war es die schon, eine einfache ohne die Zusätze. Sichtbar ist sie ab dem Start danach. Vela Themes zeigt beim nächsten Öffnen das Wichtigste aus dem Absturzbericht, ein Foto davon hilft bei der Suche nach der Ursache.
 
 ## hekate mit Joy-Con
 
