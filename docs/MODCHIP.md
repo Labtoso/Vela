@@ -77,9 +77,11 @@ Hat ein Umbauer den Chip eingebaut, frage ihn nach einem Backup von vor dem Einb
 
 ## Original-System starten
 
-Mit gehaltener **VOL+** und **VOL-** einschalten. Viele Modchips überspringen dann den eigenen Start und das Original-System läuft, auch ohne SD-Karte. Welche Tasten gelten, hängt von der Firmware des Chips ab. Geht es bei dir nicht, hilft die Anleitung deines Chips.
+*Launch → OFW*. Die Konsole startet neu und der Bootloader von Nintendo übernimmt. Atmosphère, Übertaktung, Patches und Module sind nicht aktiv, von der SD-Karte wird beim Start nichts geladen. Landest du stattdessen wieder in hekate, hat der Modchip beim Neustart noch einmal eingegriffen. Dann hilft meist eine neuere Firmware für den Chip.
 
-Das Original-System bleibt von diesem Pack unberührt. DNS-Sperre und ausgeblendete Seriennummer gelten dort nicht.
+Ohne hekate geht es auch: Mit gehaltener **VOL+** und **VOL-** einschalten. Viele Modchips überspringen dann den eigenen Start und das Original-System läuft, auch ohne SD-Karte. Welche Tasten gelten, hängt von der Firmware des Chips ab. Geht es bei dir nicht, hilft die Anleitung deines Chips.
+
+Das Original-System bleibt von diesem Pack unberührt. DNS-Sperre und ausgeblendete Seriennummer gelten dort nicht, die Konsole meldet sich also normal bei Nintendo.
 
 ## Modchip prüfen und aktualisieren
 

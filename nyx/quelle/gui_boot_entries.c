@@ -942,9 +942,22 @@ static lv_res_t _action_restore(lv_obj_t *btn)
 	return LV_RES_OK;
 }
 
-static lv_res_t _delete_confirm_action(lv_obj_t *btns, const char *txt)
+static void _delete_ask(bool again);
+
+static lv_res_t _delete_first_action(lv_obj_t *btns, const char *txt)
 {
-	bool confirmed = !lv_btnm_get_pressed(btns);
+	bool confirmed = lv_btnm_get_pressed(btns) == 0;
+
+	nyx_mbox_action(btns, txt);
+	if (confirmed)
+		_delete_ask(true);
+
+	return LV_RES_INV;
+}
+
+static lv_res_t _delete_second_action(lv_obj_t *btns, const char *txt)
+{
+	bool confirmed = lv_btnm_get_pressed(btns) == 1;
 
 	nyx_mbox_action(btns, txt);
 	if (confirmed)
@@ -953,28 +966,35 @@ static lv_res_t _delete_confirm_action(lv_obj_t *btns, const char *txt)
 	return LV_RES_INV;
 }
 
-static lv_res_t _action_delete(lv_obj_t *btn)
+// Asks twice. The buttons trade places, so that tapping the same spot twice deletes nothing.
+static void _delete_ask(bool again)
 {
-	static const char *mbox_btn_map[] = { "\222Delete", "\222Cancel", "" };
+	static const char *mbox_btn_first[]  = { "\222Delete", "\222Cancel", "" };
+	static const char *mbox_btn_second[] = { "\222Cancel", "\222Delete", "" };
 
 	s32 idx = set ? _find_id(set, gui.selected) : -1;
 	if (idx < 0)
-		return LV_RES_OK;
+		return;
 
 	lv_obj_t *dark_bg = lv_obj_create(lv_scr_act(), NULL);
 	lv_obj_set_style(dark_bg, &mbox_darken);
 	lv_obj_set_size(dark_bg, LV_HOR_RES, LV_VER_RES);
 
 	char text[NAME_LEN + 128];
-	s_printf(text, "Delete \"%s\"?\n\nOnly the boot entry is removed, no other files.", set->parts[idx].name);
+	s_printf(text, again ? "Really delete \"%s\"?\n\nIt disappears from the menu right away." :
+			       "Delete \"%s\"?\n\nOnly the boot entry is removed, no other files.", set->parts[idx].name);
 
 	lv_obj_t *mbox = lv_mbox_create(dark_bg, NULL);
 	lv_mbox_set_text(mbox, text);
-	lv_mbox_add_btns(mbox, mbox_btn_map, _delete_confirm_action);
+	lv_mbox_add_btns(mbox, again ? mbox_btn_second : mbox_btn_first, again ? _delete_second_action : _delete_first_action);
 	lv_obj_set_width(mbox, LV_HOR_RES / 9 * 5);
 	lv_obj_align(mbox, NULL, LV_ALIGN_CENTER, 0, 0);
 	lv_obj_set_top(mbox, true);
+}
 
+static lv_res_t _action_delete(lv_obj_t *btn)
+{
+	_delete_ask(false);
 	return LV_RES_OK;
 }
 

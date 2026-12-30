@@ -9,6 +9,7 @@ CFW-Pack für die Nintendo Switch 1. Ein Skript lädt alle Bestandteile aus ihre
 `Vela-Update.zip` musst du nie selbst herunterladen. Die holt sich der Vela-Downloader auf der Konsole.
 
 - Startet CFW nur in der emuMMC. Ohne emuMMC bricht der Start ab, die sysNAND bleibt unberührt.
+- *Launch → OFW* startet die originale Firmware über den Bootloader von Nintendo, ohne Atmosphère und ohne etwas von der SD-Karte.
 - Seriennummer und Zertifikate sind in der emuMMC ausgeblendet, Nintendo-Server per DNS gesperrt.
 - Sphaira ersetzt das Homebrew-Menü.
 - Ein täglicher Lauf prüft alle Quellen und veröffentlicht bei Änderungen eine neue Version.
@@ -48,7 +49,7 @@ Cheats: im Spiel Ultrahand öffnen, zu den Overlays wechseln und *Vela Cheats* w
 
 | Knopf | Inhalt |
 | --- | --- |
-| Launch | CFW emuMMC, mit Horizon OC |
+| Launch | CFW emuMMC mit Horizon OC, dazu OFW: die originale Firmware ohne jeden Zusatz |
 | More Configs | emuMMC ohne OC, dazu Android, Ubuntu und Lakka, sobald sie installiert sind |
 | Tools (neben *Nyx Settings*) | RepairNX, TegraExplorer, Lockpick, Modchip, Hardwaretest |
 
@@ -58,7 +59,7 @@ Cheats: im Spiel Ultrahand öffnen, zu den Overlays wechseln und *Vela Cheats* w
 | --- | --- |
 | Up, Down | Reihenfolge ändern |
 | To Launch, To More Configs | in die andere Liste verschieben |
-| Delete | Eintrag löschen, nach einer Rückfrage. Dateien des Systems bleiben auf der Karte |
+| Delete | Eintrag löschen, nach zwei Rückfragen. Dateien des Systems bleiben auf der Karte |
 | Restore Originals | gelöschte Einträge von Vela zurückholen |
 
 Jede Änderung wird sofort gespeichert und bleibt bei Updates erhalten. Ein eingestellter Autostart folgt seinem Eintrag.
@@ -112,7 +113,7 @@ SD
 │   ├── exefs_patches/bootlogo/    Logo beim Systemstart
 │   └── contents/                  Systemmodule
 ├── bootloader/
-│   ├── hekate_ipl.ini             Eintrag unter Launch
+│   ├── hekate_ipl.ini             Einträge unter Launch
 │   ├── ini/                       Einträge unter More Configs und Tools
 │   ├── nyx.ini                    Farben des Menüs
 │   ├── bootlogo.bmp               Bootlogo mit Name und Version
@@ -133,7 +134,7 @@ pip install -r requirements.txt
 python build.py
 ```
 
-Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Für den Knopf *Tools*, den Installer und die Seite *Weitere Pakete* vorher `nyx/bauen.sh v6.5.6`, `update/bauen.sh` und `ultrahand/bauen.sh v2.6.5` ausführen, das braucht Docker.
+Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Vorher `nyx/bauen.sh v6.5.6` ausführen, das baut das Menü und den Start der originalen Firmware. Für den Installer und die Seite *Weitere Pakete* zusätzlich `update/bauen.sh` und `ultrahand/bauen.sh v2.6.5` ausführen. Alle drei brauchen Docker.
 
 | Datei | Zweck |
 | --- | --- |

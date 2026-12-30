@@ -273,6 +273,15 @@ def finish(name, version, repo):
     else:
         print("  Hinweis: dist/nyx.bin fehlt, das Pack enthält das unveränderte Menü von hekate.")
 
+    # Der Eintrag OFW startet nur dieses kleine Programm, gebaut von nyx/bauen.sh.
+    ofw = DIST / "OFW.bin"
+    if ofw.exists():
+        if not 32 <= ofw.stat().st_size <= 256:
+            raise BuildError("dist/OFW.bin hat eine unerwartete Größe")
+        put("bootloader/payloads/OFW.bin", ofw.read_bytes())
+    else:
+        raise BuildError("dist/OFW.bin fehlt, zuerst nyx/bauen.sh ausführen")
+
     # Der Installer spielt ein geladenes Update ein und startet hekate. Ultrahand und der
     # AIO-Switch-Updater bringen je ein eigenes Programm mit, das hier ersetzt wird.
     updater = built("update.bin")
@@ -373,8 +382,11 @@ def verify_downloader():
 def verify():
     """Bricht den Build ab, wenn eine Sicherheitsvorgabe verletzt ist."""
     main = SD / "bootloader/hekate_ipl.ini"
-    if re.findall(r"^\[(.+)\]$", main.read_text(), re.M) != ["config", "CFW emuMMC"]:
-        raise BuildError("Launch soll nur CFW emuMMC enthalten")
+    if re.findall(r"^\[(.+)\]$", main.read_text(), re.M) != ["config", "CFW emuMMC", "OFW"]:
+        raise BuildError("Launch soll genau CFW emuMMC und OFW enthalten")
+    ofw = re.findall(r"^(\w+)=", main.read_text().split("[OFW]\n")[1], re.M)
+    if ofw != ["payload", "icon"]:
+        raise BuildError("OFW darf nichts außer seinem Startprogramm laden")
     ini = "\n".join(path.read_text() for path in (main, *sorted((SD / "bootloader/ini").glob("*.ini"))))
     for section in re.split(r"^(?=\[)", ini, flags=re.M)[1:]:
         title = section.split("]")[0][1:]

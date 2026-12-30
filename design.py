@@ -270,9 +270,15 @@ def _update(line, ring, box):
     line((44, 118), (44, 150), (148, 150), (148, 118))
 
 
+def _console(line, ring, box):
+    box(30, 58, 162, 134, 18)
+    line((64, 62), (64, 130))
+    line((128, 62), (128, 130))
+
+
 def icons():
     yield "emummc_nobox", galaxy(192, 192, 92, background=None, weight=1.6)
-    for name, paint in (("repair", _repair), ("files", _files), ("key", _key), ("chip", _chip), ("pulse", _pulse), ("update", _update)):
+    for name, paint in (("repair", _repair), ("files", _files), ("key", _key), ("chip", _chip), ("pulse", _pulse), ("update", _update), ("ofw", _console)):
         yield f"{name}_nobox", _icon(paint)
 
 
@@ -288,7 +294,8 @@ if __name__ == "__main__":
     boot_image().convert("RGB").save(out / "logo.png")
     nyx_background().convert("RGB").save(out / "nyx.png")
     galaxy(308, 350, 148, weight=1.3).convert("RGB").save(out / "system.png")
-    sheet = Image.new("RGBA", (192 * 6, 192), (*NIGHT, 255))
-    for i, (_, icon) in enumerate(icons()):
+    symbols = list(icons())
+    sheet = Image.new("RGBA", (192 * len(symbols), 192), (*NIGHT, 255))
+    for i, (_, icon) in enumerate(symbols):
         sheet.alpha_composite(icon, (192 * i, 0))
     sheet.convert("RGB").save(out / "icons.png")
