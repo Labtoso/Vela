@@ -1,190 +1,219 @@
-"""Erzeugt die Soundpacks für Ultrahand: Klassik, Taster, Tropfen und Kalimba.
+"""Baut die Soundpacks: vier für Ultrahand und je eines für das HOME-Menü der fünf Komplett-Themes.
 
-Alle Töne werden berechnet, es gibt keine Aufnahmen und keine fremden Dateien. Das Ergebnis ist bei jedem
-Lauf gleich. "python klaenge.py" legt die Packs zum Anhören nach dist/klaenge/.
+Grundlage sind die Aufnahmen in aufnahmen/, Herkunft und Lizenzen stehen in docs/SOUNDS.md. Hier werden sie
+nur gestimmt, abgedämpft und zusammengesetzt. "python klaenge.py" legt die Packs nach dist/klaenge/.
 """
 import io
 import wave
 import zipfile
+from functools import cache
 from pathlib import Path
 
 import numpy as np
 
 RATE = 48000
 ZIP_TIME = (2020, 1, 1, 0, 0, 0)
+RECORDINGS = Path(__file__).resolve().parent / "aufnahmen"
 # Dateinamen, die Ultrahand erwartet, mit der Ziellautstärke in dB. tick und hold kommen am häufigsten
 # und sind deshalb leiser als der Rest.
 LOUDNESS = {"tick": -17, "hold": -22, "enter": -14, "exit": -15.5, "wall": -19, "on": -14, "off": -16,
             "settings": -15, "main_settings": -15, "move": -14, "notification": -15}
+# Dasselbe für das HOME-Menü: bewegen, Seite wechseln, wählen, zurück, Ende der Liste, Spiel starten,
+# Fenster öffnen, berühren, Taste, entsperren.
+HOME_LOUDNESS = {"fokus": -18, "seite": -18, "wahl": -15, "zurueck": -16, "rand": -18, "start": -14,
+                 "auf": -16, "tippen": -20, "taste": -16, "entsperrt": -14}
+# Gemessene Tonhöhe der Aufnahmen in Hertz. note() nimmt die nächstgelegene und stimmt sie um.
+PITCH = {
+    "marimba": {"F3": 349, "C4": 524, "G4": 783, "B4": 988, "C6": 2094},
+    "vibraphon": {"G3": 392, "D4": 588, "A4": 880, "C5": 1046, "E5": 1318},
+    "kalimba": {"G3": 396, "D4": 586, "F4": 718, "Cs5": 1145, "Fs5": 1460, "Gs5": 1668},
+    "harfe": {"D3": 294, "C4": 523, "E4": 657, "C5": 1046, "E5": 1317, "Fs5": 1480, "Gs5": 1660},
+    "epiano": {"E4": 330, "C5": 523, "Gs5": 830, "E6": 1318},
+    "balafon": {"C4": 520, "F4": 700, "C5": 1046, "F5": 1385},
+}
+SCALE = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
 
 def samples(ms):
     return int(round(RATE * ms / 1000))
 
 
-def ramp(ms):
-    """Zeitachse in Millisekunden."""
-    return np.arange(samples(ms)) * 1000 / RATE
+@cache
+def recording(name):
+    with wave.open(str(RECORDINGS / f"{name}.wav")) as file:
+        return np.frombuffer(file.readframes(file.getnframes()), "<i2") / 32768
 
 
-def rise(t, ms):
-    return 0.5 - 0.5 * np.cos(np.pi * np.clip(t / ms, 0, 1))
+def tune(y, ratio):
+    """Schneller oder langsamer abspielen, wie bei einem Tonband."""
+    if abs(ratio - 1) < 1e-4:
+        return y
+    padded = np.concatenate([y, np.zeros(len(y) // 4 + 64)])
+    size = int(round(len(padded) / ratio))
+    spectrum = np.fft.rfft(padded)
+    bins = size // 2 + 1
+    fitted = np.zeros(bins, complex)
+    fitted[:min(bins, len(spectrum))] = spectrum[:bins]
+    return np.fft.irfft(fitted, size)[:int(len(y) / ratio)] * size / len(padded)
 
 
-def glide(length, start, end, bend, decay, attack=1.0, overtone=0.0):
-    """Sinus, dessen Tonhöhe in "bend" ms von start nach end läuft und der mit "decay" ms ausklingt."""
-    t = ramp(length)
-    pitch = start * (end / start) ** np.clip(t / bend, 0, 1)
-    phase = 2 * np.pi * np.cumsum(pitch) / RATE
-    return (np.sin(phase) + overtone * np.sin(2 * phase)) * rise(t, attack) * np.exp(-t / decay)
+def damp(y, ms):
+    """Den Klang nach "ms" Millisekunden verstummen lassen, wie mit der Hand abgedämpft."""
+    y = y[:samples(ms)].copy()
+    hold = len(y) // 4
+    y[hold:] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, len(y) - hold))) ** 1.5
+    return y
 
 
-def ring(length, modes, attack=0.3):
-    """Angeschlagener Körper: (Hz, Stärke, Ausklang in ms) je Eigenton."""
-    t = ramp(length)
-    return sum(level * np.sin(2 * np.pi * hz * t / 1000) * np.exp(-t / decay) for hz, level, decay in modes) * rise(t, attack)
+def hit(name, ms, at=0, gain=1.0, ratio=1.0):
+    """Eine Aufnahme: Name, Länge, Einsatz in Millisekunden, Stärke, Geschwindigkeit."""
+    return at, gain * damp(tune(recording(name), ratio), ms)
 
 
-def noise(length, low, high, decay, seed, attack=0.2):
-    """Rauschen zwischen low und high Hz."""
-    n, t = samples(length), ramp(length)
-    raw = np.random.default_rng(seed).standard_normal(n + 512)
-    hz = np.fft.rfftfreq(n + 512, 1 / RATE)
-    shape = 1 / (1 + (low / np.maximum(hz, 1)) ** 4) / (1 + (hz / high) ** 4)
-    y = np.fft.irfft(np.fft.rfft(raw) * shape, n + 512)[256:256 + n]
-    return y / np.abs(y).max() * rise(t, attack) * np.exp(-t / decay)
+def note(instrument, tone, ms, at=0, gain=1.0):
+    """Ein Ton wie "G5" auf einem Instrument (A4 = 440 Hz)."""
+    hz = 440 * 2 ** ((SCALE[tone[0]] - 9 + 12 * (int(tone[-1]) - 4)) / 12)
+    nearest = min(PITCH[instrument], key=lambda key: abs(np.log(PITCH[instrument][key] / hz)))
+    return hit(f"{instrument}_{nearest}", ms, at, gain, hz / PITCH[instrument][nearest])
 
 
-def mix(*parts):
-    """(Beginn in ms, Stärke, Ton) zusammenlegen."""
-    out = np.zeros(max(samples(at) + len(y) for at, _, y in parts))
-    for at, level, y in parts:
-        out[samples(at):samples(at) + len(y)] += level * y
+def play(*hits):
+    out = np.zeros(max(samples(at) + len(y) for at, y in hits))
+    for at, y in hits:
+        out[samples(at):samples(at) + len(y)] += y
     return out
 
 
-# --- Klassik: runde, tiefe Doppeltöne ---------------------------------------
+PACKS = {
+    # Marimba, mit weichen Schlägeln gespielt und schnell abgedämpft
+    "Klassik": {
+        "tick": [note("marimba", "G5", 60)],
+        "hold": [note("marimba", "G5", 35)],
+        "enter": [note("marimba", "C5", 90), note("marimba", "G5", 150, 55)],
+        "exit": [note("marimba", "G5", 80), note("marimba", "C5", 140, 55)],
+        "on": [note("marimba", "G5", 80), note("marimba", "C6", 150, 60)],
+        "off": [note("marimba", "C6", 70), note("marimba", "G5", 130, 60)],
+        "wall": [note("marimba", "F4", 80)],
+        "move": [note("marimba", "D5", 80), note("marimba", "E5", 120, 50)],
+        "settings": [note("marimba", "C5", 80), note("marimba", "E5", 80, 50), note("marimba", "G5", 170, 100)],
+        "main_settings": [note("marimba", "G4", 90), note("marimba", "C5", 90, 55), note("marimba", "G5", 200, 110)],
+        "notification": [note("marimba", "G5", 110), note("marimba", "C6", 110, 90), note("marimba", "E6", 260, 180)],
+    },
+    # Mechanische Tastatur, einzelne Anschläge
+    "Taster": {
+        "tick": [hit("taste", 50)],
+        "hold": [hit("taste", 28)],
+        "enter": [hit("taste_enter", 66)],
+        "exit": [hit("taste_zurueck", 66)],
+        "on": [hit("taste", 50), hit("taste_enter", 66, 70)],
+        "off": [hit("taste_enter", 50), hit("taste_los", 49, 65)],
+        "wall": [hit("taste_dumpf", 60)],
+        "move": [hit("taste", 50), hit("taste_zurueck", 66, 60)],
+        "settings": [hit("leertaste", 63)],
+        "main_settings": [hit("leertaste", 63), hit("leertaste_los", 60, 85, 0.5)],
+        "notification": [hit("taste", 60), hit("taste", 60, 90), hit("leertaste", 63, 180)],
+    },
+    "Tropfen": {
+        "tick": [hit("tropfen_1", 45)],
+        "hold": [hit("tropfen_1", 25)],
+        "enter": [hit("tropfen_3", 90)],
+        "exit": [hit("tropfen_4", 100, ratio=0.85)],
+        "on": [hit("tropfen_3", 60), hit("tropfen_1", 90, 65)],
+        "off": [hit("tropfen_1", 50), hit("tropfen_4", 100, 60)],
+        "wall": [hit("bong", 80)],
+        "move": [hit("tropfen_2", 90, ratio=1.15)],
+        "settings": [hit("tropfen_4", 60), hit("tropfen_3", 60, 55), hit("tropfen_1", 100, 110)],
+        "main_settings": [hit("bong", 90), hit("tropfen_3", 110, 70)],
+        "notification": [hit("tropfen_3", 80), hit("tropfen_1", 80, 95), hit("tropfen_1", 130, 190, ratio=1.26)],
+    },
+    # Kalimba aus Tansania
+    "Kalimba": {
+        "tick": [note("kalimba", "D5", 60)],
+        "hold": [note("kalimba", "D5", 32)],
+        "enter": [note("kalimba", "D5", 100), note("kalimba", "A5", 200, 60)],
+        "exit": [note("kalimba", "A5", 90), note("kalimba", "D5", 180, 60)],
+        "on": [note("kalimba", "A5", 90), note("kalimba", "D6", 200, 65)],
+        "off": [note("kalimba", "D6", 80), note("kalimba", "A5", 160, 65)],
+        "wall": [note("kalimba", "G4", 90)],
+        "move": [note("kalimba", "G5", 80), note("kalimba", "A5", 140, 55)],
+        "settings": [note("kalimba", "D5", 90), note("kalimba", "G5", 90, 55), note("kalimba", "A5", 220, 110)],
+        "main_settings": [note("kalimba", "G4", 120), note("kalimba", "D5", 120, 60), note("kalimba", "A5", 260, 120)],
+        "notification": [note("kalimba", "A5", 130), note("kalimba", "D6", 130, 100), note("kalimba", "G6", 320, 200)],
+    },
+}
 
-def pop(start, end, decay=11, length=60):
-    return mix((0, 1, glide(length, start, end, 22, decay, 1.2, 0.22)), (0, 0.10, noise(4, 1800, 6000, 0.8, 11)))
-
-
-def snap(hz, seed):
-    return mix((0, 0.8, noise(8, 2500, 9000, 0.7, seed)), (0.3, 0.6, ring(24, [(hz, 1, 4.5), (hz * 1.62, 0.5, 2.2)])))
-
-
-def klassik():
-    return {
-        "tick": mix((0, 0.5, noise(4, 2500, 8000, 0.5, 1)), (0, 0.7, ring(16, [(1850, 1, 2.4), (3100, 0.4, 1.3)]))),
-        "hold": mix((0, 0.3, noise(3, 3000, 8000, 0.4, 2)), (0, 0.7, ring(12, [(2200, 1, 1.9)]))),
-        "enter": mix((0, 0.8, pop(330, 415)), (54, 1, pop(495, 660))),
-        "exit": mix((0, 0.8, pop(440, 370)), (54, 1, pop(330, 262))),
-        "wall": mix((0, 1, glide(55, 290, 205, 25, 10, 0.8, 0.4)), (0, 0.15, noise(5, 500, 1800, 1.2, 3))),
-        "on": mix((0, 0.7, snap(1500, 4)), (26, 1, snap(2450, 5))),
-        "off": mix((0, 0.7, snap(1900, 6)), (26, 1, snap(980, 7))),
-        "settings": mix((0, 0.8, snap(1250, 8)), (38, 1, pop(620, 780, 13))),
-        "main_settings": mix((0, 0.8, pop(392, 440)), (46, 0.9, pop(523, 587)), (92, 1, pop(698, 784, 22, 110))),
-        "move": mix((0, 0.9, glide(40, 470, 640, 30, 16, 2, 0.15)), (62, 1, glide(60, 740, 930, 22, 13, 1.5, 0.15))),
-        "notification": mix((0, 0.8, glide(130, 587, 587, 1, 42, 3, 0.18)), (92, 1, glide(230, 880, 880, 1, 58, 3, 0.18))),
-    }
-
-
-# --- Taster: mechanische Tastatur mit schwerem Gehäuse ------------------------
-
-def key(size, force, seed):
-    """size < 1 klingt nach großer Taste, > 1 nach kleiner. Erst der Auslöser, dann der Aufschlag."""
-    body = [(215, 0.9, 13), (430, 1, 11), (690, 0.75, 8), (1130, 0.5, 5), (1900, 0.28, 2.6), (3300, 0.16, 1.4)]
-    return mix((0, 0.22 * force, noise(5, 2600, 7500, 0.6, seed)),
-               (5, force, ring(62, [(hz * size, level, decay) for hz, level, decay in body])),
-               (5, 0.42 * force, noise(14, 350, 3200, 2.4, seed + 1)))
-
-
-def release(size, force, seed):
-    """Die Taste federt zurück: kürzer und heller."""
-    return mix((0, 0.5 * force, noise(8, 1200, 5200, 1.3, seed)),
-               (0, force, ring(30, [(620 * size, 0.8, 5), (1240 * size, 0.7, 3.5), (2300 * size, 0.4, 2)])))
-
-
-def taster():
-    return {
-        "tick": mix((0, 0.45, noise(5, 1500, 5500, 0.8, 20)), (0, 0.8, ring(24, [(520, 0.8, 5), (980, 0.8, 3.4), (2100, 0.4, 1.6)]))),
-        "hold": mix((0, 0.4, noise(4, 1800, 6000, 0.6, 21)), (0, 0.7, ring(14, [(1150, 0.8, 2.4), (2400, 0.4, 1.2)]))),
-        "enter": mix((0, 1, key(1.0, 1, 22)), (64, 0.42, release(1.05, 1, 24))),
-        "exit": mix((0, 0.5, release(0.9, 1, 26)), (34, 1, key(0.80, 1, 27))),
-        "wall": mix((0, 1, ring(60, [(190, 1, 12), (355, 0.9, 9), (610, 0.35, 5)])), (0, 0.25, noise(10, 250, 1200, 2.5, 29))),
-        "on": mix((0, 0.55, key(1.15, 1, 30)), (30, 1, release(1.5, 1, 32))),
-        "off": mix((0, 0.6, release(1.2, 1, 33)), (30, 1, key(0.92, 0.9, 34))),
-        "settings": mix((0, 0.7, key(1.2, 1, 36)), (58, 1, key(0.95, 1, 38))),
-        "main_settings": mix((0, 0.6, key(1.3, 1, 40)), (52, 0.75, key(1.1, 1, 42)), (112, 1, key(0.78, 1, 44))),
-        "move": mix((0, 0.8, release(0.85, 1, 46)), (44, 1, key(1.12, 1, 47))),
-        "notification": mix((0, 0.8, key(1.1, 1, 49)), (74, 0.7, key(1.25, 1, 51)), (165, 1, key(0.85, 1, 53)),
-                            (171, 0.5, ring(170, [(1318, 1, 42), (2637, 0.25, 20)], 1.5))),
-    }
-
-
-# --- Tropfen: Wasser in einer Schale -----------------------------------------
-
-def drop(start, end, decay=15, length=80):
-    """Eine Luftblase schwingt beim Schließen schneller, deshalb steigt der Ton."""
-    return mix((0, 1, glide(length, start, end, decay * 3, decay, 1.6, 0.06)), (0, 0.05, noise(5, 3500, 9000, 1, int(start))))
-
-
-def bowl(y, wet=0.22):
-    """Kurzer Nachhall der Schale."""
-    parts, soft = [(0, 1, y)], y
-    for step, at in enumerate((19, 31, 47, 68)):
-        soft = np.convolve(soft, np.ones(5 + 3 * step) / (5 + 3 * step), "same")
-        parts.append((at, wet * 0.62 ** step, soft))
-    return mix(*parts)
-
-
-def tropfen():
-    return {
-        "tick": drop(1150, 1750, 6.5, 34),
-        "hold": drop(1500, 2100, 4, 20),
-        "enter": bowl(mix((0, 0.75, drop(620, 980)), (62, 1, drop(860, 1560, 17)))),
-        "exit": bowl(mix((0, 0.75, drop(880, 1420)), (62, 1, drop(470, 760, 18)))),
-        "wall": drop(300, 390, 13, 60),
-        "on": bowl(mix((0, 0.5, drop(900, 1300, 8, 40)), (36, 1, drop(1250, 2150, 13)))),
-        "off": bowl(mix((0, 0.5, drop(1250, 1700, 8, 40)), (36, 1, drop(640, 900, 14)))),
-        "settings": bowl(mix((0, 0.7, drop(720, 1050, 11)), (48, 0.8, drop(980, 1400, 11)), (84, 0.6, drop(1500, 2200, 9)))),
-        "main_settings": bowl(mix((0, 1, drop(430, 720, 24, 120)), (78, 0.7, drop(1020, 1600, 13)), (122, 0.5, drop(1450, 2300, 11)))),
-        "move": bowl(mix((0, 0.8, drop(560, 900, 12)), (58, 1, drop(800, 1300, 13)))),
-        "notification": bowl(mix((0, 0.9, drop(660, 1000, 20, 100)), (110, 1, drop(990, 1500, 22, 110)), (205, 0.6, drop(1500, 2250, 16))), 0.3),
-    }
-
-
-# --- Kalimba: Metallzungen auf Holz ------------------------------------------
-
-D5, E5, FIS5, A5, H5, D6, E6, FIS6, A6 = 587.3, 659.3, 740.0, 880.0, 987.8, 1174.7, 1318.5, 1480.0, 1760.0
-
-
-def tine(hz, decay=48, length=190):
-    return mix((0, 1, ring(length, [(hz, 1, decay), (hz * 2.01, 0.16, decay * 0.5), (hz * 5.4, 0.14, 6), (hz * 8.9, 0.05, 2.5)], 0.8)),
-               (0, 0.30, ring(26, [(265, 1, 6), (410, 0.6, 4)])), (0, 0.10, noise(6, 1200, 5000, 1.2, int(hz))))
-
-
-def wood(hz, decay=5, length=30):
-    return mix((0, 1, ring(length, [(hz, 1, decay), (hz * 2.7, 0.35, decay * 0.45)], 0.4)), (0, 0.18, noise(5, 900, 4000, 0.9, int(hz))))
-
-
-def kalimba():
-    return {
-        "tick": wood(A5, 5.5, 34),
-        "hold": wood(D6, 3, 18),
-        "enter": mix((0, 0.7, tine(D5, 30)), (58, 1, tine(A5))),
-        "exit": mix((0, 0.7, tine(A5, 30)), (58, 1, tine(D5))),
-        "wall": mix((0, 1, wood(255, 9, 55)), (0, 0.5, ring(40, [(410, 1, 6)]))),
-        "on": mix((0, 0.5, wood(H5)), (30, 1, tine(D6, 34, 140))),
-        "off": mix((0, 0.5, wood(H5)), (30, 1, tine(E5, 30, 130))),
-        "settings": mix((0, 0.7, tine(FIS5, 28)), (52, 0.9, tine(H5, 40))),
-        "main_settings": mix((0, 0.75, tine(D5, 40)), (48, 0.75, tine(FIS5, 40)), (96, 0.8, tine(A5, 44)), (144, 0.9, tine(D6, 56, 220))),
-        "move": mix((0, 0.8, tine(E5, 22, 90)), (56, 1, tine(H5, 32, 130))),
-        "notification": mix((0, 0.8, tine(A5, 55)), (105, 0.8, tine(E6, 55)), (210, 1, tine(FIS6, 70, 280)), (210, 0.35, tine(D5, 70, 280))),
-    }
-
-
-PACKS = {"Klassik": klassik, "Taster": taster, "Tropfen": tropfen, "Kalimba": kalimba}
+THEMES = {
+    # Vibraphon
+    "vela": {
+        "fokus": [note("vibraphon", "C6", 60)],
+        "seite": [note("vibraphon", "G5", 60), note("vibraphon", "C6", 80, 45)],
+        "wahl": [note("vibraphon", "G5", 120), note("vibraphon", "D6", 300, 60)],
+        "zurueck": [note("vibraphon", "D6", 100), note("vibraphon", "G5", 260, 60)],
+        "rand": [note("vibraphon", "G4", 90)],
+        "start": [note("vibraphon", "G4", 700), note("vibraphon", "D5", 650, 80), note("vibraphon", "A5", 600, 160),
+                  note("vibraphon", "E6", 700, 240, 0.8)],
+        "auf": [note("vibraphon", "D5", 200), note("vibraphon", "A5", 320, 70)],
+        "tippen": [note("vibraphon", "G5", 45)],
+        "taste": [note("vibraphon", "A5", 130)],
+        "entsperrt": [note("vibraphon", "A5", 200), note("vibraphon", "D6", 200, 90), note("vibraphon", "E6", 500, 180)],
+    },
+    # Elektrisches Klavier mit einem trockenen Klick davor
+    "pulsar": {
+        "fokus": [hit("klick_3", 18)],
+        "seite": [hit("klick_3", 18), hit("klick_2", 11, 50)],
+        "wahl": [hit("klick_3", 18, 0, 0.6), note("epiano", "E5", 90), note("epiano", "B5", 220, 60)],
+        "zurueck": [hit("klick_3", 18, 0, 0.6), note("epiano", "B5", 80), note("epiano", "E5", 200, 60)],
+        "rand": [note("epiano", "E4", 80)],
+        "start": [note("epiano", "E4", 600), note("epiano", "B4", 500, 70), note("epiano", "E5", 450, 140),
+                  note("epiano", "G5", 400, 210), note("epiano", "B5", 600, 280)],
+        "auf": [note("epiano", "G5", 90), note("epiano", "A5", 240, 70)],
+        "tippen": [hit("klick_2", 11)],
+        "taste": [hit("schalter", 45)],
+        "entsperrt": [note("epiano", "E5", 90), note("epiano", "B5", 90, 80), note("epiano", "E6", 420, 160)],
+    },
+    # Holz und Kalimba
+    "fjell": {
+        "fokus": [hit("holzblock_leise", 45)],
+        "seite": [hit("holzblock_leise", 45), hit("holzblock", 60, 60, 0.8)],
+        "wahl": [hit("holzblock_leise", 40, 0, 0.4), note("kalimba", "G5", 320, 12)],
+        "zurueck": [hit("holzblock_leise", 40, 0, 0.4), note("kalimba", "D5", 280, 12)],
+        "rand": [hit("schlitztrommel_tief", 110)],
+        "start": [hit("schlitztrommel_hoch", 300, 0, 0.7), note("kalimba", "G4", 600, 60), note("kalimba", "D5", 550, 150),
+                  note("kalimba", "G5", 650, 240)],
+        "auf": [note("kalimba", "D5", 180), note("kalimba", "G5", 260, 75)],
+        "tippen": [hit("holzblock_leise", 28)],
+        "taste": [hit("klangholz", 60)],
+        "entsperrt": [note("kalimba", "D5", 160), note("kalimba", "G5", 160, 90), note("kalimba", "B5", 500, 180)],
+    },
+    # Harfe
+    "iris": {
+        "fokus": [note("harfe", "E6", 65)],
+        "seite": [note("harfe", "B5", 60), note("harfe", "E6", 80, 40)],
+        "wahl": [note("harfe", "E5", 150), note("harfe", "B5", 350, 55)],
+        "zurueck": [note("harfe", "B5", 120), note("harfe", "E5", 300, 55)],
+        "rand": [note("harfe", "D4", 90)],
+        "start": [note("harfe", tone, 750, 45 * step) for step, tone in enumerate(("D4", "A4", "D5", "E5", "A5", "D6", "E6"))],
+        "auf": [note("harfe", "A5", 160, 0), note("harfe", "D6", 160, 40), note("harfe", "E6", 300, 80)],
+        "tippen": [note("harfe", "E6", 35)],
+        "taste": [note("harfe", "D6", 100)],
+        "entsperrt": [note("harfe", "D5", 300), note("harfe", "A5", 300, 60), note("harfe", "D6", 300, 120),
+                      note("harfe", "A6", 500, 180)],
+    },
+    # Balafon und Klanghölzer
+    "mosaik": {
+        "fokus": [hit("klangholz", 40)],
+        "seite": [hit("klangholz", 40), hit("klangholz_hoch", 50, 50)],
+        "wahl": [note("balafon", "C5", 90), note("balafon", "F5", 220, 55)],
+        "zurueck": [note("balafon", "F5", 80), note("balafon", "C5", 200, 55)],
+        "rand": [hit("holzblock", 70, ratio=0.7)],
+        "start": [note("balafon", "C5", 300), note("balafon", "F5", 300, 70), note("balafon", "G5", 300, 140),
+                  note("balafon", "C6", 300, 210), note("balafon", "F6", 450, 280)],
+        "auf": [note("balafon", "F5", 100), note("balafon", "G5", 200, 60)],
+        "tippen": [hit("klangholz_hoch", 28)],
+        "taste": [hit("holzblock_hell", 60)],
+        "entsperrt": [note("balafon", "F5", 110), note("balafon", "C6", 110, 80), note("balafon", "F6", 350, 160)],
+    },
+}
 
 
 def loudness(y):
@@ -220,7 +249,7 @@ def wav(pcm):
 
 def pack(name):
     """Ein Soundpack als ZIP, wie Ultrahand es in config/ultrahand/.sounds erwartet."""
-    sounds = PACKS[name]()
+    sounds = {sound: play(*hits) for sound, hits in PACKS[name].items()}
     if set(sounds) != set(LOUDNESS):
         raise ValueError(f"Soundpack {name}: {sorted(set(sounds) ^ set(LOUDNESS))}")
     out = io.BytesIO()
@@ -232,6 +261,14 @@ def pack(name):
     return out.getvalue()
 
 
+def theme_files(theme):
+    """Die Töne eines Themes für das HOME-Menü: {Dateiname: Inhalt}."""
+    sounds = {sound: play(*hits) for sound, hits in THEMES[theme].items()}
+    if set(sounds) != set(HOME_LOUDNESS):
+        raise ValueError(f"Klänge für {theme}: {sorted(set(sounds) ^ set(HOME_LOUDNESS))}")
+    return {f"{sound}.wav": wav(finish(y, HOME_LOUDNESS[sound])) for sound, y in sorted(sounds.items())}
+
+
 if __name__ == "__main__":
     folder = Path(__file__).resolve().parent / "dist/klaenge"
     folder.mkdir(parents=True, exist_ok=True)
@@ -240,3 +277,7 @@ if __name__ == "__main__":
         (folder / f"{title}.zip").write_bytes(data)
         zipfile.ZipFile(io.BytesIO(data)).extractall(folder / title)
         print(f"{title:<9} {len(data) / 1024:.0f} KB")
+    for title in THEMES:
+        (folder / title).mkdir(exist_ok=True)
+        for file, data in theme_files(title).items():
+            (folder / title / file).write_bytes(data)
