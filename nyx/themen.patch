@@ -38,7 +38,7 @@ index b90270c..c7f392e 100644
  
  # Hardware.
 diff --git a/nyx/nyx_gui/frontend/gui.c b/nyx/nyx_gui/frontend/gui.c
-index d2e16a9..ac6461c 100644
+index d2e16a9..7409454 100644
 --- a/nyx/nyx_gui/frontend/gui.c
 +++ b/nyx/nyx_gui/frontend/gui.c
 @@ -20,6 +20,10 @@
@@ -346,7 +346,23 @@ index d2e16a9..ac6461c 100644
  	img_style.image.intense = LV_OPA_COVER;
  
  	// Parse ini boot entries and set buttons/icons.
-@@ -2188,6 +2012,24 @@ static void _create_tab_home(lv_theme_t *th, lv_obj_t *parent)
+@@ -1917,6 +1741,15 @@ ini_parsing:
+ 			}
+ 		}
+ 
++		// A payload whose icon is missing looks like one without an icon.
++		if (!bmp && payload)
++		{
++			bmp = icon_payload;
++
++			if (!icon_pl_custom)
++				img_colorize = true;
++		}
++
+ 		// Enable button.
+ 		lv_obj_set_opa_scale(launch_ctxt.btn[curr_btn_idx], LV_OPA_COVER);
+ 
+@@ -2188,6 +2021,24 @@ static void _create_tab_home(lv_theme_t *th, lv_obj_t *parent)
  
  	_create_text_button(th, NULL, btn_reload, SYMBOL_REFRESH" Reload", _create_mbox_reload);
  	lv_obj_align(btn_reload, btn_reboot, LV_ALIGN_OUT_LEFT_MID, 0, 0);
@@ -371,7 +387,7 @@ index d2e16a9..ac6461c 100644
  }
  
  static lv_res_t _save_options_action(lv_obj_t *btn)
-@@ -2316,8 +2158,13 @@ void nyx_check_ini_changes()
+@@ -2316,8 +2167,13 @@ void nyx_check_ini_changes()
  	}
  }
  
@@ -385,7 +401,7 @@ index d2e16a9..ac6461c 100644
  	if (tab_idx == 4) // Options.
  	{
  		lv_btn_set_action(status_bar.mid, LV_BTN_ACTION_CLICK, _save_options_action);
-@@ -2415,6 +2262,8 @@ static void _nyx_set_default_styles(lv_theme_t * th)
+@@ -2415,6 +2271,8 @@ static void _nyx_set_default_styles(lv_theme_t * th)
  	lv_color_t tmp_color = COLOR_HOS_TURQUOISE_EX(n_cfg.theme_color);
  	text_color = malloc(32);
  	s_printf(text_color, "#%06X", (u32)(tmp_color.full & 0xFFFFFF));
@@ -394,7 +410,7 @@ index d2e16a9..ac6461c 100644
  }
  
  lv_task_t *task_bpmp_clock;
-@@ -2453,8 +2302,9 @@ static void _nyx_main_menu(lv_theme_t * th)
+@@ -2453,8 +2311,9 @@ static void _nyx_main_menu(lv_theme_t * th)
  
  	if (hekate_bg)
  	{
@@ -406,7 +422,7 @@ index d2e16a9..ac6461c 100644
  	}
  
  	// Add tabview page to screen.
-@@ -2494,6 +2344,8 @@ static void _nyx_main_menu(lv_theme_t * th)
+@@ -2494,6 +2353,8 @@ static void _nyx_main_menu(lv_theme_t * th)
  	create_tab_options(th, tab_options);
  
  	lv_tabview_set_tab_act(tv, 1, false);
@@ -415,7 +431,7 @@ index d2e16a9..ac6461c 100644
  
  	// Create status bar.
  	_create_status_bar(th);
-@@ -2516,9 +2368,11 @@ static void _nyx_main_menu(lv_theme_t * th)
+@@ -2516,9 +2377,11 @@ static void _nyx_main_menu(lv_theme_t * th)
  	static lv_style_t line_style;
  	lv_style_copy(&line_style, &lv_style_plain_color);
  
@@ -428,7 +444,7 @@ index d2e16a9..ac6461c 100644
  
  	lv_cont_set_style(line, &line_style);
  	lv_obj_set_size(line, LV_HOR_RES - LV_DPI * 3 / 5, 1);
-@@ -2543,6 +2397,9 @@ static void _nyx_main_menu(lv_theme_t * th)
+@@ -2543,6 +2406,9 @@ static void _nyx_main_menu(lv_theme_t * th)
  	else if (n_cfg.home_screen)
  		_create_window_home_launch(NULL);
  
@@ -438,7 +454,7 @@ index d2e16a9..ac6461c 100644
  	if (!n_cfg.timeoffset)
  	{
  		lv_task_t *task_run_clock = lv_task_create(first_time_clock_edit, LV_TASK_ONESHOT, LV_TASK_PRIO_MID, NULL);
-@@ -2594,6 +2451,7 @@ void nyx_load_and_run()
+@@ -2594,6 +2460,7 @@ void nyx_load_and_run()
  
  	// Set hekate theme based on chosen hue.
  	lv_theme_t *th = lv_theme_hekate_init(n_cfg.theme_bg, n_cfg.theme_color, NULL);
@@ -446,7 +462,7 @@ index d2e16a9..ac6461c 100644
  	lv_theme_set_current(th);
  
  	// Create main menu
-@@ -2603,6 +2461,7 @@ void nyx_load_and_run()
+@@ -2603,6 +2470,7 @@ void nyx_load_and_run()
  	lv_img_set_src(jc_drv_ctx.cursor, &touch_cursor);
  	lv_obj_set_opa_scale(jc_drv_ctx.cursor, LV_OPA_TRANSP);
  	lv_obj_set_opa_scale_enable(jc_drv_ctx.cursor, true);
@@ -2478,7 +2494,7 @@ index 0000000..a60c95c
 +#endif
 diff --git a/nyx/nyx_gui/frontend/rescue.c b/nyx/nyx_gui/frontend/rescue.c
 new file mode 100644
-index 0000000..83dc498
+index 0000000..027c110
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/rescue.c
 @@ -0,0 +1,210 @@

@@ -1536,41 +1536,33 @@ def system_logo(t, offsets):
 ORIGINAL = "original"
 
 
-def original_files(switch_icon, offsets, look):
+def original_files(offsets):
     """Der Weg zurück: hekate, wie es ausgeliefert wird, und das Logo von Nintendo beim Systemstart.
 
-    Dateien, die hekate nicht lesen kann, behandelt es so, als wären sie nicht da. Damit kann ein Update
-    die Dateien von Vela zurücklegen, und der Ordner macht sie danach wieder unwirksam.
+    Dateien, die hekate nicht lesen kann, behandelt es so, als wären sie nicht da: Es zeigt dann sein eigenes Logo,
+    seinen Hintergrund und seine Symbole. Damit kann ein Update die Dateien von Vela zurücklegen, und der Ordner
+    macht sie danach wieder unwirksam.
     """
     nothing = bytes(64)
-    turquoise = (0, 255, 200)
-    icon_image = Image.new("RGBA", (192, 192), (*turquoise, 255))
-    icon_image.putalpha(_mask(switch_icon))
     files = {
         "bootloader/bootlogo.bmp": nothing,
         "bootloader/res/theme.ini": b"# Original\n",
         "bootloader/res/background.bmp": nothing,
         "bootloader/res/home.bmp": nothing,
     }
-    for name, image in design.icons(turquoise):
-        files[f"bootloader/res/{name}.bmp"] = design.bmp32(icon_image if name == "emummc_nobox" else image)
+    for name, _ in design.icons():
+        files[f"bootloader/res/{name}.bmp"] = nothing
     for build_id in offsets:
         files[f"atmosphere/exefs_patches/bootlogo/{build_id}.ips"] = b"PATCHEOF"
-    files["config/vela/installer.bin"] = look
+    # Das Update-Programm gibt es nur in Vela, hier in den Farben von hekate.
+    grey, turquoise = (45, 45, 45), (0, 255, 200)
+    files["config/vela/installer.bin"] = design.installer_assets(grey, (255, 255, 255), (168, 168, 168), turquoise, (74, 74, 74), grey,
+                                                                 colors=((255, 255, 255), turquoise, (0, 160, 126), (90, 90, 90)))
     return files
 
 
-def _mask(data):
-    """Deckkraft von icon_switch.bmp aus hekate, 32 Bit, von unten nach oben gespeichert."""
-    offset, width, height = struct.unpack_from("<I", data, 10)[0], *struct.unpack_from("<ii", data, 18)
-    if data[:2] != b"BM" or data[28] != 32 or width != 192 or abs(height) != 192:
-        raise ValueError("icon_switch.bmp von hekate hat ein neues Format")
-    image = Image.frombytes("RGBA", (192, 192), data[offset:offset + 192 * 192 * 4], "raw", "BGRA", 0, 1 if height < 0 else -1)
-    return image.getchannel("A")
-
-
 # Steht in jedem Theme-Ordner. Die App lädt ein Theme neu, wenn ihre eigene Nummer eine andere ist.
-STAND = 4
+STAND = 5
 STAND_FILE = "config/vela/theme_stand"
 
 # Was ein Theme bewegt, für die Infoseite in der App.
@@ -1580,7 +1572,7 @@ ABOUT = {
     "fjell": "Eine Wanderkarte. Die Höhenlinien fließen langsam zu den Gipfeln.",
     "iris": "Die Blende einer Kamera dreht sich und atmet dabei.",
     "mosaik": "Geometrische Fliesen drehen sich nacheinander um ein Viertel weiter.",
-    "original": "Der Weg zurück: HOME-Menü von Nintendo, hekate wie ausgeliefert, Ultrahand und Sphaira in ihren Farben.",
+    "original": "Alles wie ab Werk, ohne ein Bild oder eine Farbe von Vela.",
     "matrix": "Grüne Zeichen regnen herab, daneben eine Kommandozeile.",
     "blaupause": "Technische Zeichnung der Switch auf blauem Papier. Der Plotter fährt die Linien ab.",
     "papier": "Titelseite einer Zeitung. Die Schlagzeile zieht als Druckraster durch.",
@@ -1592,7 +1584,11 @@ ABOUT = {
 def about(t, original=False):
     """Zeilen der Infoseite: Überschrift und Text im Wechsel."""
     if original:
-        return ["Original", ABOUT[ORIGINAL], "Bleibt", "Das Pack selbst ändert sich nicht. Jedes Theme lässt sich danach wieder einschalten."]
+        return ["Original", ABOUT[ORIGINAL],
+                "HOME-Menü", "Das von Nintendo: Startseite, Sperrbildschirm, alle Seiten, Klänge und das Logo beim Systemstart.",
+                "hekate", "So wie es kommt: eigenes Startbild, grauer Hintergrund, Schrift, Farben und Symbole von hekate, keine Animation.",
+                "Außerdem", "Ultrahand und Sphaira mit ihren eigenen Farben und ohne Hintergrundbild.",
+                "Bleibt", "Alle Einträge und Knöpfe funktionieren weiter, auch Tools und Update/Install."]
     if t in HEKATE:
         return ["Bewegung", ABOUT[t.name], "Ändert", "Nur hekate und das Bild beim Einschalten: Startseite, Unterseiten, Schriften, Symbole und Auswahl.",
                 "Bleibt", "HOME-Menü, Ultrahand und Sphaira behalten ihr Theme."]
@@ -1751,7 +1747,7 @@ def home_source(name):
             if path == "stand" or path.startswith(f"klang/{name}/") or path.startswith(f"{name}_") and path.endswith(".nxtheme")}
 
 
-def pack_files(version, offsets, ultrahand_base, switch_icon):
+def pack_files(version, offsets, ultrahand_base):
     """Vela und Original kommen mit dem Pack, die übrigen Themes lädt die App einzeln.
 
     Zurück kommen die Dateien für die SD-Karte und je Theme der Inhalt seines ZIP. Vela liegt auf der Karte
@@ -1777,7 +1773,7 @@ def pack_files(version, offsets, ultrahand_base, switch_icon):
         single[t.name][f"config/sphaira/themes/{t.name}.ini"] = sphaira_ini(t)
     files.update(single["vela"])
     files.update({f"config/vela/themes/{ORIGINAL}/{path}": data
-                  for path, data in original_files(switch_icon, offsets, files["config/vela/installer.bin"]).items()})
+                  for path, data in original_files(offsets).items()})
     files[f"config/ultrahand/themes/{ORIGINAL}.ini"] = ultrahand_base.encode()
     files[f"config/sphaira/themes/{ORIGINAL}.ini"] = SPHAIRA_ORIGINAL
     return files, single

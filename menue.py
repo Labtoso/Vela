@@ -140,6 +140,37 @@ def cursor(t, size=5, radius=None):
     return {"FileName": "blyt/Cursor3.bflyt", "Patches": panes, "Materials": materials}
 
 
+# „Alle Software“: Rundung der Fläche und die vier Kacheln darauf als (x, y, Breite, Höhe, Drehung, Farbe).
+LAUNCHER = {
+    # Vier Sterne eines Sternbilds.
+    "vela": (100, ((-31, -16, 20, 20, 45, "accent"), (-4, 20, 32, 32, 45, "text"), (22, -10, 24, 24, 45, "accent"), (40, 30, 14, 14, 45, "accent"))),
+    # Ausschlag eines Signals.
+    "pulsar": (28, ((-33, 0, 11, 26, 0, "accent"), (-11, 0, 11, 72, 0, "text"), (11, 0, 11, 46, 0, "accent"), (33, 0, 11, 18, 0, "accent"))),
+    # Höhenlinien bis zum Gipfel.
+    "fjell": (52, ((0, -30, 88, 9, 0, "accent"), (0, -10, 64, 9, 0, "accent"), (0, 10, 40, 9, 0, "accent"), (0, 30, 16, 9, 0, "text"))),
+    # Vier Lamellen um eine Öffnung.
+    "iris": (100, ((-13, 25, 46, 15, 0, "accent"), (25, 13, 15, 46, 0, "accent"), (13, -25, 46, 15, 0, "accent"), (-25, -13, 15, 46, 0, "accent"))),
+    # Vier Fliesen ohne Fuge.
+    "mosaik": (0, ((-20, 20, 40, 40, 0, "accent"), (20, 20, 40, 40, 0, "line"), (-20, -20, 40, 40, 0, "text"), (20, -20, 40, 40, 0, "accent"))),
+}
+
+
+def launcher(t, item):
+    """Knopf „Alle Software“ neben den Spielen."""
+    radius, tiles = LAUNCHER[t.name]
+    soft = {"vela": 100, "pulsar": 6, "fjell": 5, "iris": 3, "mosaik": 0}[t.name]
+    patches = [tint("P_PictBase", t.button, 0xC0, radius)]
+    for i, (x, y, wide, high, turn, tone) in enumerate(tiles):
+        patches.append(tint(f"P_Pict_{i:02}", getattr(t, tone), 0xC0, soft, Position={"X": x, "Y": y, "Z": 0},
+                            Size={"X": wide, "Y": high}, Rotation={"X": 0, "Y": 0, "Z": turn}))
+    # Auswahlrahmen und Druck folgen der Form.
+    patches += [{"PaneName": name, "UsdPatches": [usd("S_RoundRadius", value, kind=2)]}
+                for name, value in (("P_BtnDecideKey", radius), ("P_BtnTouch", radius), ("P_Effect", radius), ("N_BtnFocusKey", radius and radius + 5))]
+    item["Patches"] = patches
+    item["Materials"] = white("P_PictBase", *(f"P_Pict_{i:02}" for i in range(4)))
+    item["AddGroups"].append({"GroupName": "Vela_Press", "Panes": ["N_DecideTouch"]})
+
+
 def home(t, layout):
     """Ergänzt die Anordnung des HOME-Menüs um Rahmenfarbe und Tastendruck."""
     files = {item["FileName"]: item for item in layout["Files"]}
@@ -157,6 +188,9 @@ def home(t, layout):
         # Taste und Berührung haben eigene Dateien. Fehlt eine in der Firmware, lässt der Installer sie aus.
         for event in ("Effect", "DecideKey", "DecideTouch"):
             layout["Anims"].append(motion(f"RdtBtn{name}_{event}", "Vela_Press", 28, moves))
+    launcher(t, files["blyt/RdtBtnFullLauncher.bflyt"])
+    layout["Anims"] += [motion(f"RdtBtnFullLauncher_{event}", "Vela_Press", 28, {"N_DecideTouch": PRESS[t.name][0]})
+                        for event in ("DecideKey", "DecideTouch")]
     layout["Files"][layout["Files"].index(files["blyt/Cursor3.bflyt"])] = cursor(t, 6, 48)
     more, anims = waiting(t)
     layout["Files"] += more

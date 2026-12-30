@@ -333,8 +333,7 @@ def finish(name, version, repo):
     if not offsets:
         raise BuildError("Keine Adressen für das System-Logo gefunden")
     ultrahand = fetch("https://raw.githubusercontent.com/ppkantorski/Ultrahand-Overlay/main/themes/classic.ini").decode()
-    switch_icon = (SD / "bootloader/res/icon_switch.bmp").read_bytes()
-    looks, single = themen.pack_files(version, offsets, ultrahand, switch_icon)
+    looks, single = themen.pack_files(version, offsets, ultrahand)
     for path, data in looks.items():
         put(path, data)
     # Die App lädt jedes Theme für sich, sobald man es einschaltet.

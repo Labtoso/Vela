@@ -489,7 +489,14 @@ void VelaPage::Apply()
 
 			// Ultrahand and Sphaira.
 			const std::string own = SD_PREFIX "/config/ultrahand/";
-			if (fs::Exists(own + "themes/" + look.Name + ".ini"))
+			if (original)
+			{
+				// Without this file Ultrahand has its own colors.
+				if (fs::Exists(own + "theme.ini"))
+					fs::Delete(own + "theme.ini");
+				SetIni(UltrahandConfig, "ultrahand", "current_theme", "default");
+			}
+			else if (fs::Exists(own + "themes/" + look.Name + ".ini"))
 			{
 				fs::WriteFile(own + "theme.ini", fs::OpenFile(own + "themes/" + look.Name + ".ini"));
 				SetIni(UltrahandConfig, "ultrahand", "current_theme", look.Name);
