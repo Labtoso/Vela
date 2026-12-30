@@ -5,6 +5,7 @@ import numpy as np
 from PIL import Image
 
 MAGIC = 0x564F4D56
+TURNED = 0x4E525456  # wie MAGIC, aber die Zeilen laufen wie auf dem hochkant verbauten Bildschirm
 JOIN = 4  # kürzere Lücken zwischen zwei Stücken werden mitgespeichert
 
 
@@ -67,8 +68,11 @@ def _delta(before, now, fixed):
     return b"".join(out)
 
 
-def pack(draw, count, keep=(), colors=256, period=33):
-    """draw(n) zeichnet Bild n. Gibt das erste Bild und die Datei mit allen Übergängen zurück."""
+def pack(draw, count, keep=(), colors=256, period=33, turned=False):
+    """draw(n) zeichnet Bild n. Gibt das erste Bild und die Datei mit allen Übergängen zurück.
+
+    turned legt die Bilder gedreht ab, dann liegen ihre Zeilen im Bildspeicher am Stück.
+    """
     first = np.asarray(draw(0).convert("RGB"))
     keep = list(dict.fromkeys(tuple(c) for c in keep))
     samples = []
@@ -92,7 +96,12 @@ def pack(draw, count, keep=(), colors=256, period=33):
     for index in indexed:
         index[~moving] = 0
 
-    fixed = np.pad(np.cumsum(~moving, axis=1), ((0, 0), (1, 0)))
+    home = first.copy()
+    home[moving] = palette[indexed[0][moving]]
+    still = ~moving
+    if turned:
+        indexed, still = [np.ascontiguousarray(index.T[::-1]) for index in indexed], still.T[::-1]
+    fixed = np.pad(np.cumsum(still, axis=1), ((0, 0), (1, 0)))
     parts = [_delta(indexed[i - 1], indexed[i], fixed) for i in range(count)]
     head = 16 + 1024 + 4 * len(parts)
     starts, at = [], head
@@ -100,19 +109,19 @@ def pack(draw, count, keep=(), colors=256, period=33):
         starts.append(at)
         at += len(part)
     shades = [0xFF000000 | int(r) << 16 | int(g) << 8 | int(b) for r, g, b in palette]
-    data = struct.pack("<4I256I", MAGIC, len(parts), at, period, *shades) + struct.pack(f"<{len(starts)}I", *starts) + b"".join(parts)
+    data = struct.pack("<4I256I", TURNED if turned else MAGIC, len(parts), at, period, *shades) + struct.pack(f"<{len(starts)}I", *starts) + b"".join(parts)
 
-    home = first.copy()
-    home[moving] = palette[indexed[0][moving]]
     return Image.fromarray(home, "RGB"), data
 
 
 def unpack(home, data):
     """Spielt die Datei wie nyx/motion.c ab, zum Prüfen."""
-    count = struct.unpack_from("<4I", data)[1]
+    magic, count = struct.unpack_from("<2I", data)
     colors = np.frombuffer(data, "<u4", 256, 16)
     palette = np.stack((colors >> 16 & 255, colors >> 8 & 255, colors & 255), 1).astype(np.uint8)
     picture = np.asarray(home).copy()
+    if magic == TURNED:
+        picture = np.ascontiguousarray(picture.swapaxes(0, 1)[::-1])
     for n in [*range(1, count), 0]:
         at, changed = struct.unpack_from("<I", data, 16 + 1024 + 4 * n)[0], 0
         while (y := struct.unpack_from("<H", data, at)[0]) != 0xFFFF:
@@ -123,7 +132,7 @@ def unpack(home, data):
                 picture[y, x:x + length] = palette[np.frombuffer(data, np.uint8, length, at + 4)]
                 at += 4 + (length + 1 & ~1)
                 changed += length
-        yield picture, changed
+        yield (np.ascontiguousarray(picture[::-1].swapaxes(0, 1)) if magic == TURNED else picture), changed
 
 
 # ---------------------------------------------------------------- Ultrahand

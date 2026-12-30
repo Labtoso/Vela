@@ -13,6 +13,8 @@
 
 #include "installer.h"
 #include "paket.h"
+#include "oberflaeche.h"
+#include "takt.h"
 
 void gfx_printf(const char *text, ...) { puts(text); }
 sdmmc_storage_t sd_storage;
@@ -58,7 +60,21 @@ void *ff_memalloc(UINT n) { return malloc(n); }
 void ff_memfree(void *p) { free(p); }
 
 u32 get_tmr_ms() { return now; }
-void msleep(u32 ms) { now += ms; }
+u32 get_tmr_us() { return now * 1000; }
+
+// Statt der Unterbrechung: Mit jedem Schritt der Arbeit ist ein Bild fällig, gezeichnet wird in Stücken.
+static bool running, held;
+static u32 beats;
+void takt_start() { running = true; }
+void takt_stop() { running = false; }
+void takt_hold(bool hold) { held = hold; }
+void takt_work()
+{
+	if (!running || held) return;
+	if (beats++ % 3 == 0) ui_due();
+	ui_paint(0);
+}
+void takt_wait(u32 ms) { while (ms--) { now++; for (int i = 0; i < 40; i++) takt_work(); } }
 void jc_init_hw() {}
 void jc_deinit() {}
 int touch_power_on() { return 1; }

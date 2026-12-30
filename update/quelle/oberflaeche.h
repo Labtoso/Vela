@@ -13,4 +13,5 @@ void ui_sprite(int x, int y, u32 sprite, u32 color, u32 back);
 int  ui_text_width(u32 font, const char *text);
 void ui_text(int x, int y, u32 font, u32 color, u32 back, u32 align, const char *text);
 void ui_logo(u32 percent);
-void ui_tick(u32 now);
+void ui_due();            // The panel has finished a picture.
+void ui_paint(u32 limit); // Moves the logo on, stops after about limit microseconds.

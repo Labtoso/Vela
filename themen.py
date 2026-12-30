@@ -26,8 +26,7 @@ from leinwand import Canvas, fit, font, icon, mix, rgb, width_of
 TOP, BOTTOM = 64, 656  # dazwischen gehört hekate die Startseite
 
 MEGRIM = ("Megrim.ttf",)
-JURA = ("Jura.ttf", 500)
-JURA_LIGHT = ("Jura.ttf", 300)
+VOLTAIRE = ("themes/Voltaire.ttf",)
 SOMETYPE = ("themes/SometypeMono.ttf", 500)
 SOMETYPE_BOLD = ("themes/SometypeMono.ttf", 600)
 FAMILJEN = ("themes/FamiljenGrotesk.ttf", 500)
@@ -161,15 +160,15 @@ def vela_home(c, t):
     c.text(54, 196, "Vela", MEGRIM, 104, t.text, space=6, stroke=1.7)
     c.circle(82, 322, 27, fill=t.accent)
     icon(c, "launch", 83, 322, 22, t.on_accent)
-    c.text(128, 344, "Launch", ("Jura.ttf", 400), 66, t.text)
+    c.text(128, 346, "Launch", VOLTAIRE, 74, t.text)
     areas = {"launch": (40, 262, 380, 120)}
     for i, (key, label) in enumerate((("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC"))):
         x = 56 + i * 396
         c.line([(x, 470), (x + 376, 470)], t.line, 1.5)
         icon(c, key, x + 15, 516, 30, t.accent, 2.6)
-        c.text(x + 48, 527, label, JURA, 33, t.text)
+        c.text(x + 48, 529, label, VOLTAIRE, 39, t.text)
         areas[key] = (x, 471, 376, 92)
-    return areas | foot(c, t, JURA)
+    return areas | foot(c, t, VOLTAIRE, 27, 629)
 
 
 def vela_back(c, t):
@@ -1014,7 +1013,7 @@ def plakat_mark(c, t):
 
 KOMPLETT = (
     Theme("vela", "Vela", 0x000000, 0x14110F, 0x1D1917, 0x3A2413, 0x3B342F, 0xF2EDE8, 0xA39B93, 0xF27A1A, 0x000000,
-          JURA, vela_home, vela_back, vela_boot),
+          VOLTAIRE, vela_home, vela_back, vela_boot),
     Theme("pulsar", "Pulsar", 0x080C18, 0x0F1730, 0x141E3C, 0x24365F, 0x34456E, 0xE6EEFC, 0x8C9ABA, 0x7DB8FF, 0x080C18,
           SOMETYPE, pulsar_home, pulsar_back, pulsar_boot, mono=SOMETYPE, radius=2),
     Theme("fjell", "Fjell", 0x0D1714, 0x15231E, 0x1B2D27, 0x34472F, 0x3A5046, 0xEEF2E6, 0x97A89D, 0xCFDC74, 0x0D1714,
@@ -1430,7 +1429,7 @@ SPHAIRA_ORIGINAL = b"[meta]\nname=Original\nauthor=Sphaira\nversion=1.0.0\ninher
 TITLE_FACES = {"pulsar": SOMETYPE_BOLD, "fjell": FAMILJEN_BOLD, "iris": KRONA, "mosaik": JOST_BOLD}
 
 
-LOGO_SECONDS, LOGO_RATE = 6, 12
+LOGO_SECONDS, LOGO_RATE = 6, 60  # so schnell wie der Bildschirm
 
 
 def _logo_moment(t, k):
@@ -1463,7 +1462,7 @@ def installer(t):
         return Path(design.__file__).parent / "assets" / spec[0], size, list(spec[1:]) or None, 0
 
     count = LOGO_SECONDS * LOGO_RATE
-    logo, moving = bewegung.pack(lambda n: _logo_moment(t, n / count), count, [rgb(t.bg), rgb(t.accent)], 48, 1000 // LOGO_RATE)
+    logo, moving = bewegung.pack(lambda n: _logo_moment(t, n / count), count, [rgb(t.bg), rgb(t.accent)], 48, 17, turned=True)
     if t.name == "vela":
         return design.installer_assets(emblem=logo, motion=moving)
     title = TITLE_FACES[t.name]
@@ -1557,7 +1556,7 @@ def home_front(t):
         c = Canvas(back=back)
         for i in range(4):
             c.circle(74 + i * 61, 76, 25, fill=mix(tile, accent, 0.25 * i if t else 0))
-        c.text(1160, 86, "12:30", JURA, 28, text, "rs")
+        c.text(1160, 86, "12:30", VOLTAIRE, 32, text, "rs")
         c.rect(1180, 66, 34, 18, line=text, width=2)
         if t:
             for i in range(4):

@@ -3,8 +3,15 @@
 
 #include <string.h>
 
+#include <utils/util.h>
+
 #define WIDTH  1280
 #define HEIGHT 720
+#ifdef __arm__
+#define FAST __attribute__((target("arm"))) // Faster than Thumb, the code lies in IRAM.
+#else
+#define FAST
+#endif
 #define DIMMED 120 // Part of the logo that is still to come.
 
 typedef struct __attribute__((packed))
@@ -19,7 +26,9 @@ typedef struct __attribute__((packed))
 	u32 motion;  // 0 if the logo stands still
 } header_t;
 
-// Pictures of the moving logo, each only holds the pixels that change. The last one leads back to the first.
+// Pictures of the moving logo, each only holds the pixels that change. The first one leads back from the last.
+// Rows of u16 line, u16 spans. Spans are u16 start, u16 length and the pixels, padded to 2 bytes. Line 0xFFFF ends it.
+// The lines run like those of the panel, so that every span is one piece of the framebuffer.
 typedef struct __attribute__((packed))
 {
 	u32 magic, frames, size, period;
@@ -33,7 +42,11 @@ typedef struct __attribute__((packed)) { u16 width, height; } sprite_t;
 static u32 *_fb;
 static u8 *_assets;
 static const motion_t *_motion;
-static u32 _lit, _frame, _last;
+static bool _shown;                      // The logo is on the screen and may move.
+static u32 _palette[256];                // Here instead of in the file, IRAM is faster.
+static const u16 *volatile _row;         // Where the picture that is being drawn goes on.
+static u32 _frame;
+static volatile u32 _due;
 static const header_t *_header;
 
 // The panel is mounted upright, so the picture is turned by 90 degrees.
@@ -60,13 +73,14 @@ bool ui_init(u32 *framebuffer, u8 *assets, u32 size)
 		return false;
 
 	// Assets of older versions have no such field, their logo starts right there.
+	const motion_t *motion = (const motion_t *)(assets + _header->motion);
 	_motion = NULL;
-	if (_header->logo >= sizeof(header_t) && _header->motion && _header->motion + sizeof(motion_t) < size)
+	if (_header->logo >= sizeof(header_t) && _header->motion && _header->motion + sizeof(motion_t) < size &&
+		motion->magic == 0x4E525456 && motion->size <= size - _header->motion && motion->frames >= 2 &&
+		sizeof(motion_t) + motion->frames * 4 < motion->size && _header->logo_x + _header->logo_width <= WIDTH)
 	{
-		_motion = (const motion_t *)(assets + _header->motion);
-		if (_motion->magic != 0x564F4D56 || _motion->size > size - _header->motion || _motion->frames < 2 ||
-			sizeof(motion_t) + _motion->frames * 4 > _motion->size)
-			_motion = NULL;
+		memcpy(_palette, motion->colors, sizeof(_palette));
+		_motion = motion;
 	}
 	return true;
 }
@@ -80,7 +94,9 @@ void ui_box(int x, int y, int width, int height, u32 color)
 
 void ui_clear()
 {
-	ui_box(0, 0, WIDTH, HEIGHT, COLOR_BACK);
+	// A moving logo simply goes on.
+	u32 left = _shown ? _header->logo_x + _header->logo_width : 0;
+	ui_box(left, 0, WIDTH - left, HEIGHT, COLOR_BACK);
 }
 
 static void _shape(int x, int y, int width, int height, const u8 *alpha, u32 color, u32 back)
@@ -133,57 +149,83 @@ void ui_text(int x, int y, u32 font, u32 color, u32 back, u32 align, const char 
 	}
 }
 
-// The galaxy lights up from the core to its arms.
+// The galaxy lights up from the core to its arms. If it moves, it is bright all the time.
 void ui_logo(u32 percent)
 {
+	if (_shown)
+		return;
+
 	const u32 *pixel = (const u32 *)(_assets + _header->logo);
 	const u8 *order = _assets + _header->order;
 	u32 back = _header->colors[COLOR_BACK];
-	_lit = percent;
 
 	for (u32 j = 0; j < _header->logo_height; j++)
 		for (u32 i = 0; i < _header->logo_width; i++, pixel++, order++)
 			if (*order != 0xFF)
-				_pixel(_header->logo_x + i, _header->logo_y + j, *order <= percent ? *pixel : _mix(back, *pixel, DIMMED));
+				_pixel(_header->logo_x + i, _header->logo_y + j, _motion || *order <= percent ? *pixel : _mix(back, *pixel, DIMMED));
+	_shown = _motion != NULL;
 }
 
-static void _logo_pixel(u32 x, u32 y)
+// The panel starts with a new picture. If something was in the way, up to three are made up for.
+void ui_due()
 {
-	u32 at = y * _header->logo_width + x;
-	u32 color = ((const u32 *)(_assets + _header->logo))[at];
-	bool lit = _assets[_header->order + at] <= _lit;
-	_pixel(_header->logo_x + x, _header->logo_y + y, lit ? color : _mix(_header->colors[COLOR_BACK], color, DIMMED));
+	if (_shown && _due < 3)
+		_due++;
 }
 
-// Moves the logo on when it is time. Called often, also while files are being copied.
-void ui_tick(u32 now)
+// Goes on with the moving logo for about as many microseconds. This runs inside of an interrupt.
+void FAST ui_paint(u32 limit)
 {
-	if (!_motion || now - _last < _motion->period)
-		return;
-	_last = now;
-	_frame = (_frame + 1) % _motion->frames;
+	u32 start = get_tmr_us();
+	const u16 *end = (const u16 *)((const u8 *)_motion + (_motion ? _motion->size : 0));
+	u32 *screen = _fb + (WIDTH - _header->logo_x - _header->logo_width) * HEIGHT + _header->logo_y;
 
-	u32 *picture = (u32 *)(_assets + _header->logo);
-	u32 at = _motion->start[_frame], size = _motion->size;
-	const u8 *data = (const u8 *)_motion;
-	while (at + 4 <= size)
+	while (_shown)
 	{
-		u32 y = *(const u16 *)(data + at), spans = *(const u16 *)(data + at + 2);
-		at += 4;
-		if (y >= _header->logo_height)
-			return;
-		while (spans-- && at + 4 <= size)
+		const u16 *row = _row;
+		if (!row)
 		{
-			u32 x = *(const u16 *)(data + at), length = *(const u16 *)(data + at + 2);
-			at += 4;
-			if (x + length > _header->logo_width || at + length > size)
+			if (!_due)
 				return;
-			for (u32 i = 0; i < length; i++)
-			{
-				picture[y * _header->logo_width + x + i] = _motion->colors[data[at + i]];
-				_logo_pixel(x + i, y);
-			}
-			at += (length + 1) & ~1u;
+			_due--;
+			_frame = _frame + 1 < _motion->frames ? _frame + 1 : 0;
+			u32 at = _motion->start[_frame];
+			row = (const u16 *)((const u8 *)_motion + at);
+			if (at & 1 || at >= _motion->size)
+				break;
 		}
+
+		u32 line = *row++;
+		if (line == 0xFFFF)
+			row = NULL;
+		else if (line >= _header->logo_width || row >= end)
+			break;
+		else
+		{
+			u32 *to = screen + line * HEIGHT;
+			for (u32 spans = *row++; spans; spans--)
+			{
+				if (row + 2 > end)
+					goto damaged;
+				u32 from = *row++, length = *row++;
+				const u8 *pixel = (const u8 *)row;
+				row += (length + 1) / 2;
+				if (from + length > _header->logo_height || row > end)
+					goto damaged;
+				for (u32 *out = to + from, *stop = out + length; out < stop;)
+					*out++ = _palette[*pixel++];
+			}
+			if (row >= end)
+				break;
+		}
+		_row = row;
+		if (get_tmr_us() - start >= limit)
+			return;
 	}
+	if (!_shown)
+		return;
+
+damaged: // The picture stays as it is.
+	_shown = false;
+	_motion = NULL;
 }

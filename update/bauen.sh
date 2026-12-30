@@ -25,6 +25,8 @@ SUMMEN
 # Kopieren, Entpacken und Zeichnen sollen schnell sein, der Rest klein.
 cat >> "$work/payload/Makefile" <<'REGEL'
 $(BUILDDIR)/$(TARGET)/installer/%.o: CFLAGS += -O2
+# Siehe takt.c.
+LDFLAGS += -Wl,--wrap=bpmp_mmu_maintenance,--wrap=irq_handler
 REGEL
 # Docker Hub antwortet manchmal kurz nicht.
 for pause in 10 30 60 0; do

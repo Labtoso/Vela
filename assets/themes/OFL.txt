@@ -11,6 +11,7 @@ RozhaOne.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com
 SchibstedGrotesk.ttf: Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)
 ShareTechMono.ttf: Copyright (c) 2012, Carrois Type Design, Ralph du Carrois (post@carrois.com www.carrois.com), with Reserved Font Name 'Share'
 SometypeMono.ttf: Copyright 2018 The Sometype Mono Project Authors (https://github.com/googlefonts/sometype-mono)
+Voltaire.ttf: Copyright 2011 The Voltaire Project Authors (https://github.com/SorkinType/Voltaire)
 
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

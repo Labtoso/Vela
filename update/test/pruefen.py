@@ -75,7 +75,7 @@ def moving_assets():
         ImageDraw.Draw(image).ellipse((x - 40, y - 40, x + 40, y + 40), fill=(90, 160, 210))
         return image
 
-    logo, motion = bewegung.pack(draw, 8, [(0, 0, 0), (90, 160, 210)], 16, 60)
+    logo, motion = bewegung.pack(draw, 8, [(0, 0, 0), (90, 160, 210)], 16, 17, turned=True)
     return design.installer_assets(accent=(90, 160, 210), emblem=logo, motion=motion)
 
 

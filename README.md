@@ -169,4 +169,4 @@ Versionen folgen dem Muster `1.0.0`. Die letzte Stelle zählt jeder Lauf selbst 
 - Das Logo beim Systemstart ist an die Firmware gebunden. Für eine neue Firmware erscheint das Nintendo-Logo, bis [switch-logo-patcher](https://github.com/friedkeenan/switch-logo-patcher) sie kennt. Das Bootlogo mit Version ist davon unabhängig.
 - Themes für das Home-Menü brauchen nach jedem Firmware-Update neue Patches.
 
-Alle Programme gehören ihren Autoren und stehen unter deren Lizenzen. Schriften: Megrim und Jura sowie die in [`assets/themes`](assets/themes), alle SIL Open Font License. Die Anordnung des HOME-Menüs in [`assets/home`](assets/home) stammt von Migush und Zhi aus den Themezer Layouts, MPL-2.0. Symbole der Konsole und des Zahnrads: hekate, GPL-2.0. Entpacker im Installer: miniz, MIT.
+Alle Programme gehören ihren Autoren und stehen unter deren Lizenzen. Schriften: Megrim sowie die in [`assets/themes`](assets/themes), alle SIL Open Font License. Die Anordnung des HOME-Menüs in [`assets/home`](assets/home) stammt von Migush und Zhi aus den Themezer Layouts, MPL-2.0. Symbole der Konsole und des Zahnrads: hekate, GPL-2.0. Entpacker im Installer: miniz, MIT.

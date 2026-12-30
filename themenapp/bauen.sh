@@ -19,7 +19,7 @@ cp "$root"/themenapp/erzeugt/* "$app/source/SwitchThemesCommon/Generated/"
 cp "$root"/themenapp/quelle/* "$app/source/Pages/"
 rm -rf "$app/romfs/preview"
 cp "$work"/patches/systemPatches/*.ips "$app/romfs/patches/"
-cp "$root/assets/Jura.ttf" "$app/romfs/"
+cp "$root/assets/themes/Voltaire.ttf" "$app/romfs/"
 python3 "$root/themen.py" --app "$app/romfs/vela"
 mv "$app/romfs/vela/symbol.jpg" "$app/SwitchThemesNX.jpg"
 

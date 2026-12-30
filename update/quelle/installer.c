@@ -12,6 +12,7 @@
 
 #include "oberflaeche.h"
 #include "paket.h"
+#include "takt.h"
 
 #define UPDATE   "config/vela/update.zip"
 #define ASSETS   "config/vela/installer.bin"
@@ -63,7 +64,9 @@ static u32 _wait(bool second, u32 limit)
 	u32 start = get_tmr_ms(), free_since = 0, press;
 	while (true)
 	{
+		takt_hold(true);
 		press = _pressed(second);
+		takt_hold(false);
 		if (press && free_since)
 			return press;
 		if (press)
@@ -72,8 +75,7 @@ static u32 _wait(bool second, u32 limit)
 			free_since = 1;
 		if (limit && get_tmr_ms() - start > limit)
 			return PRESS_YES;
-		ui_tick(get_tmr_ms());
-		msleep(10);
+		takt_wait(10);
 	}
 }
 
@@ -91,6 +93,7 @@ static void _screen(const char *title, u32 logo)
 	ui_clear();
 	ui_logo(logo);
 	ui_text(COLUMN, 210, FONT_TITLE, COLOR_TEXT, COLOR_BACK, ALIGN_LEFT, title);
+	takt_start();
 }
 
 static void _line(u32 number, const char *text)
@@ -126,11 +129,6 @@ static void _number(u32 value, char *text)
 	while (count)
 		*text++ = digits[--count];
 	*text = 0;
-}
-
-static void _work()
-{
-	ui_tick(get_tmr_ms());
 }
 
 static void _progress(u32 percent, const char *path)
@@ -198,8 +196,13 @@ static u8 *_load_assets(const package_t *package, bool has_package, u32 *size)
 	entry_t entry;
 	if (theme_folder("theme", THEMES, path))
 	{
+		// The new version of the theme fits to this program, the one on the card may be older.
 		strcat(path, "/" ASSETS);
-		u8 *own = file_load(path, size);
+		u8 *own = NULL;
+		if (has_package && package_find(package, path, &entry))
+			own = package_extract(&entry, malloc(entry.size), *size = entry.size);
+		if (!own)
+			own = file_load(path, size);
 		if (own)
 			return own;
 	}
@@ -223,7 +226,7 @@ void installer_run(u32 *framebuffer, void (*show)(), void (*hide)())
 	if (!ui_init(framebuffer, assets, asset_size))
 		return;
 
-	package_work = _work;
+	package_work = takt_work;
 	jc_init_hw();
 	if (!valid)
 	{
@@ -237,6 +240,7 @@ void installer_run(u32 *framebuffer, void (*show)(), void (*hide)())
 		_clean_up();
 		_remove_entry();
 		_wait(false, 0);
+		takt_stop();
 		hide();
 		return;
 	}
@@ -295,6 +299,7 @@ void installer_run(u32 *framebuffer, void (*show)(), void (*hide)())
 		_button(COLUMN, "A", "Noch einmal", true);
 		_button(SECOND_X, "B", "Zu hekate", false);
 	}
+	takt_stop();
 	hide();
 }
 

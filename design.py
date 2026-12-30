@@ -14,7 +14,7 @@ CORE = (250, 196, 140)
 BONE = (242, 237, 232)
 ASH = (163, 155, 147)
 FONT = Path(__file__).parent / "assets" / "Megrim.ttf"
-TEXT_FONT = Path(__file__).parent / "assets" / "Jura.ttf"
+TEXT_FONT = Path(__file__).parent / "assets" / "themes" / "Voltaire.ttf"
 SCALE = 4
 
 
@@ -163,7 +163,7 @@ def installer_assets(back=NIGHT, text=BONE, soft=ASH, accent=EMBER, track=(42, 3
     order_at = add(bytes(order))
 
     fonts = []
-    for path, size, weight, stroke in faces or ((FONT, 66, None, 1.6), (TEXT_FONT, 132, 400, 0), (TEXT_FONT, 31, 600, 0), (TEXT_FONT, 24, 600, 0)):
+    for path, size, weight, stroke in faces or ((FONT, 66, None, 1.6), (TEXT_FONT, 150, None, 0), (TEXT_FONT, 36, None, 0), (TEXT_FONT, 28, None, 0)):
         face = ImageFont.truetype(str(path), size)
         if weight:
             face.set_variation_by_axes(weight if isinstance(weight, list) else [weight])

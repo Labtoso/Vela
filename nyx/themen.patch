@@ -521,10 +521,10 @@ index 7022c3c..eb8a45c 100644
  
 diff --git a/nyx/nyx_gui/frontend/look.c b/nyx/nyx_gui/frontend/look.c
 new file mode 100644
-index 0000000..d505245
+index 0000000..8b1cba5
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/look.c
-@@ -0,0 +1,474 @@
+@@ -0,0 +1,477 @@
 +/*
 + * Reads bootloader/res/theme.ini and applies it to Nyx.
 + *
@@ -547,6 +547,7 @@ index 0000000..d505245
 +#include "gui.h"
 +#include "look.h"
 +#include "motion.h"
++#include "nav.h"
 +#include <libs/fatfs/ff.h>
 +#include <libs/lvgl/lv_themes/lv_theme_hekate.h>
 +#include <libs/lvgl/lv_draw/lv_draw.h>
@@ -941,12 +942,20 @@ index 0000000..d505245
 +
 +/* Effects */
 +
-+static lv_obj_t *fx_cursor, *fx_tabs, *fx_newest;
++static lv_obj_t *fx_cursor, *fx_tabs;
 +
 +static bool _home_visible()
 +{
-+	// Windows and message boxes come after everything the home page consists of.
-+	return lv_tabview_get_tab_act(fx_tabs) == 1 && lv_obj_get_child(lv_scr_act(), NULL) == fx_newest;
++	if (lv_tabview_get_tab_act(fx_tabs) != 1)
++		return false;
++
++	// Windows and message boxes are newer than the tabs. Only the cursor of the Joy-Con is as well.
++	lv_obj_t *obj = NULL;
++	while ((obj = lv_obj_get_child(lv_scr_act(), obj)) && obj != fx_tabs)
++		if (obj != nav_cursor() && !(lv_obj_get_opa_scale_enable(obj) && lv_obj_get_opa_scale(obj) == LV_OPA_TRANSP))
++			return false;
++
++	return true;
 +}
 +
 +static void _motion_task(void *param)
@@ -963,12 +972,6 @@ index 0000000..d505245
 +
 +static void _start_effects(void *param)
 +{
-+	fx_newest = lv_obj_get_child(lv_scr_act(), NULL);
-+
-+	// A message can already be open, for example the question for the time.
-+	while (fx_newest && lv_obj_get_style(fx_newest) == &mbox_darken)
-+		fx_newest = lv_obj_get_child(lv_scr_act(), fx_newest);
-+
 +	if (home_moves)
 +		lv_task_create(_motion_task, home_moves, LV_TASK_PRIO_LOW, NULL);
 +	if (fx_cursor)
@@ -995,7 +998,7 @@ index 0000000..d505245
 +		lv_obj_set_pos(fx_cursor, look.cursor.x - HOME_LEFT, look.cursor.y - HOME_TOP);
 +	}
 +
-+	// The cursor of the Joy-Con is created after the menu.
++	// Only once the menu is on the screen.
 +	if (fx_cursor || home_moves)
 +		lv_task_once(lv_task_create(_start_effects, LV_TASK_ONESHOT, LV_TASK_PRIO_LOW, NULL));
 +}
@@ -1062,7 +1065,7 @@ index 0000000..14566a6
 +#endif
 diff --git a/nyx/nyx_gui/frontend/motion.c b/nyx/nyx_gui/frontend/motion.c
 new file mode 100644
-index 0000000..d90d1cc
+index 0000000..88eabab
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/motion.c
 @@ -0,0 +1,220 @@
@@ -1158,12 +1161,12 @@ index 0000000..d90d1cc
 +	const u16 *data = (const u16 *)((u8 *)file + start);
 +	const u16 *end  = (const u16 *)((u8 *)file + file->size);
 +
-+	while (data + 2 <= end)
++	while (data < end)
 +	{
 +		u32 line = *data++;
-+		if (line == ROW_END)
++		if (line == ROW_END) // The last two bytes of the file.
 +			return true;
-+		if (line >= MOTION_LINES)
++		if (line >= MOTION_LINES || data >= end)
 +			return false;
 +
 +		u32 *to_picture = picture_data + line * MOTION_WIDTH;
@@ -1314,10 +1317,10 @@ index 0000000..a2e9ca5
 +#endif
 diff --git a/nyx/nyx_gui/frontend/nav.c b/nyx/nyx_gui/frontend/nav.c
 new file mode 100644
-index 0000000..e270d47
+index 0000000..81471fb
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/nav.c
-@@ -0,0 +1,817 @@
+@@ -0,0 +1,822 @@
 +/*
 + * Joy-Con control: D-Pad and stick jump from button to button, the other
 + * stick moves a free cursor.
@@ -2008,6 +2011,11 @@ index 0000000..e270d47
 +	return y > 0 ? DIR_DOWN : DIR_UP;
 +}
 +
++lv_obj_t *nav_cursor()
++{
++	return nav.cursor;
++}
++
 +void nav_init(lv_indev_t *indev, lv_obj_t *cursor, lv_obj_t *tabs)
 +{
 +	nav.indev  = indev;
@@ -2137,10 +2145,10 @@ index 0000000..e270d47
 +}
 diff --git a/nyx/nyx_gui/frontend/nav.h b/nyx/nyx_gui/frontend/nav.h
 new file mode 100644
-index 0000000..4fc0588
+index 0000000..a60c95c
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/nav.h
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,20 @@
 +/*
 + * Copyright (c) 2026 Labtoso
 + *
@@ -2156,6 +2164,7 @@ index 0000000..4fc0588
 +#include <libs/lvgl/lvgl.h>
 +
 +void nav_init(lv_indev_t *indev, lv_obj_t *cursor, lv_obj_t *tabs);
++lv_obj_t *nav_cursor();
 +void nav_touched();                                          // The screen is in use, hide the frame.
 +void nav_read(jc_gamepad_rpt_t *pad, lv_indev_data_t *data);
 +
