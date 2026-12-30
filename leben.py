@@ -16,8 +16,8 @@ from leinwand import mix, rgb
 
 SHEET = 1024
 LENGTH = 60000  # höchstens so viele Bilder zu 1/60 Sekunde läuft die Animation, danach atmet das Bild nur noch, siehe Leben.cpp
-BUDGET = 180_000  # und höchstens so viele Bytes zusammen. Das HOME-Menü hält fünf solche Dateien im Speicher, mit 2 MB und mit 520 KB stürzte es ab
-PANES = 40  # und höchstens so viele gezeichnete Flächen. Beide Abstürze hatten 107 bis 209, die Dateigröße allein war es nicht
+BUDGET = 180_000  # und höchstens so viele Bytes zusammen. Mit 2 MB und mit 520 KB stürzte das HOME-Menü ab
+PANES = 30  # und höchstens so viele gezeichnete Flächen. Beide Abstürze hatten 107 bis 209 und lagen in Nintendos Animationsteil
 PICTURE = 1280 * 720 // 2  # so viele Bytes hat ein gewöhnliches Hintergrundbild, der Bogen bekommt nicht mehr
 TOLERANCE = 1.5  # Faktor auf die Abweichung in Bildpunkten, die unten bei jeder Bewegung steht
 X, Y, TURN, WIDE, HIGH, ALPHA = "x", "y", "r", "w", "h", "a"
@@ -156,8 +156,8 @@ class Scene:
             row["t"] = {str(TARGETS[k]): [[round(f, 2), round(v, 4), round(s, 7)] for f, v, s in part[k]] if isinstance(part[k], list)
                         else round(part[k], 4) for k in TARGETS}
             rows.append(row)
-        # Drei Dateien bekommen alle Runden, die zwei seltenen nur eine.
-        rounds = max(1, min(LENGTH // self.loop, (BUDGET // max(self.keys() * 12, 1) - 2) // 3))
+        # Drei Dateien bewegen die Flächen, in den zwei seltenen blendet das Bild nur ein.
+        rounds = max(1, min(LENGTH // self.loop, BUDGET // max(self.keys() * 12, 1) // 3))
         return json.dumps({"back": "FF{2:02X}{1:02X}{0:02X}".format(*self.back), "white": self.sheet.place("voll"),
                            "loop": self.loop, "rounds": rounds, "parts": rows}, separators=(",", ":"))
 
@@ -215,13 +215,14 @@ def vela(t):
     """Das Logo als räumliches Gebilde: Es schwenkt um den Kern, Licht läuft vom Kern nach außen.
 
     Die Linien liegen auf senkrechten Streifen, die wie ein gefaltetes Band schwenken. So reichen sechs Flächen
-    statt einer je Linie. Die Sterne bleiben einzeln und rund.
+    statt einer je Linie. Die kleinsten Sterne liegen mit darauf, die anderen bleiben einzeln und rund.
     """
     s = Scene(t.bg, 840)
     s.sheet.array("kreis", lambda x, y: 60 - np.hypot(x - 64, y - 64), 128)
     light, unit, tilt, fine = 0.66, 2.35, math.radians(-27), 1.65
     core, near, far, wire = (mix(0, v, light) for v in (design.CORE, design.EMBER, design.CLAY, design.WIRE))
     cuts = [-302, -200, -100, 0, 100, 200, 302]
+    small = {star for star in design.STARS if star[2] < 6.5 and min(abs(star[0] - cut) for cut in cuts) > star[2] + 1}
 
     def color(px):
         return mix(near, far, min(max((abs(px) / 300 - 0.25) / 0.7, 0), 1))
@@ -237,6 +238,9 @@ def vela(t):
             (x, y), r = at_(px, py), (size + 4) * z
             if d.im.mode == "L":
                 d.ellipse((x - r, y - r, x + r, y + r), fill=0)
+            if (px, py, size) in small:
+                r = size * z
+                d.ellipse((x - r, y - r, x + r, y + r), fill=tone(color(px)))
 
     whole = paint((round(612 * fine), round(160 * fine)), fine, wire, drawing)
     for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
@@ -272,6 +276,8 @@ def vela(t):
                 todo.append(b)
 
     for px, py, size in design.STARS:
+        if (px, py, size) in small:
+            continue
         width, moves = 2 * size * unit * 64 / 60, bool(px or py)
         big = fit(lambda k: place(px, py, k)[2], s.loop, 0.05) if moves else 1
         s.add("kreis", width, width, color(px) if moves else core, parent=base,
@@ -374,7 +380,7 @@ def fjell(t):
             cover, body = (np.clip(v * 4 + 0.5, 0, 1).reshape(size, 4, size, 4).mean((1, 3)) for v in (gap, gap - thick))
             colors = np.array(line, float) + (np.array(rgb(t.bg), float) - np.array(line, float)) * body[..., None]
             s.sheet.picture(f"gipfel{i}_{size}", Image.fromarray(np.rint(colors).astype(np.uint8)), Image.fromarray(np.rint(cover * 255).astype(np.uint8)))
-    flow, step = 2, 0.17
+    flow, step = 2, 0.2
     for slot in range(-flow, 6):
         for i, (px, py, wide, high) in enumerate(PEAKS):
             def cut(k):
@@ -387,7 +393,7 @@ def fjell(t):
                 return wide * 0.98 * math.sqrt(math.log(rise / here)) if rise > here else 0.0
 
             most = max(radius(k / 60) for k in range(61))
-            if most < 14:
+            if most < 40:
                 continue
             alpha = 255
             if slot < 0:

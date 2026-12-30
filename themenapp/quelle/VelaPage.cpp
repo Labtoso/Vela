@@ -1,6 +1,7 @@
 #include "VelaPage.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <format>
@@ -91,6 +92,13 @@ namespace
 	}
 
 	// What matters in the newest crash report of the home menu, once for every report. It fits on one photo.
+	// The first ones hold what the function was called with, the later ones what it was working on.
+	bool Register(const std::string& key)
+	{
+		constexpr std::array shown = { "X[00]", "X[01]", "X[02]", "X[03]", "X[08]", "X[19]", "X[20]", "X[21]", "X[22]" };
+		return std::ranges::find(shown, key) != shown.end();
+	}
+
 	std::string CrashReport()
 	{
 		const std::string seen = Root + "home/bericht", folder = SD_PREFIX "/atmosphere/crash_reports";
@@ -117,7 +125,7 @@ namespace
 			std::getline(words >> std::ws, key, ':');
 			std::getline(words >> std::ws, rest);
 			const bool call = key.starts_with("ReturnAddress");
-			if (call && ++calls > 12)
+			if (call && ++calls > 16)
 				continue;
 			// Inside of a module only the distance to its start says something.
 			const auto from = rest.find('('), to = rest.find(')');
@@ -125,8 +133,8 @@ namespace
 				rest = rest.substr(from + 1, to - from - 1);
 			if (call)
 				out += (calls == 1 ? "Aufrufe: " : ", ") + rest;
-			else if (key == "Result" || key == "Type" || key == "Fault Address" || key == "PC" || key == "LR" || key == "X[00]" || key == "X[01]")
-				out += key + ": " + rest + "\n";
+			else if (key == "Result" || key == "Type" || key == "Fault Address" || key == "PC" || key == "LR" || Register(key))
+				out += key + ": " + rest + (key.starts_with("X[") && key != "X[03]" && key != "X[22]" ? "  " : "\n");
 		}
 		return out + "\n\n" + newest + ", " + Firmware() + ", " + ReadText(Root + "home/versuch");
 	}

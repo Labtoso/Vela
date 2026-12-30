@@ -20,6 +20,12 @@ namespace
 	constexpr u8 PaneAlpha = 16;
 	constexpr u16 Longest = 64000; // Frames
 
+	// These two hardly ever play. There the picture only fades in and breathes, its pieces need no memory for them.
+	bool Rare(const std::string& animation)
+	{
+		return animation.ends_with("StarterEnter.bflan") || animation.ends_with("HideCnt.bflan");
+	}
+
 	std::string NameOf(size_t part)
 	{
 		return std::format("Vela_{:03}", part);
@@ -183,7 +189,7 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 
 	// The animations that show the menu and move its background. After that they go on for minutes.
 	std::vector<std::pair<std::string, std::unique_ptr<Bflan>>> animations;
-	std::vector<std::string> groups;
+	std::vector<std::string> groups, moving; // All of them and those that move the pieces.
 	for (const auto& [name, data] : menu.files)
 	{
 		if (!name.starts_with("anim/RdtBase_") || !name.ends_with(".bflan"))
@@ -194,6 +200,8 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 		if (!moves || !head || moves->Flags || std::ranges::none_of(moves->Entries, [](const auto& entry) { return entry.Name == Behind; }))
 			continue;
 		groups.insert(groups.end(), head->Groups.begin(), head->Groups.end());
+		if (!Rare(name))
+			moving.insert(moving.end(), head->Groups.begin(), head->Groups.end());
 		animations.emplace_back(name, std::move(animation));
 	}
 	if (animations.empty())
@@ -208,7 +216,7 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 	const u16 material = BflytPatcher(layout).AddBgMat(texture);
 	auto root = Carrier({ .Name = Root, .Width = 1280, .Height = 720 });
 	std::vector<Panes::PanePtr> panes;
-	std::vector<std::string> names = { Root };
+	std::vector<std::string> names;
 
 	for (size_t i = 0; i < Parts.size(); i++)
 	{
@@ -234,7 +242,10 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 		auto own = std::dynamic_pointer_cast<Panes::Grp1Pane>(pane);
 		if (!own)
 			throw std::runtime_error(group);
-		if (std::ranges::find(own->Panes, Root) == own->Panes.end())
+		if (std::ranges::find(own->Panes, Root) != own->Panes.end())
+			continue;
+		own->Panes.push_back(Root);
+		if (std::ranges::find(moving, group) != moving.end())
 			own->Panes.insert(own->Panes.end(), names.begin(), names.end());
 	}
 	menu.files[Menu] = layout.SaveFile();
@@ -243,8 +254,7 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 	{
 		auto moves = const_cast<Pai1Section*>(animation->FindSectionByType<Pai1Section>());
 		moves->FrameSize = Longest;
-		// These two hardly ever play, so the memory goes to the others.
-		const int rounds = name.ends_with("StarterEnter.bflan") || name.ends_with("HideCnt.bflan") ? 1 : Rounds;
+		const int rounds = Rare(name) ? 0 : Rounds;
 
 		// Fades together with Nintendo's background.
 		PaiEntry fade;
@@ -280,7 +290,7 @@ void Leben::Einbauen(SARC::SarcData& menu, const std::string& texture) const
 		fade.Tags.push_back(std::move(breath));
 		moves->Entries.push_back(std::move(fade));
 
-		for (size_t i = 0; i < Parts.size(); i++)
+		for (size_t i = 0; rounds && i < Parts.size(); i++)
 		{
 			PaiEntry entry;
 			entry.Name = NameOf(i);
