@@ -85,7 +85,7 @@ def from_github(entry):
         raise BuildError(f"{len(hits)} Treffer: {[a['name'] for a in release['assets']]}")
     url, nro = hits[0]["browser_download_url"], entry.get("nro")
     # Rollende Releases heißen immer gleich, dort zählt das Datum.
-    version = release["tag_name"] if re.search(r"\d", release["tag_name"]) else hits[0]["updated_at"][:10]
+    version = entry.get("version") or (release["tag_name"] if re.search(r"\d", release["tag_name"]) else hits[0]["updated_at"][:10])
     if nro and not url.lower().endswith(".zip"):
         return version, [f"download {quote(url)} {quote('/' + nro)}"]
     names = zipfile.ZipFile(io.BytesIO(fetch(url))).namelist()
@@ -352,7 +352,7 @@ def updater_page(known):
         if len(hits) == 1:
             name = ".".join(map(str, version))
             text += [f"[Firmware {name}]", *firmware_steps(name, hits[0])]
-    text += text_box("Hinweis", "Ein Wechsel auf eine ältere Firmware kann das emuMMC unbrauchbar machen. Vorher in hekate sichern.",
+    text += GAP + text_box("Hinweis", "Ein Wechsel auf eine ältere Firmware kann das emuMMC unbrauchbar machen. Vorher in hekate sichern.",
                      f"Das Pack unterstützt höchstens {newest}.")
     (OUT / "updater.ini").write_text("\n".join(text), encoding="utf-8")
     (OUT / "changelog.ini").write_text("\n".join(changelog()), encoding="utf-8")

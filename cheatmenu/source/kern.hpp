@@ -825,7 +825,12 @@ private:
             if (R_FAILED(dmntchtToggleCheat(cheat.slot))) return "Atmosphère lehnt den Cheat ab";
         } else {
             u32 slot = 0;
-            if (R_FAILED(dmntchtAddCheat(&def, true, &slot))) return "Kein Platz mehr, erst andere ausschalten";
+            // Cheat-Dateien im Spielordner belegen Plätze, auch wenn ihre Cheats aus sind.
+            while (R_FAILED(dmntchtAddCheat(&def, true, &slot))) {
+                auto idle = std::find_if(cheats.rbegin(), cheats.rend(), [](const Cheat &c) { return c.slot > 0 && !c.on; });
+                if (idle == cheats.rend() || R_FAILED(dmntchtRemoveCheat(idle->slot))) return "Kein Platz mehr, erst andere ausschalten";
+                idle->slot = -1;
+            }
             cheat.slot = slot;
         }
         cheat.on = true;
@@ -1082,7 +1087,7 @@ private:
         // Die Datei ist voll: ausgeschaltete Cheats, die auch in der Datenbank stehen, dürfen gehen.
         std::erase_if(list, [&](const Chunk &c) {
             return !c.master && !names.count(c.name) && std::any_of(cheats.begin(), cheats.end(), [&](const Cheat &x) {
-                return x.stored && !x.on && x.slot > 0 && x.name == c.name.substr(0, 63); });
+                return x.stored && !x.on && x.name == c.name.substr(0, 63); });
         });
         writeAll(list, names);
     }

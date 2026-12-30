@@ -181,18 +181,21 @@ def romfs_file(nro, name):
 
 
 def replace_romfs_file(nro, name, content):
-    """Tauscht eine Datei im RomFS einer NRO an Ort und Stelle aus. Sie darf nur kleiner werden."""
-    old = romfs_file(nro, name)
-    if len(content) > len(old) or nro.count(old) != 1:
-        raise BuildError(f"{name} passt nicht an die Stelle in der NRO")
+    """Tauscht eine Datei im RomFS einer NRO aus. Der neue Inhalt kommt ans Ende, wo das RomFS aufhört."""
+    romfs_file(nro, name)
     size = struct.unpack_from("<I", nro, 0x18)[0]
-    base = size + struct.unpack_from("<Q", nro, size + 0x28)[0]
-    table = base + struct.unpack_from("<Q", nro, base + 0x38)[0]
-    entry = nro.index(struct.pack("<I", len(name)) + name.encode(), table) - 28
-    out = bytearray(nro)
-    struct.pack_into("<Q", out, entry + 16, len(content))
-    start = nro.index(old)
-    out[start:start + len(old)] = content.ljust(len(old), b"\0")
+    begin, length = struct.unpack_from("<QQ", nro, size + 0x28)
+    base = size + begin
+    if base + length != len(nro):
+        raise BuildError("Das RomFS steht nicht am Ende der NRO")
+    table, _, data = struct.unpack_from("<QQQ", nro, base + 0x38)
+    entry = nro.index(struct.pack("<I", len(name)) + name.encode(), base + table) - 28
+    out = bytearray(nro) + bytes(-(length - data) % 16)
+    struct.pack_into("<QQ", out, entry + 8, len(out) - base - data, len(content))
+    out += content
+    struct.pack_into("<Q", out, size + 0x30, len(out) - base)
+    if romfs_file(out, name) != content:
+        raise BuildError(f"{name} ließ sich nicht in die NRO schreiben")
     return bytes(out)
 
 

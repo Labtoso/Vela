@@ -134,6 +134,7 @@ Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Für de
 | [`nyx/`](nyx) | Änderung am Menü von hekate (GPL-2.0) und das Skript, das es baut |
 | [`update/`](update) | Installer, der ein geladenes Update aus hekate heraus einspielt (GPL-2.0, Grundlage ist TegraExplorer), mit Prüfung an nachgebauten SD-Karten |
 | [`ultrahand/`](ultrahand) | Änderung an Ultrahand für die Seite *Weitere Pakete* (GPL-2.0) |
+| [`cheatsupdater/`](cheatsupdater) | Anpassung des Cheats Updaters an heutige Firmware (GPL-3.0), nachladbar über den Vela-Downloader |
 | [`mirror.toml`](mirror.toml) | Archive, die für die Konsole umgepackt werden |
 
 Der Build bricht ab, wenn ein Starteintrag keine emuMMC erzwingt, die Seriennummer nicht ausgeblendet wird oder die DNS-Sperre fehlt.

@@ -8,6 +8,7 @@
 # nro     Ziel, wenn es um eine einzelne Datei geht (auch aus einem ZIP heraus)
 #         Ohne nro wird das ZIP in das Hauptverzeichnis der SD-Karte entpackt.
 # ordner  Ziel, wenn das ZIP nur den Inhalt des App-Ordners enthält
+# version feste Nummer, wenn das Release eine andere trägt
 # teile   Bestandteile aus pack.toml, zum erneuten Laden
 # neustart  Hinweis, dass erst ein Neustart das Programm aktiviert
 # lager   Archiv aus mirror.toml, das hier als ZIP bereitliegt
@@ -44,6 +45,14 @@ gruppe = "Homebrew Apps"
 name = "Awoo Installer"
 repo = "Huntereb/Awoo-Installer"
 asset = '(?i)^awoo.*\.zip$'
+
+[[apps]]
+gruppe = "Homebrew Apps"
+name = "Cheats Updater"
+repo = "Labtoso/Vela"
+asset = '^Cheats-Updater\.nro$'
+version = "1.2.2"
+nro = "switch/switch-cheats-updater/switch-cheats-updater.nro"
 
 [[apps]]
 gruppe = "Homebrew Apps"
