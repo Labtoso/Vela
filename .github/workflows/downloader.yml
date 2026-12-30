@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +33,8 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements.txt
       - run: python downloader.py
+      # Die Seite Vela Updater holt sich diese drei aus dem Release, dort gibt es keinen Zwischenspeicher.
+      - run: gh release upload "$(sed -n 's/^version=//p' downloader/stand.ini)" downloader/{updater,changelog,stand}.ini --clobber
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

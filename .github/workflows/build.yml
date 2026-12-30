@@ -57,7 +57,9 @@ jobs:
 
       - name: Listen für den Downloader
         if: steps.check.outputs.changed == 'true'
-        run: python downloader.py
+        run: |
+          python downloader.py
+          cp downloader/{updater,changelog,stand}.ini dist/
 
       - name: Menü von hekate bauen
         if: steps.check.outputs.changed == 'true'
@@ -114,5 +116,5 @@ jobs:
       - name: Veröffentlichen
         if: steps.check.outputs.changed == 'true'
         run: |
-          gh release create "$VERSION" dist/*.zip dist/*.sha256 dist/Vela-Installer.bin dist/Cheats-Updater.nro \
+          gh release create "$VERSION" dist/*.zip dist/*.sha256 dist/Vela-Installer.bin dist/Cheats-Updater.nro dist/{updater,changelog,stand}.ini \
             --target "$(git rev-parse HEAD)" --title "Vela $VERSION" --latest --notes-file dist/notes.md

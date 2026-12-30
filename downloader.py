@@ -5,6 +5,7 @@ Lässt sich eine Quelle nicht auflösen, bleibt ihr letzter bekannter Stand erha
 """
 import io
 import json
+import os
 import re
 import sys
 import tomllib
@@ -263,6 +264,7 @@ def firmware_url(limit, known):
 TABLE = [";mode=table", ";background=false", ";alignment=left", ";spacing=5", ";gap=16", ";wrapping_mode=word", ";section_text_color=text"]
 GAP = ["[gap]", ";mode=table", ";background=false", ";gap=30", ""]
 UPDATE = "/config/vela/update.zip"
+NEW = os.environ.get("VERSION")      # beim Bauen: die Version, die gleich veröffentlicht wird
 BOOT = "/switch/.packages/Vela-Downloader/boot_package.ini"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
 
@@ -290,6 +292,8 @@ def firmware_steps(version, url):
 def changelog():
     """Neuerungen je Version aus den Commit-Texten."""
     releases = [r for r in api("github.com", f"{REPO}/releases?per_page=30") if re.fullmatch(r"\d\.\d+\.\d+", r["tag_name"])]
+    if NEW and all(r["tag_name"] != NEW for r in releases):
+        releases.append({"tag_name": NEW, "created_at": "9999"})
     releases.sort(key=lambda r: r["created_at"], reverse=True)
     commits = api("github.com", f"{REPO}/commits?per_page=100")
     text = [";title=Neueste Änderungen", ""]
@@ -323,7 +327,7 @@ def updater_page(known):
     newest, url = firmware_url(limit, known)
     hoc = fetch(HOC_VERSION.format(versions["Horizon OC"])).decode().strip()
     tuned = supported_firmware(hoc)
-    pack = api("github.com", f"{REPO}/releases/latest")["tag_name"]
+    pack = NEW or api("github.com", f"{REPO}/releases/latest")["tag_name"]
     installed = f"matching_ini_val /config/vela/version.ini vela version {pack}"
     text = [";title=Vela Updater", "", "[@CFW Pack]", *heading("Installiert", "{ini_file(vela,version)}", "ini_file /config/vela/version.ini"),
             f"[Vela - {pack}]", f";visibility_condition=!{installed}", *update_steps(), "",
@@ -340,7 +344,8 @@ def updater_page(known):
              "notify 'Die Cheats sind auf dem neuesten Stand.'",
              "try:", "notify 'Nicht geladen. Bitte WLAN prüfen.'", "force_failure", ""]
     text += ["[Infos]", "", "[*Neueste Änderungen]", ";mode=forwarder", "package_source /switch/.packages/Vela-Downloader/listen/changelog.ini",
-             f"download-no-retry {RAW}downloader/changelog.ini /switch/.packages/Vela-Downloader/listen/changelog.ini", ""]
+             "try:", f"download-no-retry https://github.com/{REPO}/releases/latest/download/changelog.ini /switch/.packages/Vela-Downloader/listen/changelog.ini",
+             "try:", f"download-no-retry {RAW}downloader/changelog.ini /switch/.packages/Vela-Downloader/listen/changelog.ini", ""]
     # Ein Untermenü reicht bis zur nächsten Seite, deshalb steht es am Ende.
     text += ["[*Anleitung]", *text_box("Danach in Daybreak", "1. In Sphaira Daybreak öffnen, Install", "2. Ordner Vela-Firmware, Continue",
                                       "3. Preserve settings", "4. Install (FAT32 + exFAT), Continue", "5. Am Ende Reboot",
@@ -437,7 +442,7 @@ def main():
             fresh["Firmware"] = known
     cache_file.write_text(json.dumps(fresh, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     try:
-        version = api("github.com", f"{REPO}/releases/latest")["tag_name"]
+        version = NEW or api("github.com", f"{REPO}/releases/latest")["tag_name"]
         (OUT / "stand.ini").write_text(f"[vela]\nversion={version}\n", encoding="utf-8")
     except BuildError as error:
         print(f"::warning::Pack-Version: {error}")
