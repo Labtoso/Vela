@@ -12,6 +12,10 @@ Umschalten: Ultrahand öffnen, die Optionen aufrufen, *Geräusche*. Ein Pack ant
 
 Updates von Vela behalten die Auswahl. Hat sich ein Pack mit dem Update geändert, klingt es neu, sobald man es noch einmal antippt.
 
+## Klänge der Themes
+
+Davon getrennt bringt jedes Komplett-Theme eigene Klänge für das HOME-Menü mit: Vela Vibraphon, Pulsar E-Piano, Fjell Holz und Kalimba, Iris Harfe, Mosaik Balafon. Sie wechseln mit dem Theme, siehe [THEMES.md](THEMES.md). Die Konsole setzt sie in eine Kopie ihrer eigenen Klangdatei ein, von Nintendo liegt nichts im Pack.
+
 ## Eigene Packs
 
 Eine ZIP-Datei nach `config/ultrahand/.sounds/` legen, der Dateiname steht dann in der Liste. Darin liegen WAV-Dateien mit 16 Bit und höchstens 48 kHz:
