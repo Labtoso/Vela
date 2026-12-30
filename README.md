@@ -52,6 +52,17 @@ Cheats: im Spiel Ultrahand öffnen, zu den Overlays wechseln und *Vela Cheats* w
 | More Configs | emuMMC ohne OC, dazu Android, Ubuntu und Lakka, sobald sie installiert sind |
 | Tools (neben *Nyx Settings*) | RepairNX, TegraExplorer, Lockpick, Modchip, Hardwaretest |
 
+**Boot-Einträge ändern:** *Launch* oder *More Configs* öffnen und oben auf *Edit* tippen. Eintrag antippen, dann:
+
+| Knopf | Wirkung |
+| --- | --- |
+| Up, Down | Reihenfolge ändern |
+| To Launch, To More Configs | in die andere Liste verschieben |
+| Delete | Eintrag löschen, nach einer Rückfrage. Dateien des Systems bleiben auf der Karte |
+| Restore Originals | gelöschte Einträge von Vela zurückholen |
+
+Jede Änderung wird sofort gespeichert und bleibt bei Updates erhalten. Ein eingestellter Autostart folgt seinem Eintrag.
+
 ## Übertakten
 
 *CFW emuMMC* startet mit dem Kern von Horizon OC. **RAM-Übertaktung kann Daten auf NAND und SD-Karte beschädigen.** Lege vorher dein Backup auf den PC und erhöhe Werte in kleinen Schritten.
@@ -131,7 +142,7 @@ Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Für de
 | [`design.py`](design.py) | zeichnet Bootlogo, Splash, Hintergrund und Icons |
 | [`build.py`](build.py) | lädt, prüft und packt |
 | [`downloader.toml`](downloader.toml) | Angebot des Vela-Downloaders |
-| [`nyx/`](nyx) | Änderung am Menü von hekate (GPL-2.0) und das Skript, das es baut |
+| [`nyx/`](nyx) | Änderungen am Menü von hekate (GPL-2.0) und das Skript, das es baut |
 | [`update/`](update) | Installer, der ein geladenes Update aus hekate heraus einspielt (GPL-2.0, Grundlage ist TegraExplorer), mit Prüfung an nachgebauten SD-Karten |
 | [`ultrahand/`](ultrahand) | Änderung an Ultrahand für die Seite *Weitere Pakete* (GPL-2.0) |
 | [`cheatsupdater/`](cheatsupdater) | Anpassung des Cheats Updaters an heutige Firmware (GPL-3.0), nachladbar über den Vela-Downloader |
