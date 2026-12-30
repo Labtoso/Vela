@@ -19,6 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+import zlib
 from pathlib import Path, PurePosixPath
 
 import design
@@ -264,15 +265,18 @@ def finish(name, version, repo):
     else:
         print("  Hinweis: dist/nyx.bin fehlt, das Pack enthält das Menü ohne den Knopf Tools.")
 
-    # Nach einem Update tauscht dieses Programm die gesperrten Dateien aus und startet hekate.
-    # Ultrahand und der AIO-Switch-Updater bringen je ein eigenes mit, das hier ersetzt wird.
+    # Der Installer spielt ein geladenes Update ein und startet hekate. Ultrahand und der
+    # AIO-Switch-Updater bringen je ein eigenes Programm mit, das hier ersetzt wird.
     updater = built("update.bin")
     if updater:
         if not 0x8000 < len(updater) <= 126296:
             raise BuildError("dist/update.bin hat eine unerwartete Größe")
         put("config/ultrahand/payloads/ultrahand_updater.bin", updater)
+        put("bootloader/payloads/Vela-Installer.bin", updater)
+        shutil.copyfile(DIST / "update.bin", DIST / "Vela-Installer.bin")
         aio = SD / "switch/aio-switch-updater/aio-switch-updater.nro"
         aio.write_bytes(replace_romfs_file(aio.read_bytes(), "aio_rcm.bin", updater))
+    put("config/vela/installer.bin", design.installer_assets())
     put("config/vela/update.bmp", design.update_screen("Update wird abgeschlossen", "Bitte nicht ausschalten"))
     put("config/vela/update_fehler.bmp", design.update_screen("Update nicht komplett", "Bitte noch einmal starten"))
 
@@ -327,7 +331,7 @@ def finish(name, version, repo):
     put("atmosphere/contents/00FF007468656D65/exefs.nsp", module)
 
     lists = SD / "switch/.packages/Vela-Downloader/listen"
-    shutil.copytree(ROOT / "downloader", lists, ignore=shutil.ignore_patterns("*.json"))
+    shutil.copytree(ROOT / "downloader", lists, ignore=shutil.ignore_patterns("*.json", "*.bmp"))
     (lists / "stand.ini").write_text(f"[vela]\nversion={version}\n")
     put("config/vela/version.ini", f"[vela]\nversion={version}\n".encode())
 
@@ -346,13 +350,16 @@ def verify_downloader():
     sections = set(re.findall(r"^\[(.+)\]$", (folder / "boot_package.ini").read_text(), re.M))
     scripts = (folder / "package.ini").read_text() + (folder / "boot_package.ini").read_text()
     scripts += "\n".join((folder / path).read_text(encoding="utf-8") for path in lists)
-    called = set(re.findall(r"^exec (\S+)(?: /switch/\.packages/Vela-Downloader/boot_package\.ini)?$", scripts, re.M))
+    called = set(re.findall(r"^exec (\S+)(?: /switch/\.packages/Vela-Downloader/boot_package\.ini| /config/vela/schritte\.ini)?$", scripts, re.M))
     if called - sections:
         raise BuildError(f"Vela-Downloader ruft unbekannte Abschnitte auf: {called - sections}")
     boot = (folder / "boot_package.ini").read_text(encoding="utf-8")
     nested = {name for name, body in re.findall(r"^\[(\S+)\]\n(.*?)(?=^\[|\Z)", boot, re.S | re.M) if re.search(r"^exec ", body, re.M)}
     if called & nested:
         raise BuildError(f"Vela-Downloader: exec ruft Abschnitte auf, die selbst exec enthalten: {called & nested}")
+    icon = ROOT / "downloader/installer.bmp"
+    if icon.read_bytes() != (SD / "bootloader/res/update_nobox.bmp").read_bytes():
+        raise BuildError("downloader/installer.bmp passt nicht zum Symbol aus design.py")
 
 
 def verify():
@@ -388,6 +395,15 @@ def verify():
         raise BuildError(f"Fremdes Branding im Pack: {foreign}")
 
 
+def seal(data):
+    """Schreibt die Prüfsumme des Archivs in seinen Kommentar. Der Installer in update/ liest sie vor dem Kopieren."""
+    end = data.rindex(b"PK\5\6")
+    if len(data) - end != 22:
+        raise BuildError("ZIP hat schon einen Kommentar")
+    note = f"vela:{zlib.crc32(data[:end]):08x}".encode()
+    return data[:-2] + len(note).to_bytes(2, "little") + note
+
+
 def pack(path, skip=()):
     path.unlink(missing_ok=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
@@ -404,6 +420,7 @@ def pack(path, skip=()):
             info = zipfile.ZipInfo(file.relative_to(SD).as_posix(), ZIP_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, file.read_bytes())
+    path.write_bytes(seal(path.read_bytes()))
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     path.with_suffix(".zip.sha256").write_text(f"{digest}  {path.name}\n")
 

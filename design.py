@@ -14,6 +14,7 @@ CORE = (250, 196, 140)
 BONE = (242, 237, 232)
 ASH = (163, 155, 147)
 FONT = Path(__file__).parent / "assets" / "Megrim.ttf"
+TEXT_FONT = Path(__file__).parent / "assets" / "Jura.ttf"
 SCALE = 4
 
 
@@ -114,6 +115,72 @@ def update_screen(text, note=None):
     return bmp32(image.transpose(Image.ROTATE_90))
 
 
+def _glyphs(face, stroke, start):
+    """Buchstaben einer Schrift als Graustufen, davor die Tabelle mit Maßen und Adressen."""
+    letters = " " + "".join(map(chr, range(33, 127))) + "ÄÖÜäöüßè„“"
+    table, pixels = b"", b""
+    offset = start + 4 + 16 * len(letters)
+    for letter in letters:
+        left, top, right, bottom = face.getbbox(letter, anchor="ls", stroke_width=stroke)
+        left, top, right, bottom = math.floor(left), math.floor(top), math.ceil(right), math.ceil(bottom)
+        size = (max(right - left, 0), max(bottom - top, 0)) if letter != " " else (0, 0)
+        if all(size):
+            image = Image.new("L", size)
+            ImageDraw.Draw(image).text((-left, -top), letter, font=face, fill=255, anchor="ls", stroke_width=stroke)
+            data = image.tobytes()
+        else:
+            data = b""
+        table += struct.pack("<4H2hI", ord(letter), *size, round(face.getlength(letter)), left, top, offset + len(pixels))
+        pixels += data
+    return struct.pack("<HH", len(letters), 0) + table + pixels
+
+
+def installer_assets(back=NIGHT, text=BONE, soft=ASH, accent=EMBER, track=(42, 38, 35), on_accent=NIGHT, colors=(CORE, EMBER, CLAY, WIRE)):
+    """Alles, was update/quelle/oberflaeche.c zum Zeichnen braucht: Farben, Logo, Schriften und Formen."""
+    out = bytearray(72)
+
+    def add(data):
+        out.extend(b"\0" * (-len(out) % 4))
+        start = len(out)
+        out.extend(data)
+        return start
+
+    def argb(color):
+        return 0xFF000000 | color[0] << 16 | color[1] << 8 | color[2]
+
+    # Der Ausschnitt mit dem Logo. Jeder Bildpunkt weiß, ab wie viel Prozent er leuchtet.
+    area, center, radius = (20, 90, 600, 540), (300, 270), 270
+    logo = galaxy(*area[2:], radius, background=back, colors=colors, center=center).convert("RGB")
+    order = bytearray()
+    pixels = logo.tobytes()
+    for i in range(area[2] * area[3]):
+        y, x = divmod(i, area[2])
+        lit = pixels[i * 3:i * 3 + 3] != bytes(back)
+        order.append(min(1 + int(math.hypot(x - center[0], y - center[1]) / radius * 97), 100) if lit else 255)
+    r, g, b = logo.split()
+    logo_at = add(Image.merge("RGBA", (b, g, r, Image.new("L", logo.size, 255))).tobytes())
+    order_at = add(bytes(order))
+
+    fonts = []
+    for path, size, weight, stroke in ((FONT, 66, None, 1.6), (TEXT_FONT, 132, 400, 0), (TEXT_FONT, 31, 600, 0), (TEXT_FONT, 24, 600, 0)):
+        face = ImageFont.truetype(str(path), size)
+        if weight:
+            face.set_variation_by_axes([weight])
+        out.extend(b"\0" * (-len(out) % 4))
+        fonts.append(add(_glyphs(face, stroke, len(out))))
+
+    shapes = []
+    for size, radius, fill, line in (((284, 76), 38, 255, 0), ((284, 76), 38, None, 2), ((36, 36), 18, 255, 0)):
+        image = Image.new("L", [v * SCALE for v in size])
+        ImageDraw.Draw(image).rounded_rectangle((0, 0, size[0] * SCALE - 1, size[1] * SCALE - 1), radius * SCALE, fill=fill,
+                                                outline=255, width=line * SCALE)
+        shapes.append(add(struct.pack("<HH", *size) + image.resize(size, Image.BOX).tobytes()))
+
+    out[:72] = struct.pack("<4s6I4H9I", b"VUI1", *map(argb, (back, text, soft, accent, track, on_accent)), *area,
+                           logo_at, order_at, *fonts, *shapes)
+    return bytes(out)
+
+
 def splash(package3):
     """Setzt das reine Logo in den Splash-Bereich von Atmosphères package3."""
     if package3[:4] != b"PK31" or len(package3) != 0x800000:
@@ -197,9 +264,15 @@ def _pulse(line, ring, box):
     line((32, 100), (64, 100), (80, 58), (106, 138), (122, 100), (160, 100))
 
 
+def _update(line, ring, box):
+    line((96, 40), (96, 112))
+    line((66, 84), (96, 114), (126, 84))
+    line((44, 118), (44, 150), (148, 150), (148, 118))
+
+
 def icons():
     yield "emummc_nobox", galaxy(192, 192, 92, background=None, weight=1.6)
-    for name, paint in (("repair", _repair), ("files", _files), ("key", _key), ("chip", _chip), ("pulse", _pulse)):
+    for name, paint in (("repair", _repair), ("files", _files), ("key", _key), ("chip", _chip), ("pulse", _pulse), ("update", _update)):
         yield f"{name}_nobox", _icon(paint)
 
 

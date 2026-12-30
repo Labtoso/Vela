@@ -19,12 +19,12 @@ Die Konsole braucht WLAN. Die Listen lädt der Downloader frisch, sobald du sie 
 
 ## Pack aktualisieren
 
-*Vela Updater → Vela* mit A antippen. Danach läuft alles von selbst:
+1. *Vela Updater → Vela* antippen. Ultrahand lädt das Update nur, am System ändert sich noch nichts.
+2. *In hekate fortfahren* antippen. Der Punkt erscheint, sobald alles geladen ist.
+3. hekate öffnet gleich das Startmenü. Dort *Update/Install* starten.
+4. Im Installer *Installieren* wählen: A-Taste, Power oder antippen. Danach geht es von selbst in hekate weiter.
 
-1. Das Update wird vollständig geladen. Bricht der Download ab, ändert sich nichts.
-2. Ein installiertes Home-Menü-Theme wird zur Seite gelegt.
-3. Die neuen Dateien werden entpackt.
-4. Das Theme kommt zurück und die Konsole startet in das Menü von hekate.
+Der Installer prüft zuerst, ob der Download vollständig ist. Geht mittendrin der Strom aus, startest du *Update/Install* einfach noch einmal. Danach verschwindet der Eintrag wieder.
 
 Spiele, Spielstände, emuMMC und selbst installierte Apps bleiben unberührt. Eigene Einstellungen von Ultrahand, Sphaira, hekate-Menü und Tastenbelegung (`override_config.ini`) bleiben ebenfalls. Ersetzt werden die Starteinträge, die Schutz-Einstellungen und der Kern von Horizon OC. Eigene RAM-Werte danach neu setzen.
 
@@ -36,7 +36,7 @@ Die Datei `Vela-Update.zip` auf der Release-Seite ist nur für den Downloader da
 
 Das aktualisiert nur das emuMMC, das Original-System bleibt unverändert.
 
-1. Zuerst *Vela Updater → Vela* und neu starten.
+1. Zuerst das Pack aktualisieren, siehe oben.
 2. *Vela Updater → Switch Firmware* antippen. Das sind rund 350 MB, frei sein sollte 1 GB.
 3. In Sphaira **Daybreak** öffnen, *Install* wählen und den Ordner `Vela-Firmware` nehmen.
 4. *Continue*, dann **Preserve settings**. *Reset to factory settings* löscht Spiele und Spielstände.

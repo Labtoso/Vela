@@ -261,6 +261,7 @@ def firmware_url(limit, known):
 
 TABLE = [";mode=table", ";alignment=left", ";spacing=4", ";wrapping_mode=word", ";section_text_color=text"]
 GAP = ["[gap]", ";mode=table", ";background=false", ";gap=30", ""]
+UPDATE = "/config/vela/update.zip"
 BOOT = "/switch/.packages/Vela-Downloader/boot_package.ini"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
 
@@ -298,7 +299,7 @@ def update_steps():
     """Die Schritte aus [aktualisieren] für die Seite selbst. Das spart eine Ebene exec."""
     text = (ROOT / "sd" / BOOT.lstrip("/")).read_text(encoding="utf-8")
     steps = re.search(r"^\[aktualisieren\]\n(.*?)(?=^\[|^#|\Z)", text, re.S | re.M)[1].split("\n")
-    return [f"{line} {BOOT}" if line.startswith("exec ") else line for line in steps if line]
+    return [f"{line} /config/vela/schritte.ini" if line.startswith("exec ") else line for line in steps if line]
 
 
 def updater_page(known):
@@ -317,7 +318,8 @@ def updater_page(known):
 
     text = [";title=Vela Updater", "", "[@CFW Pack]", "[Version]", *version_table, "ini_file /config/vela/version.ini",
             "'Installierte Version' = '{ini_file(vela,version)}'", "",
-            f"[Vela - {pack}]", *update_steps(), "", *GAP,
+            f"[Vela - {pack}]", *update_steps(), "",
+            "[In hekate fortfahren]", f";visibility_condition=path_exists {UPDATE}", "reboot HEKATE", "", *GAP,
             "[Version]", *version_table, "'Installierte Firmware Version' = '{hos_version}'", "",
             f"[Switch Firmware - {newest}]", f";ams_version=>={ams}", f";hos_version=<{newest}", *firmware_steps(newest, url),
             "[Switch Firmware - warten]", f";ams_version=<{ams}",

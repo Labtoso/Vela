@@ -1,8 +1,17 @@
 diff --git a/source/main.c b/source/main.c
-index 0400c89..0b1a3fd 100644
+index 0400c89..896f0d6 100644
 --- a/source/main.c
 +++ b/source/main.c
-@@ -102,12 +102,7 @@ int launch_payload(char *path)
+@@ -19,6 +19,8 @@
+ 
+ #include <string.h>
+ 
++#include "installer/installer.h"
++#include "installer/paket.h"
+ #include "config.h"
+ #include <display/di.h>
+ #include <gfx_utils.h>
+@@ -102,12 +104,7 @@ int launch_payload(char *path)
  	{
  		FIL fp;
  		if (f_open(&fp, path, FA_READ))
@@ -15,7 +24,7 @@ index 0400c89..0b1a3fd 100644
  
  		// Read and copy the payload to our chosen address
  		void *buf;
-@@ -135,6 +130,10 @@ int launch_payload(char *path)
+@@ -135,6 +132,10 @@ int launch_payload(char *path)
  
  		if (size < 0x30000)
  		{
@@ -26,7 +35,7 @@ index 0400c89..0b1a3fd 100644
  			reloc_patcher(PATCHED_RELOC_ENTRY, EXT_PAYLOAD_ADDR, ALIGN(size, 0x10));
  
  			hw_reinit_workaround(false, byte_swap_32(*(u32 *)(buf + size - sizeof(u32))));
-@@ -159,82 +158,53 @@ int launch_payload(char *path)
+@@ -159,82 +160,69 @@ int launch_payload(char *path)
  
  extern void pivot_stack(u32 stack_top);
  
@@ -140,10 +149,26 @@ index 0400c89..0b1a3fd 100644
 +		usleep(5000);
  	}
 -	return res;
++}
++
++static void _show()
++{
++	display_backlight_brightness(100, 1000);
++}
++
++static void _hide()
++{
++	display_backlight_brightness(0, 1000);
++}
++
++static void _open_hekate()
++{
++	launch_payload("bootloader/update.bin");
++	launch_payload("atmosphere/reboot_payload.bin");
  }
  
  void ipl_main()
-@@ -248,22 +218,9 @@ void ipl_main()
+@@ -248,22 +236,9 @@ void ipl_main()
  	// Tegra/Horizon configuration goes to 0x80000000+, package2 goes to 0xA9800000, we place our heap in between.
  	heap_init(IPL_HEAP_START);
  
@@ -167,10 +192,11 @@ index 0400c89..0b1a3fd 100644
  
  	display_init();
  
-@@ -271,69 +228,55 @@ void ipl_main()
+@@ -271,69 +246,64 @@ void ipl_main()
  	gfx_init_ctxt(fb, 720, 1280, 720);
  
  	gfx_con_init();
++	gfx_con.mute = true; // FatFs prints its errors into the picture otherwise.
 +	gfx_clear_grey(0);
  
  	display_backlight_pwm_init();
@@ -224,7 +250,16 @@ index 0400c89..0b1a3fd 100644
 -		else {
 -			if (f_stat("bootloader/update.bin", NULL) == FR_OK)
 -				launch_payload("bootloader/update.bin");
-+	if (sd)
++	// A loaded update waits for the user. Without one this only runs to replace locked files.
++	bool locked = file_exists("atmosphere/package3.aio") || file_exists("atmosphere/stratosphere.romfs.aio") || file_exists("payload.bin.aio");
++	bool ultra = file_exists("atmosphere/package3.ultra") || file_exists("atmosphere/stratosphere.romfs.ultra");
++	if (sd && !locked && (!ultra || file_exists("config/vela/update.zip")))
++	{
++		installer_run(fb, _show, _hide);
++		installer_stop();
++		_open_hekate();
++	}
++	else if (sd)
 +	{
 +		bool ok = true;
 +
@@ -264,8 +299,7 @@ index 0400c89..0b1a3fd 100644
 +		if (restored && (h_cfg.t210b01 || h_cfg.rcm_patched))
 +			power_set_state(POWER_OFF_REBOOT);
 +
-+		launch_payload("bootloader/update.bin");
-+		launch_payload("atmosphere/reboot_payload.bin");
++		_open_hekate();
  	}
  
 -	sd_end();

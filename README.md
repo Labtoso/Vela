@@ -62,7 +62,7 @@ Horizon OC bringt eigene Teile von Atmosphère mit und braucht nach einem große
 
 ## Aktualisieren
 
-Auf der Konsole: *Ultrahand → Vela-Downloader → Vela Updater → Vela*, fertig. Ein installiertes Theme wird dabei kurz abgeschaltet und danach wiederhergestellt. Eigene Einstellungen, Spiele und Spielstände bleiben erhalten. Zum Schluss startet hekate, dort wie gewohnt *Launch → CFW emuMMC*.
+Auf der Konsole: *Ultrahand → Vela-Downloader → Vela Updater → Vela* lädt das Update. Danach *In hekate fortfahren* antippen und in hekate *Update/Install* starten. Eigene Einstellungen, Spiele und Spielstände bleiben erhalten.
 
 Der [Vela-Downloader](docs/DOWNLOADER.md) installiert auch Apps, Emulatoren und Betriebssysteme, räumt auf und merkt sich deine Einstellungen. Neue Cheats lädt er unter *Vela Updater → Neue Cheats laden*.
 
@@ -122,7 +122,7 @@ pip install -r requirements.txt
 python build.py
 ```
 
-Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Für den Knopf *Tools*, den Update-Bildschirm und die Seite *Weitere Pakete* vorher `nyx/bauen.sh v6.5.6`, `update/bauen.sh` und `ultrahand/bauen.sh v2.6.5` ausführen, das braucht Docker.
+Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Für den Knopf *Tools*, den Installer und die Seite *Weitere Pakete* vorher `nyx/bauen.sh v6.5.6`, `update/bauen.sh` und `ultrahand/bauen.sh v2.6.5` ausführen, das braucht Docker.
 
 | Datei | Zweck |
 | --- | --- |
@@ -132,7 +132,7 @@ Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Für de
 | [`build.py`](build.py) | lädt, prüft und packt |
 | [`downloader.toml`](downloader.toml) | Angebot des Vela-Downloaders |
 | [`nyx/`](nyx) | Änderung am Menü von hekate (GPL-2.0) und das Skript, das es baut |
-| [`update/`](update) | Bildschirm, der ein Update abschließt und hekate startet (GPL-2.0, Grundlage ist TegraExplorer) |
+| [`update/`](update) | Installer, der ein geladenes Update aus hekate heraus einspielt (GPL-2.0, Grundlage ist TegraExplorer), mit Prüfung an nachgebauten SD-Karten |
 | [`ultrahand/`](ultrahand) | Änderung an Ultrahand für die Seite *Weitere Pakete* (GPL-2.0) |
 | [`mirror.toml`](mirror.toml) | Archive, die für die Konsole umgepackt werden |
 
@@ -145,4 +145,4 @@ Versionen folgen dem Muster `1.0.0`. Die letzte Stelle zählt jeder Lauf selbst 
 - Das Logo beim Systemstart ist an die Firmware gebunden. Für eine neue Firmware erscheint das Nintendo-Logo, bis [switch-logo-patcher](https://github.com/friedkeenan/switch-logo-patcher) sie kennt. Das Bootlogo mit Version ist davon unabhängig.
 - Themes für das Home-Menü brauchen nach jedem Firmware-Update neue Patches.
 
-Alle Programme gehören ihren Autoren und stehen unter deren Lizenzen. Schrift im Bootlogo: Megrim, SIL Open Font License.
+Alle Programme gehören ihren Autoren und stehen unter deren Lizenzen. Schriften: Megrim und Jura, SIL Open Font License. Entpacker im Installer: miniz, MIT.
