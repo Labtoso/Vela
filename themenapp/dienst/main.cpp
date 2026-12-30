@@ -149,10 +149,8 @@ namespace
 		if (name.empty() || name == "original" || fs::Exists(Menu + "/lyt/ResidentMenu.szs") || !fs::Exists(source + "stand"))
 			return;
 
-		HomeWahl wahl{ name, name, Setting(settings, "fassung"), ReadText(source + "stand") };
-		if (wahl.Kind.empty())
-			wahl.Kind = "hekate";
-		wahl.Sounds = Setting(settings, "klang") != "0";
+		HomeWahl wahl{ name, name, "treibend", ReadText(source + "stand") };
+		wahl.Sounds = Setting(settings, "toene") == "1";
 
 		// The same try at most twice, and never again once it went through. A theme that hekate switched off
 		// after a crash therefore stays off.

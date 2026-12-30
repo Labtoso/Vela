@@ -2481,7 +2481,7 @@ new file mode 100644
 index 0000000..83dc498
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/rescue.c
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,130 @@
 +/*
 + * Way out when the home menu does not survive its theme, for example after a system update.
 + * Atmosphere leaves a crash report. If it is newer than the theme, the theme is set aside.
@@ -2554,9 +2554,39 @@ index 0000000..83dc498
 +	return crashed;
 +}
 +
++// The layouts of Vela 1.9.0 to 1.9.3 crashed the home menu. Their files stay on the card after an update,
++// so they are set aside once. Only these versions left one of the two traces below.
++static void _drop_broken()
++{
++	static const char done[] = "config/vela/home/ab194";
++	char text[1024];
++	FIL fp;
++	UINT size = 0;
++
++	if (f_stat(done, NULL) == FR_OK || f_stat("config/vela/home", NULL) != FR_OK)
++		return;
++
++	if (f_open(&fp, "config/vela/einstellungen.ini", FA_READ) == FR_OK)
++	{
++		if (f_read(&fp, text, sizeof(text) - 1, &size) != FR_OK)
++			size = 0;
++		f_close(&fp);
++	}
++	text[size] = 0;
++
++	if (f_stat("config/vela/home/versuch", NULL) == FR_OK || strstr(text, "fassung="))
++		for (u32 i = 0; i < ARRAY_SIZE(_themed); i++)
++			if (f_stat(_themed[i].folder, NULL) == FR_OK)
++				_set_aside(_themed[i].folder);
++
++	sd_save_to_file("1", 1, done);
++}
++
 +void rescue_home_menu(void *param)
 +{
 +	bool changed = false;
++
++	_drop_broken();
 +
 +	for (u32 i = 0; i < ARRAY_SIZE(_themed); i++)
 +		if (_crashed(i) && _set_aside(_themed[i].folder))

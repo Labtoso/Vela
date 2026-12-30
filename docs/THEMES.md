@@ -23,26 +23,21 @@ Matrix, Blaupause, Papier, Handheld und Plakat ändern nur hekate. Sie stehen in
 | --- | --- |
 | Steuerkreuz hoch, runter | Theme |
 | L, R | HOME-Menü, hekate und Inhalt ansehen |
-| Y | Fassung des HOME-Menüs |
 | − | Klänge an oder aus |
 | A | Einschalten |
 | X | Neu starten |
 
 ## HOME-Menü
 
-| Fassung | Was sie macht |
-| --- | --- |
-| Wie in hekate | Der Hintergrund bewegt sich wie die Startseite von hekate |
-| Ohne Online | Dasselbe ohne Nintendo Switch Online, Neuigkeiten, eShop, GameShare und virtuelle Spielkarten |
-| Treibend | Das Bild treibt langsam als Ganzes |
+Der Hintergrund treibt langsam als Ganzes, die Symbole federn. Die Bewegung beginnt bei jeder Rückkehr ins HOME-Menü neu und braucht Firmware 20 oder neuer. Auf älteren steht das Bild still.
 
-Die Bewegung läuft je nach Theme zwischen zwei und siebzehn Minuten am Stück, dann steht das Bild. Sie beginnt bei jeder Rückkehr ins HOME-Menü neu. Der bewegte Hintergrund braucht Firmware 20 oder neuer. Auf älteren steht das Bild still.
+Die Fassungen *Wie in hekate* und *Ohne Online* aus 1.9.0 bis 1.9.3 sind vorerst draußen: Damit stürzte das HOME-Menü auf Firmware 22.5.0 beim Start ab.
 
 | Bereich | Angepasst |
 | --- | --- |
 | Startseite, Sperrbildschirm, Alle Programme | ja |
 | Einstellungen, Neuigkeiten, Benutzerseite, Benutzerauswahl | ja |
-| Klänge des HOME-Menüs | ja |
+| Klänge des HOME-Menüs | ja, ab Werk aus |
 | Controller, Album, eShop, Tastatur | nein, dafür gibt es keinen sicheren Weg |
 
 Vela enthält keine Dateien von Nintendo. Die Dateien für das HOME-Menü entstehen auf der Konsole.

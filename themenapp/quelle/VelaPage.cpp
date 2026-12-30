@@ -21,7 +21,7 @@ namespace
 	const std::string UltrahandConfig = SD_PREFIX "/config/ultrahand/config.ini";
 	const std::string StandFile = "config/vela/theme_stand"; // Which version of a theme a folder holds.
 	const std::string Original = "original"; // Nintendo's home menu and the look hekate comes with.
-	const std::vector<std::string> Kinds = { "hekate", "schlank", "treibend" }, KindTitles = { "Wie in hekate", "Ohne Online", "Treibend" };
+	const std::vector<std::string> Kinds = { "treibend" }, KindTitles = { "Treibend" };
 	const std::vector<std::string> Titles = { "0100000000001000", "0100000000001007", "0100000000001013" };
 
 	std::string Firmware()
@@ -124,7 +124,7 @@ VelaPage::VelaPage() : IPage("Vela Themes")
 {
 	Active = GetIni(Choice, "theme");
 	ActiveHekate = GetIni(Choice, "hekate");
-	Sounds = GetIni(Choice, "klang") != "0";
+	Sounds = GetIni(Choice, "toene") == "1";
 	Stand = ReadText(ASSET("vela/stand"));
 	for (size_t i = 0; i < Kinds.size(); i++)
 		if (Kinds[i] == GetIni(Choice, "fassung"))
@@ -326,7 +326,7 @@ void VelaPage::Render(int X, int Y)
 
 	if (look.Whole && !original && Shown != Hekate)
 	{
-		const float next = action(3, "Y", KindTitles[Kind], from.x, 588, false);
+		const float next = Kinds.size() > 1 ? action(3, "Y", KindTitles[Kind], from.x, 588, false) : from.x;
 		action(4, "-", Sounds ? "Klänge an" : "Klänge aus", next, 588, false);
 	}
 	float next = action(0, "A", "Einschalten", 40, 656, !Done);
@@ -365,7 +365,7 @@ void VelaPage::Update()
 		PlatformReboot();
 	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_B) || KeyPressed(GLFW_GAMEPAD_BUTTON_START) || tapped == 2)
 		App::Quit();
-	else if (look.Whole && look.Name != Original && (KeyPressed(GLFW_GAMEPAD_BUTTON_Y) || tapped == 3))
+	else if (Kinds.size() > 1 && look.Whole && look.Name != Original && (KeyPressed(GLFW_GAMEPAD_BUTTON_Y) || tapped == 3))
 	{
 		Kind = (Kind + 1) % Kinds.size();
 		Shown = Home;
@@ -460,10 +460,11 @@ void VelaPage::Apply()
 			SetIni(Choice, "vela", "theme", Active = look.Name);
 			SetIni(Choice, "vela", "home", look.Name);
 			SetIni(Choice, "vela", "fassung", Kinds[Kind]);
-			SetIni(Choice, "vela", "klang", Sounds ? "1" : "0");
-			// A new choice of the user counts more than an earlier crash.
-			if (fs::Exists(Root + "home/versuch"))
-				fs::Delete(Root + "home/versuch");
+			SetIni(Choice, "vela", "toene", Sounds ? "1" : "0");
+			// The service vela-home must not bring this back after hekate switched it off because of a crash.
+			const auto tried = std::format("{} {} {} {} fertig", Firmware(), look.Name, Kinds[Kind], Stand);
+			fs::CreateDirectory(Root + "home");
+			fs::WriteFile(Root + "home/versuch", { reinterpret_cast<const u8*>(tried.data()), tried.size() });
 
 			// Ultrahand and Sphaira.
 			const std::string own = SD_PREFIX "/config/ultrahand/";

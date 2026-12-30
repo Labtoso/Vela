@@ -1302,6 +1302,9 @@ def _wave(size, speed, period, base=0.0):
 
 # Drei Fassungen je Theme: bewegt wie hekate, ohne alles was online ist, und der treibende Hintergrund bis 1.8.
 LOOKS = ("hekate", "schlank", "treibend")
+# Ausgeliefert wird nur, was auf einer Konsole lief. Mit den Fassungen „hekate“ und „schlank“ und den Unterseiten
+# aus menue.py stürzte das HOME-Menü auf Firmware 22.5.0 beim Start ab (2168-0002).
+PROVEN = ("treibend",)
 
 
 def home_layout(t, look):
@@ -1333,11 +1336,12 @@ def home_layout(t, look):
     layout["TargetFirmware"] = HOME_LAYOUT
     layout["PatchName"] = f"Vela {t.title}"
     common = json.loads((folder / "common.json").read_text())
-    menue.home(t, layout)
-    if look == "schlank":
-        menue.slim(layout)
-    menue.common(t, common)
-    return json.dumps(layout, separators=(",", ":")), json.dumps(common, separators=(",", ":"))
+    if look not in PROVEN:
+        menue.home(t, layout)
+        if look == "schlank":
+            menue.slim(layout)
+        menue.common(t, common)
+    return json.dumps(layout, separators=(",", ":")), json.dumps(common, separators=(",", ":")) if look not in PROVEN else (folder / "common.json").read_text()
 
 
 def nxthemes(t):
@@ -1365,9 +1369,9 @@ def nxthemes(t):
 
     for part, kind in HOME_PARTS.items():
         if part != "home":
-            yield part, packed(part, kind, **{"layout.json": menue.page(t, part, HOME_LAYOUT)})
-    yield "home_ruhig", packed("home", "scene", **icons)
-    for look in LOOKS:
+            yield part, packed(part, kind)
+    yield "home_ruhig", packed("home", "wall", **icons)
+    for look in PROVEN:
         layout, common = home_layout(t, look)
         files = {**icons, "layout.json": layout, "common.json": common}
         if look != "treibend":
@@ -1560,7 +1564,7 @@ def _mask(data):
 
 
 # Steht in jedem Theme-Ordner. Die App lädt ein Theme neu, wenn ihre eigene Nummer eine andere ist.
-STAND = 2
+STAND = 3
 STAND_FILE = "config/vela/theme_stand"
 
 # Was ein Theme bewegt, für die Infoseite in der App.
@@ -1577,8 +1581,6 @@ ABOUT = {
     "handheld": "Vier Grüntöne und große Bildpunkte, unten läuft eine kleine Figur.",
     "plakat": "Eine riesige Schrift, deren Buchstaben breiter und schmaler werden.",
 }
-PRESSED = {"vela": "tauchen ein, ein Lichthof geht auf", "pulsar": "schlagen zweimal wie ein Herz", "fjell": "hüpfen, darunter liegt Nebel",
-           "iris": "schließen und öffnen sich wie eine Blende", "mosaik": "springen in festen Schritten"}
 
 
 def about(t, original=False):
@@ -1589,10 +1591,10 @@ def about(t, original=False):
         return ["Bewegung", ABOUT[t.name], "Ändert", "Nur hekate und das Bild beim Einschalten: Startseite, Unterseiten, Schriften, Symbole und Auswahl.",
                 "Bleibt", "HOME-Menü, Ultrahand und Sphaira behalten ihr Theme."]
     return ["Bewegung", ABOUT[t.name],
-            "HOME-Menü", f"Hintergrund, Symbole, Rahmen und Ladezeichen. Gedrückte Symbole {PRESSED[t.name]}.",
-            "Sperrbildschirm", "Nur Bild, Uhrzeit und Weiter, ohne die Seite links.",
-            "Unterseiten", "Einstellungen, Benutzerauswahl, Profil, Neuigkeiten und Alle Programme. Controller und Album bleiben, wie sie sind.",
-            "Klänge", "Zehn eigene Töne für das HOME-Menü, mit Minus abschaltbar.",
+            "HOME-Menü", "Hintergrund, der langsam treibt, eigene Symbole und federnde Knöpfe.",
+            "Sperrbildschirm", "Eigenes Bild.",
+            "Unterseiten", "Eigenes Bild für Einstellungen, Benutzerauswahl, Profil, Neuigkeiten und Alle Programme. Controller und Album bleiben, wie sie sind.",
+            "Klänge", "Zehn eigene Töne für das HOME-Menü, ab Werk aus. Minus schaltet sie ein.",
             "Außerdem", "hekate, Startbilder, Update-Programm, Ultrahand mit bewegtem Hintergrund und Sphaira."]
 
 
