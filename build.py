@@ -348,6 +348,8 @@ def finish(name, version, repo):
     ultrahand_settings()
     for title in klaenge.PACKS:
         put(f"config/ultrahand/.sounds/{title}.zip", klaenge.pack(title))
+    # Die Lizenz der Tastaturaufnahmen muss mit dabei sein. Ultrahand zeigt dort nur ZIP-Dateien an.
+    put("config/ultrahand/.sounds/Taster.txt", (klaenge.RECORDINGS / "Taster.txt").read_bytes())
     link = f"https://github.com/{repo}/releases/latest/download/{name}.zip"
     packs = {"ams": {f"[PACK] {name}": link}, "misc": {}}
     put("config/aio-switch-updater/custom_packs.json", json.dumps(packs, indent=4).encode())

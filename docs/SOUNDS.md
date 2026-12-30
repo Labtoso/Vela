@@ -5,12 +5,12 @@ Umschalten: Ultrahand öffnen, die Optionen aufrufen, *Geräusche*. Ein Pack ant
 | Pack | Klang |
 | --- | --- |
 | Standard | die hellen Töne von Ultrahand |
-| Klassik | runde, tiefe Doppeltöne |
-| Taster | mechanische Tastatur mit schwerem Gehäuse |
-| Tropfen | Wassertropfen in einer Schale |
-| Kalimba | Metallzungen auf Holz |
+| Klassik | Marimba, weich angeschlagen und schnell abgedämpft |
+| Taster | einzelne Anschläge einer mechanischen Tastatur |
+| Tropfen | kurze, runde Tropfen |
+| Kalimba | Kalimba aus Tansania |
 
-Updates von Vela behalten die Auswahl.
+Updates von Vela behalten die Auswahl. Hat sich ein Pack mit dem Update geändert, klingt es neu, sobald man es noch einmal antippt.
 
 ## Eigene Packs
 
@@ -29,4 +29,10 @@ Eine ZIP-Datei nach `config/ultrahand/.sounds/` legen, der Dateiname steht dann 
 
 ## Herkunft
 
-*Standard* gehört zu Ultrahand (ppkantorski, GPL-2.0). Die vier anderen berechnet `klaenge.py`, ohne Aufnahmen und fremde Dateien. `python klaenge.py` legt sie zum Anhören nach `dist/klaenge/`.
+*Standard* gehört zu Ultrahand (ppkantorski, GPL-2.0). Die anderen setzt `klaenge.py` aus den Aufnahmen in `aufnahmen/` zusammen, `python klaenge.py` legt sie zum Anhören nach `dist/klaenge/`.
+
+| Aufnahmen | Quelle | Lizenz |
+| --- | --- | --- |
+| Marimba, Kalimba, Vibraphon, Harfe, Balafon, Holzblock, Klanghölzer, Schlitztrommel, E-Piano | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | CC0 1.0 |
+| Tasten | [Mechanical Keyboard Simulator](https://github.com/tplai/kbsim), Thomas Lai | MIT, siehe [`aufnahmen/Taster.txt`](../aufnahmen/Taster.txt) |
+| Tropfen, Bong, Klicks | [Interface Sounds](https://kenney.nl/assets/interface-sounds), Kenney | CC0 1.0 |

@@ -194,8 +194,9 @@ def compare(old, new, tones):
         best = ("?", 0)
         for name, source in tones.items():
             # Am Ende der Welle blendet Klang.cpp aus, dort weicht der Ton ab.
-            count = min(int(len(after[0]) * .85), int(len(source) * rate / 48000), int(rate * .1))
-            want = np.interp(np.arange(count) * 48000 / rate, np.arange(len(source)), source)
+            # Nach dem Ende eines kurzen Tons muss Stille kommen, sonst gälte ein längerer mit gleichem Anfang als gleich.
+            count = min(int(len(after[0]) * .85), int(rate * .1))
+            want = np.interp(np.arange(count) * 48000 / rate, np.arange(len(source)), source, right=0)
             match = float(np.dot(want, after[0][:count]) / (np.linalg.norm(want) * np.linalg.norm(after[0][:count]) + 1e-9))
             best = max(best, (name, match), key=lambda x: x[1])
         result.append(f"{best[0]} {best[1]:.3f}")
