@@ -120,5 +120,5 @@ jobs:
       - name: Veröffentlichen
         if: steps.check.outputs.changed == 'true'
         run: |
-          gh release create "$VERSION" dist/*.zip dist/*.sha256 dist/Vela-Installer.bin dist/Cheats-Updater.nro dist/{updater,changelog,stand}.ini \
+          gh release create "$VERSION" dist/*.zip dist/*.sha256 dist/Vela-Installer.bin dist/Cheats-Updater.nro dist/Vela-Themes.nro dist/{updater,changelog,stand}.ini \
             --target "$(git rev-parse HEAD)" --title "Vela $VERSION" --latest --notes-file dist/notes.md

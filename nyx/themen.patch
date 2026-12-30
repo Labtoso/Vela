@@ -2478,10 +2478,10 @@ index 0000000..a60c95c
 +#endif
 diff --git a/nyx/nyx_gui/frontend/rescue.c b/nyx/nyx_gui/frontend/rescue.c
 new file mode 100644
-index 0000000..ffe79e2
+index 0000000..83dc498
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/rescue.c
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,100 @@
 +/*
 + * Way out when the home menu does not survive its theme, for example after a system update.
 + * Atmosphere leaves a crash report. If it is newer than the theme, the theme is set aside.
@@ -2503,40 +2503,46 @@ index 0000000..ffe79e2
 +#include "../config.h"
 +#include <libs/fatfs/ff.h>
 +
-+#define HOME_THEME   "atmosphere/contents/0100000000001000/romfs"
-+#define HOME_LAYOUT  HOME_THEME "/lyt/ResidentMenu.szs"
-+#define HOME_REPORTS "*_0100000000001000.log"
++// The home menu itself, the user selection and the user page. Each of them has its own crash reports.
++static const struct
++{
++	const char *folder, *layout, *reports;
++} _themed[] = {
++	{ "atmosphere/contents/0100000000001000/romfs", "atmosphere/contents/0100000000001000/romfs/lyt/ResidentMenu.szs", "*_0100000000001000.log" },
++	{ "atmosphere/contents/0100000000001007/romfs", "atmosphere/contents/0100000000001007/romfs/lyt/Psl.szs",          "*_0100000000001007.log" },
++	{ "atmosphere/contents/0100000000001013/romfs", "atmosphere/contents/0100000000001013/romfs/lyt/MyPage.szs",       "*_0100000000001013.log" },
++};
 +
 +static u32 _changed(const FILINFO *info)
 +{
 +	return info->fdate << 16 | info->ftime;
 +}
 +
-+static bool _set_aside()
++static bool _set_aside(const char *folder)
 +{
-+	char name[] = HOME_THEME "_aus0";
++	char name[64];
 +
-+	for (char i = '0'; i <= '9'; i++)
++	for (u32 i = 0; i < 10; i++)
 +	{
-+		name[sizeof(name) - 2] = i;
++		s_printf(name, "%s_aus%d", folder, i);
 +		if (f_stat(name, NULL) != FR_OK)
-+			return f_rename(HOME_THEME, name) == FR_OK;
++			return f_rename(folder, name) == FR_OK;
 +	}
 +
 +	return false;
 +}
 +
-+void rescue_home_menu(void *param)
++static bool _crashed(u32 part)
 +{
 +	DIR dir;
 +	FILINFO theme, report;
 +	bool crashed = false;
 +
-+	if (f_stat(HOME_LAYOUT, &theme) != FR_OK)
-+		return;
++	if (f_stat(_themed[part].layout, &theme) != FR_OK)
++		return false;
 +
-+	if (f_findfirst(&dir, &report, "atmosphere/crash_reports", HOME_REPORTS) != FR_OK)
-+		return;
++	if (f_findfirst(&dir, &report, "atmosphere/crash_reports", _themed[part].reports) != FR_OK)
++		return false;
 +	while (report.fname[0] && !crashed)
 +	{
 +		crashed = _changed(&report) > _changed(&theme);
@@ -2545,7 +2551,18 @@ index 0000000..ffe79e2
 +	}
 +	f_closedir(&dir);
 +
-+	if (!crashed || !_set_aside())
++	return crashed;
++}
++
++void rescue_home_menu(void *param)
++{
++	bool changed = false;
++
++	for (u32 i = 0; i < ARRAY_SIZE(_themed); i++)
++		if (_crashed(i) && _set_aside(_themed[i].folder))
++			changed = true;
++
++	if (!changed)
 +		return;
 +
 +	lv_obj_t *dark_bg = lv_obj_create(lv_scr_act(), NULL);

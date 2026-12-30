@@ -21,6 +21,9 @@ from PIL import Image, ImageDraw, ImageOps
 
 import bewegung
 import design
+import klaenge
+import leben
+import menue
 from leinwand import Canvas, fit, font, icon, mix, rgb, width_of
 
 TOP, BOTTOM = 64, 656  # dazwischen gehört hekate die Startseite
@@ -1261,7 +1264,7 @@ def homescreen_icon(t, name):
 
 
 HOME_ICONS = ("album", "news", "shop", "controller", "settings", "power", "nso", "card", "share")
-HOME_PARTS = {"home": "wall", "lock": "boot", "apps": "back", "set": "back", "news": "back", "user": "back", "psl": "back"}
+HOME_PARTS = {"home": "scene", "lock": "boot", "apps": "back", "set": "back", "news": "back", "user": "back", "psl": "back"}
 
 
 def encoded(image, form, **options):
@@ -1297,10 +1300,15 @@ def _wave(size, speed, period, base=0.0):
     return keys
 
 
-def home_layout(t):
+# Drei Fassungen je Theme: bewegt wie hekate, ohne alles was online ist, und der treibende Hintergrund bis 1.8.
+LOOKS = ("hekate", "schlank", "treibend")
+
+
+def home_layout(t, look):
     """Anordnung des HOME-Menüs mit federnden Symbolen. Der Hintergrund bewegt sich, solange das Menü offen ist.
 
     Das Menü spielt beim Öffnen eine kurze Animation. Sie läuft hier einfach weiter und führt dabei den Hintergrund.
+    Bei „treibend“ schwebt das ganze Bild, sonst baut die App die einzelnen Flächen aus leben.py ein.
     """
     folder = Path(__file__).parent / "assets/home"
     layout = json.loads((folder / "layout.json").read_text())
@@ -1316,7 +1324,7 @@ def home_layout(t):
         anim = json.loads(item["AnimJson"])
         for entry in anim["pai1"]["Entries"]:
             if entry["Name"] == "L_BgNml":
-                entry["Tags"] = [part for part in entry["Tags"] if part["TagType"] != "FLPA"] + [tag]
+                entry["Tags"] = [part for part in entry["Tags"] if part["TagType"] != "FLPA"] + ([tag] if look == "treibend" else [])
                 anim["pai1"]["FrameSize"] = DRIFT_FRAMES
                 led += 1
         item["AnimJson"] = json.dumps(anim, separators=(",", ":"))
@@ -1324,37 +1332,47 @@ def home_layout(t):
         raise ValueError(f"assets/home/layout.json: Hintergrund {led}-mal gefunden")
     layout["TargetFirmware"] = HOME_LAYOUT
     layout["PatchName"] = f"Vela {t.title}"
-    return json.dumps(layout, separators=(",", ":")), (folder / "common.json").read_text()
+    common = json.loads((folder / "common.json").read_text())
+    menue.home(t, layout)
+    if look == "schlank":
+        menue.slim(layout)
+    menue.common(t, common)
+    return json.dumps(layout, separators=(",", ":")), json.dumps(common, separators=(",", ":"))
 
 
 def nxthemes(t):
     """Ein Theme je Bereich des HOME-Menüs, im Format des NXThemes Installer."""
-    images = {}
-    for kind in set(HOME_PARTS.values()):
+    scene = leben.SCENES[t.name](t)
+    images = {"scene": scene.draw(0), "wall": wall(t)}
+    for kind in ("boot", "back"):
         c = Canvas(back=t.bg)
         if kind == "boot":
             t.boot(c, t, None, None)
         else:
-            (t.back if kind == "back" else globals()[f"{t.name}_wall"])(c, t)
-        images[kind] = c.finish()
-    for part, kind in HOME_PARTS.items():
-        out = io.BytesIO()
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
-            def add(name, data):
-                archive.writestr(zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
+            t.back(c, t)
+        images[kind] = c.finish().convert("RGB")
+    pictures = {kind: encoded(image, "DDS", pixel_format="DXT1") for kind, image in images.items()}
+    pictures["sheet"] = encoded(scene.sheet.image(), "DDS", pixel_format="DXT5")
+    icons = {f"{name}.png": encoded(homescreen_icon(t, name), "PNG") for name in HOME_ICONS}
 
-            info = {"Version": 17, "Target": part, "ThemeName": f"Vela {t.title}", "Author": "Labtoso", "LayoutInfo": ""}
-            add("info.json", json.dumps(info))
-            add("image.dds", encoded(images[kind].convert("RGB"), "DDS", pixel_format="DXT1"))
-            if part == "home":
-                for name in HOME_ICONS:
-                    add(f"{name}.png", encoded(homescreen_icon(t, name), "PNG"))
-        yield (f"{part}_ruhig" if part == "home" else part), out.getvalue()
-        if part == "home":
-            with zipfile.ZipFile(out, "a", zipfile.ZIP_DEFLATED) as archive:
-                for name, data in zip(("layout.json", "common.json"), home_layout(t)):
-                    add(name, data)
-            yield part, out.getvalue()
+    def packed(part, image, **files):
+        out = io.BytesIO()
+        info = {"Version": 17, "Target": part, "ThemeName": f"Vela {t.title}", "Author": "Labtoso", "LayoutInfo": ""}
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+            for name, data in {"info.json": json.dumps(info), "image.dds": pictures[image], **files}.items():
+                archive.writestr(zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
+        return out.getvalue()
+
+    for part, kind in HOME_PARTS.items():
+        if part != "home":
+            yield part, packed(part, kind, **{"layout.json": menue.page(t, part, HOME_LAYOUT)})
+    yield "home_ruhig", packed("home", "scene", **icons)
+    for look in LOOKS:
+        layout, common = home_layout(t, look)
+        files = {**icons, "layout.json": layout, "common.json": common}
+        if look != "treibend":
+            files["scene.json"] = scene.data()
+        yield f"home_{look}", packed("home", "wall" if look == "treibend" else "sheet", **files)
 
 
 # ---------------------------------------------------------------- Ultrahand, Sphaira, Installer
@@ -1541,18 +1559,78 @@ def _mask(data):
     return image.getchannel("A")
 
 
+# Steht in jedem Theme-Ordner. Die App lädt ein Theme neu, wenn ihre eigene Nummer eine andere ist.
+STAND = 2
+STAND_FILE = "config/vela/theme_stand"
+
+# Was ein Theme bewegt, für die Infoseite in der App.
+ABOUT = {
+    "vela": "Die Galaxie aus dem Logo schwenkt um ihren Kern. Von dort läuft Licht über die Sterne nach außen.",
+    "pulsar": "Ein Gebirge aus Linien, wie die Funksignale eines Pulsars. Jeder Hügel steigt, fällt und wandert.",
+    "fjell": "Eine Wanderkarte. Die Höhenlinien fließen langsam zu den Gipfeln.",
+    "iris": "Die Blende einer Kamera dreht sich und atmet dabei.",
+    "mosaik": "Geometrische Fliesen drehen sich nacheinander um ein Viertel weiter.",
+    "original": "Der Weg zurück: HOME-Menü von Nintendo, hekate wie ausgeliefert, Ultrahand und Sphaira in ihren Farben.",
+    "matrix": "Grüne Zeichen regnen herab, daneben eine Kommandozeile.",
+    "blaupause": "Technische Zeichnung der Switch auf blauem Papier. Der Plotter fährt die Linien ab.",
+    "papier": "Titelseite einer Zeitung. Die Schlagzeile zieht als Druckraster durch.",
+    "handheld": "Vier Grüntöne und große Bildpunkte, unten läuft eine kleine Figur.",
+    "plakat": "Eine riesige Schrift, deren Buchstaben breiter und schmaler werden.",
+}
+PRESSED = {"vela": "tauchen ein, ein Lichthof geht auf", "pulsar": "schlagen zweimal wie ein Herz", "fjell": "hüpfen, darunter liegt Nebel",
+           "iris": "schließen und öffnen sich wie eine Blende", "mosaik": "springen in festen Schritten"}
+
+
+def about(t, original=False):
+    """Zeilen der Infoseite: Überschrift und Text im Wechsel."""
+    if original:
+        return ["Original", ABOUT[ORIGINAL], "Bleibt", "Das Pack selbst ändert sich nicht. Jedes Theme lässt sich danach wieder einschalten."]
+    if t in HEKATE:
+        return ["Bewegung", ABOUT[t.name], "Ändert", "Nur hekate und das Bild beim Einschalten: Startseite, Unterseiten, Schriften, Symbole und Auswahl.",
+                "Bleibt", "HOME-Menü, Ultrahand und Sphaira behalten ihr Theme."]
+    return ["Bewegung", ABOUT[t.name],
+            "HOME-Menü", f"Hintergrund, Symbole, Rahmen und Ladezeichen. Gedrückte Symbole {PRESSED[t.name]}.",
+            "Sperrbildschirm", "Nur Bild, Uhrzeit und Weiter, ohne die Seite links.",
+            "Unterseiten", "Einstellungen, Benutzerauswahl, Profil, Neuigkeiten und Alle Programme. Controller und Album bleiben, wie sie sind.",
+            "Klänge", "Zehn eigene Töne für das HOME-Menü, mit Minus abschaltbar.",
+            "Außerdem", "hekate, Startbilder, Update-Programm, Ultrahand mit bewegtem Hintergrund und Sphaira."]
+
+
+def _hekate_picture(name):
+    t = next(t for t in KOMPLETT + HEKATE if t.name == name)
+    c = Canvas(back=t.bg)
+    c.k = 0.13
+    t.home(c, t)
+    return name, encoded(c.finish().convert("RGB").resize((960, 540), Image.LANCZOS), "JPEG", quality=88, subsampling=0)
+
+
 def app_files():
-    """Bilder und Themes, die die App Vela Themes mitbringt."""
-    rows = [(t.name, t.title, t.bg, t.text, t.hint, t.accent, t.on_accent, DRIFT[t.name]) for t in KOMPLETT]
-    rows.append((ORIGINAL, "Original", 0x2D2D2D, 0xFFFFFF, 0xA8A8A8, 0x00C3E3, 0x000000, (1, 0, 0, 0, 1, 0, 0)))
-    files = {"themes.txt": "".join(f"{n} {title} " + " ".join(f"{c:06x}" for c in colors) + " " + " ".join(map(str, moves)) + "\n"
-                                   for n, title, *colors, moves in rows).encode()}
+    """Bilder, Töne und Themes, die die App Vela Themes mitbringt."""
+    nothing = (1, 0, 0, 0, 1, 0, 0)
+    rows = [(t.name, t.title, "komplett", t.bg, t.text, t.hint, t.accent, t.on_accent, DRIFT[t.name]) for t in KOMPLETT]
+    rows.append((ORIGINAL, "Original", "komplett", 0x2D2D2D, 0xFFFFFF, 0xA8A8A8, 0x00C3E3, 0x000000, nothing))
+    rows += [(t.name, t.title, "hekate", t.bg, t.text, t.hint, t.accent, t.on_accent, nothing) for t in HEKATE]
+    files = {"themes.txt": "".join(f"{n} {title} {kind} " + " ".join(f"{c:06x}" for c in colors) + " " + " ".join(map(str, moves)) + "\n"
+                                   for n, title, kind, *colors, moves in rows).encode(),
+             "stand": str(STAND).encode()}
     for t in KOMPLETT:
         for part, data in nxthemes(t):
             files[f"{t.name}_{part}.nxtheme"] = data
+        scene = leben.SCENES[t.name](t)
+        files[f"{t.name}.json"] = scene.data().encode()
+        files[f"{t.name}_bogen.png"] = encoded(scene.sheet.image(), "PNG", optimize=True)
+        files[f"{t.name}_schlank.png"] = encoded(home_front(t, slim=True), "PNG")
+        for path, data in klaenge.theme_files(t.name).items():
+            files[f"klang/{t.name}/{path}"] = data
     for name, t in [(t.name, t) for t in KOMPLETT] + [(ORIGINAL, None)]:
         files[f"{name}.jpg"] = encoded(wall(t), "JPEG", quality=90, subsampling=0)
         files[f"{name}.png"] = encoded(home_front(t), "PNG")
+    for t in KOMPLETT + HEKATE:
+        files[f"{t.name}.txt"] = "\n".join(about(t)).encode()
+    files[f"{ORIGINAL}.txt"] = "\n".join(about(None, original=True)).encode()
+    with ProcessPoolExecutor(min(4, os.cpu_count())) as workers:
+        for name, data in workers.map(_hekate_picture, [t.name for t in KOMPLETT + HEKATE]):
+            files[f"{name}_hekate.jpg"] = data
     c = Canvas(256, 256, back=0)
     for i, t in enumerate(KOMPLETT[1:]):
         c.rect(i % 2 * 128, i // 2 * 128, 128, 128, fill=t.bg)
@@ -1570,11 +1648,14 @@ def wall(t):
     return c.finish().convert("RGB")
 
 
-def home_front(t):
+def home_front(t, slim=False):
     """Was im HOME-Menü ungefähr vor dem Hintergrund liegt. t=None zeigt die Anordnung von Nintendo."""
     text, accent = (t.text, t.accent) if t else (0xFFFFFF, 0x00C3E3)
     tile = mix(t.bg, t.text, 0.14) if t else 0x464646
     names = ("nso", "news", "shop", "album", "share", "controller", "card", "settings", "power")
+    if slim:
+        names = ("album", "controller", "settings", "power")
+    first = 640 - 42 * (len(names) - 1)
     shots = []
     for back in (0x000000, 0xFFFFFF):
         c = Canvas(back=back)
@@ -1587,18 +1668,18 @@ def home_front(t):
                 c.rect(418 + i * 229, 211, 218, 218, fill=tile, radius=34)
             c.rect(169, 193, 254, 254, fill=mix(tile, accent, 0.35), radius=44)
             c.rect(169, 193, 254, 254, line=accent, width=6, radius=44)
-            c.rect(252, 529, 776, 92, fill=tile, radius=46)
+            c.rect(first - 52, 529, 84 * len(names) + 20, 92, fill=tile, radius=46)
         else:
             for i in range(5):
                 c.rect(100 + i * 270, 208, 256, 256, fill=tile)
             c.rect(94, 202, 268, 268, line=accent, width=5, radius=4)
             for i in range(len(names)):
-                c.circle(304 + i * 84, 575, 36, fill=tile)
+                c.circle(first + i * 84, 575, 36, fill=tile)
             c.line([(30, 645), (1250, 645)], 0xA8A8A8, 2)
         image = c.finish()
         for i, name in enumerate(names):
             mark = homescreen_icon(t or replace(KOMPLETT[0], accent=0xFFFFFF), name)
-            image.paste(mark, (304 + i * 84 - 32, 575 - 28), mark)
+            image.paste(mark, (first + i * 84 - 32, 575 - 28), mark)
         shots.append(np.asarray(image.convert("RGB"), np.float32))
     # Zweimal gezeichnet, auf Schwarz und auf Weiß: Der Unterschied ist die Durchsicht.
     alpha = 1 - (shots[1] - shots[0]).mean(2, keepdims=True) / 255
@@ -1627,90 +1708,6 @@ MENUS = "/config/ultrahand"
 HOME_TITLES = ("0100000000001000", "0100000000001007", "0100000000001013")
 
 
-def _heading(title, value="", condition=None):
-    rows = [f"[{title}]"]
-    if condition:
-        rows.append(f";visibility_condition={condition}")
-    return "\n".join(rows + [";mode=table", ";background=false", ";header_indent=true", ";section_text_color=header", f"'{title}' = '{value}'"])
-
-
-def _text(text):
-    return "\n".join(("[Text]", ";mode=table", ";background=false", ";alignment=left", ";spacing=5", ";gap=16", ";wrapping_mode=word",
-                      ";section_text_color=text", f"'{text}' = ''"))
-
-
-GAP = "[gap]\n;mode=table\n;background=false\n;gap=30"
-
-
-def _nyx_colors(name):
-    back, color = ("2d2d2d", 167) if name == ORIGINAL else ("000000", 22)
-    return [f"set-ini-val /bootloader/nyx.ini config themebg {back}", f"set-ini-val /bootloader/nyx.ini config themecolor {color}"]
-
-
-def theme_menu():
-    """Die Seite Themes im Vela-Downloader. Aufgerufene Abschnitte gibt es nicht, damit der Stapel von Ultrahand reicht."""
-    themes = [(t.name, t.title) for t in KOMPLETT] + [(ORIGINAL, "Original")]
-    out = [";title=Themes", "[@Themes]"]
-    out += [_heading("Aktiv", title, f"matching_ini_val {CHOICE} vela theme {name}") for name, title in themes]
-    out.append(_heading("Alles zusammen"))
-    for name, title in themes:
-        common = [
-            *(f"copy /config/vela/themes/{name}/{part}/ /{part}/" for part in ("bootloader", "atmosphere", "config")),
-            *_nyx_colors(name),
-            f"set-ini-val {CHOICE} vela theme {name}",
-            f"set-ini-val {CHOICE} vela hekate komplett",
-            f"copy {MENUS}/themes/{name}.ini {MENUS}/theme.ini",
-            f"set-ini-val {MENUS}/config.ini ultrahand current_theme {name}",
-            f"delete {MENUS}/wallpaper.rgba",
-            *([f"remove-ini-key {MENUS}/wallpaper.ini wallpaper animated", f"remove-ini-key {MENUS}/config.ini ultrahand current_wallpaper"]
-              if name == ORIGINAL else [f"set-ini-val {MENUS}/wallpaper.ini wallpaper animated {MENUS}/wallpapers/{name}.uaw",
-                                        f"set-ini-val {MENUS}/config.ini ultrahand current_wallpaper {name}.uaw"]),
-            f"set-ini-val /config/sphaira/config.ini config theme /config/sphaira/themes/{name}.ini",
-        ]
-        done = f"notify '{title} ist eingeschaltet. Sichtbar nach einem Neustart.' 22 left word 6000"
-        if name == ORIGINAL:
-            rows = common + [f"delete /atmosphere/contents/{title_id}/romfs/" for title_id in HOME_TITLES] + [done]
-        else:
-            home = f"/config/vela/home/{{hos_version}}/{name}"
-            rows = ["try:", f"path_exists {home}/fertig", *common,
-                    f"delete /atmosphere/contents/{HOME_TITLES[0]}/romfs/lyt/common.szs",
-                    f"copy {home}/contents/ /atmosphere/contents/", done,
-                    "try:", *common,
-                    f"notify '{title} ist eingeschaltet. Für das HOME-Menü einmal die App „Vela Themes“ öffnen und A drücken.' 22 left word 9000"]
-        out.append("\n".join([f"[{title}]", *rows]))
-    out += [GAP, "[Jetzt neu starten]\nreboot", GAP,
-            _text("Ändert hekate, Startbilder, HOME-Menü, Ultrahand und Sphaira. Übersteht Updates von Vela."),
-            _text("HOME-Menü: Vela bringt nichts von Nintendo mit. Nach der Installation und nach jedem Firmware-Update einmal die App „Vela Themes“ öffnen."),
-            _text("Original stellt das HOME-Menü von Nintendo und das Aussehen von hekate wieder her.")]
-    return ("\n\n".join(out) + "\n").encode()
-
-
-def hekate_menu():
-    """Die Seite hekate-Themes. Sie ändert nur hekate, das übrige Theme bleibt."""
-    themes = [(t.name, t.title) for t in HEKATE]
-    complete = [(t.name, t.title) for t in KOMPLETT] + [(ORIGINAL, "Original")]
-    out = [";title=hekate-Themes", "[@hekate-Themes]"]
-    out += [_heading("Aktiv", title, f"matching_ini_val {CHOICE} vela hekate {name}")
-            for name, title in (*themes, ("vela", "Vela"), (ORIGINAL, "Original"), ("komplett", "Wie das Theme"))]
-
-    def entry(label, folder, choice, colors, condition=None):
-        rows = [f"[{label}]"] + ([f";visibility_condition={condition}"] if condition else [])
-        rows += [f"copy {folder}/bootloader/ /bootloader/", *_nyx_colors(colors), f"set-ini-val {CHOICE} vela hekate {choice}",
-                 f"notify '{label} ist eingeschaltet. Sichtbar beim nächsten Start von hekate.' 22 left word 6000"]
-        return "\n".join(rows)
-
-    out.append(_heading("Nur für hekate"))
-    out += [entry(title, f"/config/vela/hekate/{name}", name, name) for name, title in themes]
-    out.append(_heading("Zurück"))
-    out += [entry(f"Wie das Theme {title}", f"/config/vela/themes/{name}", "komplett", name, f"matching_ini_val {CHOICE} vela theme {name}")
-            for name, title in complete]
-    out.append(entry("Vela", "/config/vela/themes/vela", "vela", "vela"))
-    out.append(entry("Original", f"/config/vela/themes/{ORIGINAL}", ORIGINAL, ORIGINAL))
-    out += [GAP, "[hekate jetzt öffnen]\nreboot HEKATE", GAP,
-            _text("Ändert nur hekate und das Bild beim Einschalten. Ein neues Theme unter „Themes“ nimmt auch hekate wieder mit.")]
-    return ("\n\n".join(out) + "\n").encode()
-
-
 def _build(job):
     """Rechnet ein Theme, läuft für mehrere gleichzeitig."""
     name, version, offsets = job
@@ -1721,26 +1718,29 @@ def _build(job):
 
 
 def pack_files(version, offsets, ultrahand_base, switch_icon):
-    """Alle Dateien der Themes für die SD-Karte, das von Vela liegt zusätzlich schon an seinem Platz."""
-    files = {}
+    """Vela und Original kommen mit dem Pack, die übrigen Themes lädt die App einzeln.
+
+    Zurück kommen die Dateien für die SD-Karte und je Theme der Inhalt seines ZIP. Vela liegt auf der Karte
+    zusätzlich schon an seinem Platz."""
+    files, single = {}, {}
     with ProcessPoolExecutor(min(4, os.cpu_count())) as workers:
-        for name, own, wallpaper in workers.map(_build, [(t.name, version, offsets) for t in KOMPLETT + HEKATE]):
-            place = "themes" if wallpaper else "hekate"
-            files.update({f"config/vela/{place}/{name}/{path}": data for path, data in own.items()})
+        for name, own, wallpaper in workers.map(_build, [(t.name, version if t.name == "vela" else "", offsets) for t in KOMPLETT + HEKATE]):
+            place = f"config/vela/{'themes' if wallpaper else 'hekate'}/{name}"
+            single[name] = {f"{place}/{path}": data for path, data in own.items()}
+            single[name][f"{place}/{STAND_FILE}"] = str(STAND).encode()
             if wallpaper:
-                files[f"config/ultrahand/wallpapers/{name}.uaw"] = wallpaper
+                single[name][f"config/ultrahand/wallpapers/{name}.uaw"] = wallpaper
             if name == "vela":
                 files.update(own)
-    look = files["config/vela/installer.bin"]
-    files.update({f"config/vela/themes/{ORIGINAL}/{path}": data for path, data in original_files(switch_icon, offsets, look).items()})
     for t in KOMPLETT:
-        files[f"config/ultrahand/themes/{t.name}.ini"] = ultrahand_ini(t, ultrahand_base)
-        files[f"config/sphaira/themes/{t.name}.ini"] = sphaira_ini(t)
+        single[t.name][f"config/ultrahand/themes/{t.name}.ini"] = ultrahand_ini(t, ultrahand_base)
+        single[t.name][f"config/sphaira/themes/{t.name}.ini"] = sphaira_ini(t)
+    files.update(single["vela"])
+    files.update({f"config/vela/themes/{ORIGINAL}/{path}": data
+                  for path, data in original_files(switch_icon, offsets, files["config/vela/installer.bin"]).items()})
     files[f"config/ultrahand/themes/{ORIGINAL}.ini"] = ultrahand_base.encode()
     files[f"config/sphaira/themes/{ORIGINAL}.ini"] = SPHAIRA_ORIGINAL
-    menus = "switch/.packages/Vela-Downloader/listen"
-    files[f"{menus}/themes.ini"], files[f"{menus}/hekate.ini"] = theme_menu(), hekate_menu()
-    return files
+    return files, single
 
 
 def _preview(name):
@@ -1760,6 +1760,7 @@ if __name__ == "__main__":
         target = Path(sys.argv[2])
         target.mkdir(parents=True, exist_ok=True)
         for path, data in app_files().items():
+            (target / path).parent.mkdir(parents=True, exist_ok=True)
             (target / path).write_bytes(data)
         sys.exit()
     names = sys.argv[1:] or [t.name for t in KOMPLETT + HEKATE]

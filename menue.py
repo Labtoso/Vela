@@ -1,0 +1,282 @@
+"""Sperrbildschirm, Unterseiten und Tastendruck im HOME-Menü, im Format der NXThemes-Anordnungen.
+
+Geändert werden nur Farbe, Rundung, Sichtbarkeit und Lage vorhandener Elemente. Fehlt eines in einer
+Firmware, lässt der Installer es aus.
+"""
+import json
+
+# Farben aus der Palette der Konsole (dunkles Design). Elemente mit mehreren Zuständen nehmen nur diese Nummern an.
+PALETTE = {"vela": 89, "pulsar": 92, "fjell": 17, "iris": 88, "mosaik": 90}
+ROUND = {"vela": 14, "pulsar": 3, "fjell": 26, "iris": 40, "mosaik": 0}
+BUTTONS = ("LR", "Ntf", "Shop", "Pvr", "Splay", "Ctrl", "Vgc", "Set", "Pow")
+X, Y, FLIP_X, FLIP_Y, WIDE, HIGH, ALPHA = 0, 1, 3, 4, 6, 7, 16
+
+
+def color(value, alpha=255):
+    r, g, b = value >> 16 & 255, value >> 8 & 255, value & 255
+    return f"{alpha:02X}{b:02X}{g:02X}{r:02X}"
+
+
+def usd(name, *values, kind=1):
+    return {"PropName": name, "PropValues": [str(v) for v in values], "type": kind}
+
+
+def tint(pane, value, alpha=255, radius=None, **more):
+    """Feste Farbe statt der Palette von Nintendo."""
+    tone = color(value, alpha)
+    props = [usd("C_W", 0, 0, 0, 0), usd("C_B", 0, 0, 0, 0)]
+    if radius is not None:
+        props.append(usd("S_RoundRadius", radius, kind=2))
+    return {"PaneName": pane, "ColorTL": tone, "ColorTR": tone, "ColorBL": tone, "ColorBR": tone, "UsdPatches": props, **more}
+
+
+def states(pane, *numbers):
+    return {"PaneName": pane, "UsdPatches": [usd("C_W", *numbers)]}
+
+
+def hide(*panes):
+    return [{"PaneName": pane, "Visible": False} for pane in panes]
+
+
+def white(*names):
+    return [{"MaterialName": name, "ForegroundColor": "00FFFFFF", "BackgroundColor": "FFFFFFFF"} for name in names]
+
+
+def layer(name, patches, materials=(), groups=None):
+    out = {"FileName": f"blyt/{name}.bflyt", "Patches": patches}
+    if materials:
+        out["Materials"] = white(*materials)
+    if groups:
+        out["AddGroups"] = [{"GroupName": group, "Panes": list(panes)} for group, panes in groups.items()]
+    return out
+
+
+# ---------------------------------------------------------------- Bewegungen
+
+def track(target, *points, steps=False):
+    """Stützstellen als (Bild, Wert). Dazwischen weich, mit steps springend."""
+    keys = []
+    for i, (frame, value) in enumerate(points):
+        if steps:
+            if i:
+                keys.append((frame, points[i - 1][1], 0))
+            keys.append((frame, value, 0))
+            continue
+        slope = 0
+        if 0 < i < len(points) - 1:
+            before = (value - points[i - 1][1]) / (frame - points[i - 1][0])
+            after = (points[i + 1][1] - value) / (points[i + 1][0] - frame)
+            if before * after > 0:
+                slope = 2 * before * after / (before + after)
+        keys.append((frame, value, slope))
+    return {"Index": 0, "AnimationTarget": target, "DataType": 2, "FLEUUnknownInt": 0, "FLEUEntryName": "",
+            "KeyFrames": [{"Frame": f, "Value": round(v, 5), "Blend": round(s, 7)} for f, v, s in keys]}
+
+
+def motion(file, group, frames, panes, loop=False):
+    entries = []
+    for pane, tracks in panes.items():
+        tags = []
+        for kind, own in (("FLPA", [k for k in tracks if k["AnimationTarget"] < 10]),
+                          ("FLVC", [k for k in tracks if k["AnimationTarget"] == ALPHA])):
+            if own:
+                tags.append({"Unknown": 0, "TagType": kind, "Entries": own})
+        entries.append({"Name": pane, "Target": 0, "Tags": tags, "UnkwnownData": ""})
+    data = {"LittleEndian": True, "Version": 134610944,
+            "pat1": {"AnimationOrder": 8, "Name": file.split("_")[-1], "ChildBinding": 0, "Groups": [group],
+                     "Unk_StartOfFile": 0, "Unk_EndOfFile": 0, "Unk_EndOfHeader": "ADAA"},
+            "pai1": {"FrameSize": frames, "Flags": int(loop), "Textures": [], "Entries": entries}}
+    return {"FileName": f"anim/{file}.bflan", "AnimJson": json.dumps(data, separators=(",", ":"))}
+
+
+# Was beim Drücken eines runden Symbols passiert: das Symbol und die Fläche dahinter, je 28 Bilder.
+PRESS = {
+    # Das Symbol taucht kurz ein, ein Lichthof geht auf.
+    "vela": ([track(WIDE, (0, 1), (5, .84), (14, 1.07), (24, 1)), track(HIGH, (0, 1), (5, .84), (14, 1.07), (24, 1))],
+             [track(WIDE, (0, .7), (26, 2.1)), track(HIGH, (0, .7), (26, 2.1)), track(ALPHA, (0, 0), (4, 130), (26, 0))]),
+    # Zwei Herzschläge.
+    "pulsar": ([track(WIDE, (0, 1), (4, 1.16), (10, 1), (15, 1.09), (24, 1)), track(HIGH, (0, 1), (4, 1.16), (10, 1), (15, 1.09), (24, 1))],
+               [track(WIDE, (0, 1), (10, 1.6), (11, 1), (26, 1.9)), track(HIGH, (0, 1), (10, 1.6), (11, 1), (26, 1.9)),
+                track(ALPHA, (0, 130), (10, 0), (11, 110), (26, 0))]),
+    # Das Symbol hüpft, darunter legt sich ein flacher Schein wie Nebel.
+    "fjell": ([track(Y, (0, 0), (8, 13), (18, -2), (25, 0))],
+              [track(WIDE, (0, .8), (26, 2.7)), track(HIGH, (0, .5), (26, .32)), track(ALPHA, (0, 0), (5, 120), (26, 0))]),
+    # Die Blende schließt sich und öffnet sich wieder.
+    "iris": ([track(WIDE, (0, 1), (8, .06), (18, 1.06), (25, 1))],
+             [track(WIDE, (0, 1.9), (9, .5), (26, 1.7)), track(HIGH, (0, 1.9), (9, .5), (26, 1.7)), track(ALPHA, (0, 0), (9, 150), (26, 0))]),
+    # Fliese in festen Schritten.
+    "mosaik": ([track(WIDE, (0, .8), (6, 1.14), (13, 1), steps=True), track(HIGH, (0, .8), (6, 1.14), (13, 1), steps=True)],
+               [track(WIDE, (0, 1.1), (7, 1.35), (14, 1.6), steps=True), track(HIGH, (0, 1.1), (7, 1.35), (14, 1.6), steps=True),
+                track(ALPHA, (0, 140), (7, 90), (14, 45), (21, 0), steps=True)]),
+}
+
+# Statt des kreisenden Ladezeichens, eine Runde dauert so viele Bilder.
+WAIT = {
+    "vela": (80, [track(WIDE, (0, .8), (40, 1.05), (80, .8)), track(HIGH, (0, .8), (40, 1.05), (80, .8)), track(ALPHA, (0, 80), (40, 255), (80, 80))]),
+    "pulsar": (60, [track(HIGH, (0, 1), (8, .45), (16, 1), (24, .7), (32, 1), (60, 1)), track(ALPHA, (0, 255), (60, 255))]),
+    "fjell": (90, [track(Y, (0, -5), (45, 5), (90, -5)), track(ALPHA, (0, 140), (45, 255), (90, 140))]),
+    "iris": (70, [track(WIDE, (0, 1), (35, .08), (70, 1)), track(HIGH, (0, 1), (35, 1), (70, 1))]),
+    "mosaik": (48, [track(WIDE, (0, 1), (12, .75), (24, .5), (36, .75), (48, 1), steps=True),
+                    track(HIGH, (0, 1), (12, .75), (24, .5), (36, .75), (48, 1), steps=True)]),
+}
+
+
+def waiting(t):
+    """Das Ladezeichen gibt es in zwei Größen, es liegt in fast jedem Bereich."""
+    frames, tracks = WAIT[t.name]
+    names = ("Waiticon", "WaiticonS")
+    return ([layer(name, [tint("P_Wait", t.accent)], ["P_Wait"], {"Vela_Wait": ["P_Wait"]}) for name in names],
+            [motion(f"{name}_Wait", "Vela_Wait", frames, {"P_Wait": tracks}, loop=True) for name in names])
+
+
+def cursor(t, size=5, radius=None):
+    radius = ROUND[t.name] if radius is None else radius
+    # Gleiche Farbe an beiden Enden des Verlaufs: Der Rahmen steht still, statt zu kreisen.
+    materials = [{"MaterialName": name, "ForegroundColor": color(t.accent, 0), "BackgroundColor": color(t.accent)} for name in ("P_Main", "P_Grow")]
+    more = [usd("S_RoundRadius", radius, kind=2), usd("S_BorderSize", size, kind=2)]
+    panes = [{"PaneName": name, "UsdPatches": [usd("C_W", 0, 0, 0, 0), usd("C_B", 0, 0, 0, 0), *more]} for name in ("P_Main", "P_Grow")]
+    return {"FileName": "blyt/Cursor3.bflyt", "Patches": panes, "Materials": materials}
+
+
+def home(t, layout):
+    """Ergänzt die Anordnung des HOME-Menüs um Rahmenfarbe und Tastendruck."""
+    files = {item["FileName"]: item for item in layout["Files"]}
+    radius = 100 if ROUND[t.name] else 0
+    for name in BUTTONS:
+        item = files[f"blyt/RdtBtn{name}.bflyt"]
+        item["Patches"] = [p for p in item["Patches"] if p["PaneName"] != "P_Effect"] + [tint("P_Effect", t.accent, radius=radius)]
+        item["Materials"] = [m for m in item.get("Materials") or [] if m["MaterialName"] != "P_Effect"] + white("P_Effect")
+        item["AddGroups"].append({"GroupName": "Vela_Press", "Panes": ["N_DecideTouch", "P_Effect"]})
+        icon, glow = PRESS[t.name]
+        layout["Anims"].append(motion(f"RdtBtn{name}_Effect", "Vela_Press", 28, {"N_DecideTouch": icon, "P_Effect": glow}))
+    layout["Files"][layout["Files"].index(files["blyt/Cursor3.bflyt"])] = cursor(t, 6, 48)
+    more, anims = waiting(t)
+    layout["Files"] += more
+    layout["Anims"] += anims
+
+
+# Ohne Konto bei Nintendo sinnlos: Online, Neuigkeiten, eShop, GameChat und virtuelle Softwarekarten.
+ONLINE = ("L_BtnLR", "L_BtnNoti", "L_BtnShop", "L_BtnSplay", "L_BtnVgc")
+KEPT = ("L_BtnPvr", "L_BtnCtrl", "L_BtnSet", "L_BtnPow")
+
+
+def slim(layout):
+    """Nimmt die Knöpfe aus ONLINE aus dem Bild und rückt die übrigen in die Mitte."""
+    files = {item["FileName"]: item for item in layout["Files"]}
+    base = files["blyt/RdtBase.bflyt"]
+    base["Patches"] = [p for p in base["Patches"] if p["PaneName"] not in ONLINE + KEPT]
+    # Manche dieser Knöpfe blendet das Menü selbst wieder ein, deshalb liegen sie zusätzlich weit außerhalb.
+    base["Patches"] += [{"PaneName": name, "Visible": False, "Position": {"X": -20000, "Y": 0, "Z": 0}} for name in ONLINE]
+    base["Patches"] += [{"PaneName": name, "Position": {"X": 84 * i - 126, "Y": 0, "Z": 0}} for i, name in enumerate(KEPT)]
+    for pane in files["blyt/RdtBtnChildLock.bflyt"]["Patches"]:
+        if pane["PaneName"] == "P_BaseOn":
+            pane["Size"] = {"X": 356, "Y": 92}
+    # Diese Animation schiebt die Knöpfe sonst je nach Firmware an andere Stellen.
+    still = motion("RdtBase_SystemAppletPos", "G_System", 1, {})
+    layout["Anims"] = [item for item in layout["Anims"] if item["FileName"] != still["FileName"]] + [still]
+
+
+def common(t, layout):
+    layout["Files"].append(cursor(t))
+    more, anims = waiting(t)
+    layout["Files"] += more
+    layout["Anims"] = layout.get("Anims", []) + anims
+
+
+# ---------------------------------------------------------------- Seiten
+
+def lock(t):
+    """Ohne Neuigkeiten links und ohne Kreis: Bild, Uhrzeit, Weiter."""
+    full = {"Size": {"X": 1280, "Y": 720}}
+    return [
+        layer("EntMain", [
+            *hide("P_BgL", "N_CntL", "N_News", "L_BtnNtf", "N_CntRMain", "L_BtnSystemApplet", "L_BtnSystemAppletLock"),
+            {"PaneName": "P_BgR", **full}, {"PaneName": "P_LocBgRMask", **full}, {"PaneName": "P_LockBgR", **full},
+            {"PaneName": "L_BtnResume", "Position": {"X": -180, "Y": 0, "Z": 0}},
+            {"PaneName": "L_Lock", "Position": {"X": 0, "Y": -262, "Z": 0}, "Scale": {"X": 0.8, "Y": 0.8}},
+            {"PaneName": "L_BtnBack", "Position": {"X": -362, "Y": -285, "Z": 0}},
+        ]),
+        layer("EntBtnLockIndicator", [tint("P_Btn", t.accent, radius=200 if ROUND[t.name] else 0)], ["P_Btn"]),
+        layer("EntBtnCenter", [tint("P_BtnTouch", t.accent, 110, 28 if ROUND[t.name] else 0)]),
+    ]
+
+
+def shared(t):
+    """Teile, die jede Unterseite mitbringt."""
+    mark, round_ = PALETTE[t.name], ROUND[t.name]
+    small = min(round_, 12)
+    return [
+        layer("LineHeader_Root", [tint("P_Line", t.accent)], ["P_Line"]),
+        layer("Line_Root", [tint("P_Line", t.line, 150)], ["P_Line"]),
+        layer("LineVertical", [tint("P_Line", t.line, 150)], ["P_Line"]),
+        layer("DBtmHeaderNml", [tint("P_Line", t.accent)], ["P_Line"]),
+        layer("BgNav_Root", [tint("P_NavBg", t.panel, 150)], ["P_NavBg"]),
+        layer("BtnNav_Root", [tint("P_Active", t.accent), states("T_00", 9, mark, 4, 0), states("T_Sub", 9, mark, 4, 0)], ["P_Active"]),
+        layer("TextH2", [tint("P_Mark", t.accent)], ["P_Mark"]),
+        layer("ScrollIndicatorS", [tint("P_Indicator", t.accent, 200, small)], ["P_Indicator"]),
+        layer("BtnIslandNml", [tint("P_BtnBase", t.button, 230, round_)], ["P_BtnBase"]),
+        layer("BtnOpt_Root", [tint("P_CheckBaseOn", t.accent), tint("P_Check", t.on_accent)], ["P_CheckBaseOn", "P_Check"]),
+    ]
+
+
+def users(t):
+    """„Wer verwendet diese Software?“: frei stehende Karten ohne Balken dahinter."""
+    round_ = min(ROUND[t.name], 26)
+    return [
+        *(item for item in shared(t) if "Line" not in item["FileName"]),
+        layer("PslSelectSinglePlayer", [*hide("P_Bg"), {"PaneName": "N_Cnt", "Position": {"X": 0, "Y": 0, "Z": 0}}]),
+        layer("PslBtnCardPlayer", [
+            tint("P_BgName", t.panel, 235),
+            {"PaneName": "P_BtnCardBase", "UsdPatches": [usd("S_RoundRadius", min(round_, 8), kind=2)]},
+            tint("P_BtnDecideKey", t.accent, 90), tint("P_BtnTouch", t.accent, 90)], ["P_BgName"]),
+        layer("PslBtnParts", [tint("P_BtnBase", t.button, 235, round_), tint("P_Icon", t.accent)], ["P_BtnBase", "P_Icon"]),
+        layer("Line_Root", hide("N_Root", "P_Line")),
+        layer("LineHeader_Root", hide("N_Line", "P_Line")),
+        layer("DBtmHeaderNml", hide("P_Line")),
+        layer("TextH1", hide("L_Line")),
+        layer("PslTextH1Edit", hide("L_Line")),
+    ]
+
+
+def settings(t):
+    return shared(t) + [
+        layer("SetSlider", [tint("P_Meter", t.accent)], ["P_Meter"]),
+        layer("SetBtnListBluetooth", [tint("P_CheckBaseOn", t.accent), tint("P_Check", t.on_accent)], ["P_CheckBaseOn", "P_Check"]),
+        layer("SetBtnListCheckTheme_", [tint("P_CheckBaseOn", t.accent), tint("P_Check", t.on_accent)], ["P_CheckBaseOn", "P_Check"]),
+        layer("BtnCenterCheck", [tint("P_Check", t.accent)], ["P_Check"]),
+        layer("SetBtnCardPlayer", [tint("P_BgName", t.panel, 235)], ["P_BgName"]),
+        layer("SetBtnCardPlayerOrder", [tint("P_BgName", t.panel, 235)], ["P_BgName"]),
+    ]
+
+
+def profile(t):
+    round_ = max(ROUND[t.name], 0)
+    panes = ("P_Image", "P_BtnDecideKey", "P_BtnTouch", "N_BtnFocusKey", "P_BtnShdw", "P_InnerCursor")
+    return shared(t) + [
+        layer("MypBtnUserIcon", [{"PaneName": name, "UsdPatches": [usd("S_RoundRadius", round_, kind=2)]} for name in panes]),
+        layer("MypBtnEditName", [tint("P_IcoPencil", t.accent)], ["P_IcoPencil"]),
+    ]
+
+
+def software(t):
+    round_ = min(ROUND[t.name], 26)
+    same = [{"PaneName": name, "UsdPatches": [usd("S_RoundRadius", round_, kind=2)]}
+            for name in ("P_IconGame", "P_BtnBase", "P_BtnDecideKey", "P_BtnTouch", "P_InnerCursor")]
+    return shared(t) + [
+        layer("FlcBtnIconGame", same),
+        layer("FlcBtnGrp", [tint("P_BtnCardBase", t.panel, 235)], ["P_BtnCardBase"]),
+        layer("BtnExpand", [{"PaneName": name, "UsdPatches": [usd("S_RoundRadius", 25 if round_ else 0, kind=2)]}
+                            for name in ("P_BtnBase", "P_BtnDecideKey", "P_TouchEff")]),
+    ]
+
+
+PAGES = {"lock": lock, "psl": users, "set": settings, "user": profile, "apps": software, "news": shared}
+
+
+def page(t, part, firmware):
+    files = {}
+    for item in [cursor(t), *PAGES[part](t)]:
+        files[item["FileName"]] = item
+    more, anims = waiting(t)
+    return json.dumps({"PatchName": f"Vela {t.title}", "AuthorName": "Labtoso", "TargetFirmware": firmware,
+                       "Files": [*files.values(), *more], "Anims": anims}, separators=(",", ":"))

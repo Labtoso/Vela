@@ -16,10 +16,18 @@ index 0a88307..f1d59d7 100644
  GITVER ?= Unknown
  #---------------------------------------------------------------------------------
 diff --git a/SwitchThemesNX/source/Pages/ThemeEntry/NxEntry.cpp b/SwitchThemesNX/source/Pages/ThemeEntry/NxEntry.cpp
-index ddfb679..45dd9e2 100644
+index ddfb679..7651fe7 100644
 --- a/SwitchThemesNX/source/Pages/ThemeEntry/NxEntry.cpp
 +++ b/SwitchThemesNX/source/Pages/ThemeEntry/NxEntry.cpp
-@@ -196,14 +196,14 @@ bool NxEntry::DoInstall(bool ShowDialogs)
+@@ -16,6 +16,7 @@
+ #include "../../SwitchThemesCommon/MyTypes.h"
+ #include "../../Dialogs.hpp"
+ #include "../SettingsPage.hpp"
++#include "../Leben.hpp"
+ #include "ThemeOptions.hpp"
+ 
+ namespace 
+@@ -196,14 +197,14 @@ bool NxEntry::DoInstall(bool ShowDialogs)
  					auto data = theme.GetImagePart(p.NxThemeName, p.W, p.H);
  					if (std::holds_alternative<std::string>(data))
  					{
@@ -36,6 +44,19 @@ index ddfb679..45dd9e2 100644
  						else
  							FileHasBeenPatched = true;
  					}
+@@ -228,6 +229,12 @@ bool NxEntry::DoInstall(bool ShowDialogs)
+ 			return false;
+ 	}
+ 
++	if (targetPart == "home" && theme.files.count("scene.json"))
++	{
++		const auto& scene = theme.files.at("scene.json");
++		Leben(std::string_view(reinterpret_cast<const char*>(scene.data()), scene.size())).Einbauen(patcher.GetFinalSarc(), patch->MaintextureName);
++	}
++
+ 	if (FileHasBeenPatched)
+ 	{
+ 		fs::theme::CreateStructure(ContentID);
 diff --git a/SwitchThemesNX/source/UI/UIManagement.cpp b/SwitchThemesNX/source/UI/UIManagement.cpp
 index 8092d3f..5c7446b 100644
 --- a/SwitchThemesNX/source/UI/UIManagement.cpp
@@ -47,9 +68,9 @@ index 8092d3f..5c7446b 100644
 -	font25 = io.Fonts->AddFontFromFileTTF(ASSET("opensans.ttf"), 30.0f);
 -	font30 = io.Fonts->AddFontFromFileTTF(ASSET("opensans.ttf"), 35.0f);
 -	font40 = io.Fonts->AddFontFromFileTTF(ASSET("opensans.ttf"), 40.0f);
-+	font25 = io.Fonts->AddFontFromFileTTF(ASSET("Voltaire.ttf"), 30.0f);
-+	font30 = io.Fonts->AddFontFromFileTTF(ASSET("Voltaire.ttf"), 35.0f);
-+	font40 = io.Fonts->AddFontFromFileTTF(ASSET("Voltaire.ttf"), 40.0f);
++	font25 = io.Fonts->AddFontFromFileTTF(ASSET("Jura.ttf"), 30.0f);
++	font30 = io.Fonts->AddFontFromFileTTF(ASSET("Jura.ttf"), 35.0f);
++	font40 = io.Fonts->AddFontFromFileTTF(ASSET("Jura.ttf"), 40.0f);
  
  	io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
  	io.ConfigFlags |= ImGuiConfigFlags_IsTouchScreen;

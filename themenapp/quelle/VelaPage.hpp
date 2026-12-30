@@ -1,13 +1,15 @@
 #pragma once
 #include <array>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "../UI/UI.hpp"
+#include "Leben.hpp"
 
-// Shows the themes of the package and switches all of them at once: home menu, hekate, boot logo,
-// Ultrahand and Sphaira. The files for the home menu are made here, on the console, because they
-// contain parts of the firmware.
+// Shows the themes of the package, explains them and switches all of their parts at once: home menu, hekate,
+// boot logo, Ultrahand and Sphaira. Only the selected theme is loaded and prepared. The files for the home
+// menu are made here, on the console, because they contain parts of the firmware.
 class VelaPage : public IPage
 {
 	public:
@@ -17,20 +19,33 @@ class VelaPage : public IPage
 		void Update() override;
 
 	private:
+		enum Tab { Home, Hekate, Info, Tabs };
+
 		struct Look
 		{
 			std::string Name, Title;
+			bool Whole; // Not only for hekate.
 			ImU32 Back, Text, Soft, Accent, OnAccent;
-			std::array<float, 7> Drift{ 1, 0, 0, 0, 1, 0, 0 }; // Seconds, x, y, degrees, size, change of width and height.
-			ImageRef Wall, Front;
+			std::array<float, 7> Drift; // Seconds, x, y, degrees, size, change of width and height.
+
+			// Read when the theme is shown for the first time.
+			bool Ready = false;
+			ImageRef Wall, Front, Slim, Sheet, Boot;
+			std::shared_ptr<Leben> Scene;
+			std::vector<std::string> About;
 		};
 
 		std::vector<Look> Looks;
-		size_t Selected = 0;
-		bool Done = false;
-		std::string Message;
-		bool TapApply = false, TapReboot = false, TapQuit = false;
+		size_t Selected = 0, Shown = Home;
+		int Kind = 0; // Which of the three home menus.
+		bool Sounds = true, Done = false, Loaded = false;
+		std::string Stand, Active, ActiveHekate, Message;
+		int Tapped = -1; // Button on the screen, see the actions in Render.
 
+		bool Fits(size_t tab) const;
+		void Select(size_t index);
+		void Change(int step);
 		void Apply();
-		static void DrawHome(const Look& look, ImVec2 from, ImVec2 to);
+		void Prepare(const Look& look, const std::string& folder, bool lock);
+		void DrawHome(const Look& look, ImVec2 from, ImVec2 to) const;
 };

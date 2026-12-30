@@ -317,19 +317,23 @@ def finish(name, version, repo):
         raise BuildError("Keine Adressen für das System-Logo gefunden")
     ultrahand = fetch("https://raw.githubusercontent.com/ppkantorski/Ultrahand-Overlay/main/themes/classic.ini").decode()
     switch_icon = (SD / "bootloader/res/icon_switch.bmp").read_bytes()
-    looks = themen.pack_files(version, offsets, ultrahand, switch_icon)
-    menus = {path: data for path, data in looks.items() if path.startswith("switch/")}
+    looks, single = themen.pack_files(version, offsets, ultrahand, switch_icon)
     for path, data in looks.items():
-        if path not in menus:
-            put(path, data)
+        put(path, data)
+    # Die App lädt jedes Theme für sich, sobald man es einschaltet.
+    for theme, files in single.items():
+        with zipfile.ZipFile(DIST / f"Theme-{theme}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+            for path, data in sorted(files.items()):
+                info = zipfile.ZipInfo(path, ZIP_TIME)
+                info.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(info, data)
     put("config/ultrahand/theme.ini", looks["config/ultrahand/themes/vela.ini"])
 
     # Die App stellt die Dateien für das HOME-Menü auf der Konsole her, gebaut von themenapp/bauen.sh.
+    # Sie liegt einzeln im Release, der Vela-Downloader installiert sie.
     app = built("Vela-Themes.nro")
-    if app:
-        if app[0x10:0x14] != b"NRO0" or b"Vela Themes" not in app:
-            raise BuildError("dist/Vela-Themes.nro ist unvollständig")
-        put("switch/Vela-Themes/Vela-Themes.nro", app)
+    if app and (app[0x10:0x14] != b"NRO0" or b"Vela Themes" not in app):
+        raise BuildError("dist/Vela-Themes.nro ist unvollständig")
 
     # Schaltet ein Theme beim Start ab, das nicht mehr zur Firmware passt.
     installer = (SD / "switch/NXThemesInstaller/NXThemesInstaller.nro").read_bytes()
@@ -340,8 +344,6 @@ def finish(name, version, repo):
 
     lists = SD / "switch/.packages/Vela-Downloader/listen"
     shutil.copytree(ROOT / "downloader", lists, ignore=shutil.ignore_patterns("*.json", "*.bmp"))
-    for path, data in menus.items():
-        put(path, data)
     (lists / "stand.ini").write_text(f"[vela]\nversion={version}\n")
     put("config/vela/version.ini", f"[vela]\nversion={version}\n".encode())
 
@@ -377,25 +379,31 @@ def verify_downloader():
 
 
 def verify_themes():
-    """Jedes Theme muss vollständig sein, und die Seiten in Ultrahand dürfen nur auf vorhandene Dateien zeigen."""
+    """Im Pack liegen genau Vela und Original, alle anderen Themes als vollständige ZIP-Dateien daneben."""
     whole, single = [t.name for t in themen.KOMPLETT], [t.name for t in themen.HEKATE]
     look = {"bootlogo.bmp", *(f"res/{file}" for file in ("theme.ini", "home.bmp", "home.anim", "background.bmp", "font20.bin", "font30.bin", "fontmono.bin"))}
-    icons = {f"res/{icon}.bmp" for icon, _ in design.icons()}
-    for folder in (*(f"themes/{name}" for name in whole), *(f"hekate/{name}" for name in single)):
-        found = {path.relative_to(SD / "config/vela" / folder / "bootloader").as_posix() for path in (SD / "config/vela" / folder / "bootloader").rglob("*") if path.is_file()}
-        if found != look | icons:
-            raise BuildError(f"Theme {folder}: {sorted(found ^ (look | icons))}")
-    for path in sorted(look | icons):
+    look |= {f"res/{icon}.bmp" for icon, _ in design.icons()}
+    for name in whole + single:
+        folder = f"config/vela/{'themes' if name in whole else 'hekate'}/{name}/"
+        with zipfile.ZipFile(DIST / f"Theme-{name}.zip") as archive:
+            found = set(archive.namelist())
+            if archive.testzip() or archive.read(folder + themen.STAND_FILE) != str(themen.STAND).encode():
+                raise BuildError(f"Theme-{name}.zip ist beschädigt")
+        boot = {path.removeprefix(folder + "bootloader/") for path in found if path.startswith(folder + "bootloader/")}
+        if boot != look:
+            raise BuildError(f"Theme {name}: {sorted(boot ^ look)}")
+        extra = {f"config/ultrahand/themes/{name}.ini", f"config/ultrahand/wallpapers/{name}.uaw", f"config/sphaira/themes/{name}.ini"}
+        if {path for path in found if not path.startswith(folder)} != (extra if name in whole else set()):
+            raise BuildError(f"Theme-{name}.zip enthält etwas Falsches")
+        if any(path.endswith("package3") for path in found):
+            raise BuildError("package3 darf nicht in einem Theme liegen")
+        if name == "vela" and any(not (SD / path).is_file() for path in found):
+            raise BuildError("Das Theme Vela fehlt im Pack")
+    for path in sorted(look):
         if (SD / "bootloader" / path).read_bytes() != (SD / "config/vela/themes/vela/bootloader" / path).read_bytes():
             raise BuildError(f"bootloader/{path} gehört nicht zum Theme Vela")
-    if list((SD / "config/vela/themes").rglob("package3")):
-        raise BuildError("package3 darf nicht in einem Theme liegen")
-    own = re.compile(r"/config/vela/home/|/wallpaper\.(?:rgba|ini)$|/einstellungen\.ini$|/atmosphere/contents/")
-    for menu in ("themes", "hekate"):
-        text = (SD / f"switch/.packages/Vela-Downloader/listen/{menu}.ini").read_text(encoding="utf-8")
-        for path in re.findall(r"^copy (\S+) ", text, re.M) + re.findall(r" (/config/(?:ultrahand/wallpapers|sphaira/themes)/\S+)$", text, re.M):
-            if not own.search(path) and not (SD / path.lstrip("/")).exists():
-                raise BuildError(f"Seite {menu}: {path} fehlt")
+    if {path.name for path in (SD / "config/vela/themes").iterdir()} != {"vela", themen.ORIGINAL} or (SD / "config/vela/hekate").exists():
+        raise BuildError("Im Pack dürfen nur die Themes Vela und Original liegen")
 
 
 def verify_sounds():

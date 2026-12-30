@@ -1,6 +1,12 @@
 # Themes
 
-In Ultrahand: *Vela-Downloader → Themes*. Ein Theme ändert alles zusammen: hekate, die Startbilder, das HOME-Menü, Ultrahand, Sphaira und das Update-Programm. Nach einem Neustart ist es zu sehen, Updates von Vela behalten es.
+Ein Theme ändert alles zusammen: hekate, die Startbilder, das HOME-Menü mit seinen Seiten und Klängen, Ultrahand, Sphaira und das Update-Programm. Nach einem Neustart ist es zu sehen, Updates von Vela behalten es.
+
+Im Pack liegen nur *Vela* und *Original*. Alles Weitere steckt in der App *Vela Themes*:
+
+1. In Ultrahand *Vela-Downloader → Vela-Themes installieren* antippen.
+2. *Vela Themes* über Sphaira oder das Homebrew-Menü starten.
+3. Theme wählen und A drücken. Die App lädt nur dieses eine und bereitet nur dieses vor.
 
 | Theme | Was sich bewegt |
 | --- | --- |
@@ -11,15 +17,37 @@ In Ultrahand: *Vela-Downloader → Themes*. Ein Theme ändert alles zusammen: he
 | Mosaik | Fliesen drehen sich |
 | Original | Alles wieder wie von Nintendo und hekate |
 
-*hekate-Themes* ändert nur hekate: Matrix, Blaupause, Papier, Handheld und Plakat. Auf derselben Seite geht es zurück zum Theme, zu Vela oder zum Original.
+Matrix, Blaupause, Papier, Handheld und Plakat ändern nur hekate. Sie stehen in derselben Liste unter *Nur hekate*. Danach bringt jedes komplette Theme auch hekate wieder in seinen Stil.
+
+| Taste in der App | Wirkung |
+| --- | --- |
+| Steuerkreuz hoch, runter | Theme |
+| L, R | HOME-Menü, hekate und Inhalt ansehen |
+| Y | Fassung des HOME-Menüs |
+| − | Klänge an oder aus |
+| A | Einschalten |
+| X | Neu starten |
 
 ## HOME-Menü
 
-Vela enthält keine Dateien von Nintendo. Die App *Vela Themes* stellt die Dateien für das HOME-Menü auf der Konsole her. Einmal nach der Installation und nach jedem Firmware-Update öffnen, danach wechselt Ultrahand allein.
+| Fassung | Was sie macht |
+| --- | --- |
+| Wie in hekate | Der Hintergrund bewegt sich wie die Startseite von hekate |
+| Ohne Online | Dasselbe ohne Nintendo Switch Online, Neuigkeiten, eShop, GameShare und virtuelle Spielkarten |
+| Treibend | Das Bild treibt langsam als Ganzes |
 
-Der bewegte Hintergrund und die federnden Symbole brauchen Firmware 20 oder neuer. Auf älteren steht das Bild still.
+Die Bewegung läuft je nach Theme zwischen zwei und siebzehn Minuten am Stück, dann steht das Bild. Sie beginnt bei jeder Rückkehr ins HOME-Menü neu. Der bewegte Hintergrund braucht Firmware 20 oder neuer. Auf älteren steht das Bild still.
 
-Stürzt das HOME-Menü ab, die Konsole über hekate starten. hekate erkennt den Absturz, schaltet dort das Theme aus und meldet es.
+| Bereich | Angepasst |
+| --- | --- |
+| Startseite, Sperrbildschirm, Alle Programme | ja |
+| Einstellungen, Neuigkeiten, Benutzerseite, Benutzerauswahl | ja |
+| Klänge des HOME-Menüs | ja |
+| Controller, Album, eShop, Tastatur | nein, dafür gibt es keinen sicheren Weg |
+
+Vela enthält keine Dateien von Nintendo. Die App stellt die Dateien für das HOME-Menü auf der Konsole her. Nach jedem Firmware-Update deshalb einmal öffnen und A drücken.
+
+Stürzt das HOME-Menü oder eine seiner Seiten ab, die Konsole über hekate starten. hekate erkennt den Absturz, schaltet dort das Theme aus und meldet es.
 
 ## hekate mit Joy-Con
 
@@ -36,4 +64,4 @@ Der gewählte Knopf bekommt die Farbe des Themes, sie wandert beim Drücken mit.
 
 ## Aufbau
 
-`themen.py` zeichnet alles, `bewegung.py` packt die Animationen, `nyx/themen.patch` spielt sie in hekate ab, `themenapp/` ist die App. `python themen.py pulsar` legt die Dateien eines Themes zum Ansehen nach `dist/themes/`.
+`themen.py` zeichnet alles, `bewegung.py` packt die Animationen, `nyx/themen.patch` spielt sie in hekate ab, `leben.py` beschreibt den Hintergrund des HOME-Menüs, `menue.py` seine Seiten, `themenapp/` ist die App. `build.py` packt jedes Theme als `Theme-<Name>.zip`. Ändert sich ein Theme, `STAND` in `themen.py` erhöhen, dann lädt die App es neu. `python themen.py pulsar` legt die Dateien eines Themes zum Ansehen nach `dist/themes/`.

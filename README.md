@@ -47,7 +47,7 @@ Cheats: im Spiel Ultrahand öffnen, zu den Overlays wechseln und *Vela Cheats* w
 
 ## Themes
 
-Fünf bewegte Themes für alles zusammen und fünf weitere nur für hekate, umschaltbar in Ultrahand. Mehr in [docs/THEMES.md](docs/THEMES.md).
+Fünf bewegte Themes für alles zusammen und fünf weitere nur für hekate. *Vela* ist dabei, die übrigen lädt die App *Vela Themes*, installiert über den Vela-Downloader. Mehr in [docs/THEMES.md](docs/THEMES.md).
 
 ## Sounds in Ultrahand
 
@@ -98,7 +98,7 @@ Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren. Die Fi
 | Payloads | RepairNX, TegraExplorer, Lockpick RCM Pro, modchip_toolbox, HWTest-RCM |
 | Overlays | Ultrahand, Vela Cheats, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP, DNS-MITM Manager |
 | Ultrahand-Pakete | Vela-Downloader, RebootNX, Horizon OC (HOC Toolkit), Cool Curves, Alchemist. Alles andere liegt unter *Weitere Pakete* |
-| Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, Vela Themes, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
+| Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
 
 sys-clk steckt als Weiterentwicklung in Horizon OC. Beide teilen sich eine Titel-ID und können nicht nebeneinander laufen.
 

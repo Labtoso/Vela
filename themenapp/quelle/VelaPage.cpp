@@ -4,13 +4,17 @@
 #include <filesystem>
 #include <format>
 #include <sstream>
+#include <utility>
 
 #include "../ViewFunctions.hpp"
 #include "../UI/UIManagement.hpp"
 #include "../fs.hpp"
 #include "../SwitchThemesCommon/Common.hpp"
 #include "../SwitchTools/PatchMng.hpp"
+#include "../SwitchTools/hactool.hpp"
 #include "ThemeEntry/ThemeEntry.hpp"
+#include "Klang.hpp"
+#include "Laden.hpp"
 
 namespace
 {
@@ -18,7 +22,9 @@ namespace
 	const std::string Choice = Root + "einstellungen.ini";
 	const std::string UltrahandConfig = SD_PREFIX "/config/ultrahand/config.ini";
 	const std::vector<std::string> Parts = { "home", "lock", "apps", "set", "news", "user", "psl" };
+	const std::string StandFile = "config/vela/theme_stand"; // Which version of a theme a folder holds.
 	const std::string Original = "original"; // Nintendo's home menu and the look hekate comes with.
+	const std::vector<std::string> Kinds = { "hekate", "schlank", "treibend" }, KindTitles = { "Wie in hekate", "Ohne Online", "Treibend" };
 	const std::vector<std::string> Titles = { "0100000000001000", "0100000000001007", "0100000000001013" };
 
 	std::string Firmware()
@@ -100,247 +106,427 @@ namespace
 		}
 	}
 
-	std::string HomeFolder(const std::string& theme)
-	{
-		return Root + "home/" + Firmware() + "/" + theme + "/";
-	}
-
 	ImU32 Color(const std::string& text)
 	{
 		auto v = std::stoul(text, nullptr, 16);
 		return IM_COL32(v >> 16 & 255, v >> 8 & 255, v & 255, 255);
 	}
+
+	ImageRef Picture(const std::string& name)
+	{
+		return std::make_shared<RenderImage>(fs::OpenFile(ASSET("vela/") + name));
+	}
+
+	std::string FolderOf(const std::string& name, bool whole)
+	{
+		return Root + (whole ? "themes/" : "hekate/") + name + "/";
+	}
 }
 
 VelaPage::VelaPage() : IPage("Vela Themes")
 {
-	auto current = GetIni(Choice, "theme");
+	Active = GetIni(Choice, "theme");
+	ActiveHekate = GetIni(Choice, "hekate");
+	Sounds = GetIni(Choice, "klang") != "0";
+	Stand = ReadText(ASSET("vela/stand"));
+	for (size_t i = 0; i < Kinds.size(); i++)
+		if (Kinds[i] == GetIni(Choice, "fassung"))
+			Kind = i;
+
 	std::istringstream list(ReadText(ASSET("vela/themes.txt")));
 	std::string line;
-
+	size_t start = 0;
 	while (std::getline(list, line))
 	{
 		std::istringstream row(line);
-		std::string back, text, soft, accent, onAccent;
+		std::string kind, back, text, soft, accent, onAccent;
 		Look look;
-		if (!(row >> look.Name >> look.Title >> back >> text >> soft >> accent >> onAccent))
+		if (!(row >> look.Name >> look.Title >> kind >> back >> text >> soft >> accent >> onAccent))
 			continue;
 		for (auto& value : look.Drift)
 			row >> value;
+		look.Whole = kind == "komplett";
 		look.Back = Color(back);
 		look.Text = Color(text);
 		look.Soft = Color(soft);
 		look.Accent = Color(accent);
 		look.OnAccent = Color(onAccent);
-		look.Wall = std::make_shared<RenderImage>(fs::OpenFile(ASSET("vela/") + look.Name + ".jpg"));
-		look.Front = std::make_shared<RenderImage>(fs::OpenFile(ASSET("vela/") + look.Name + ".png"));
-		if (look.Name == current)
-			Selected = Looks.size();
+		if (look.Name == Active)
+			start = Looks.size();
 		Looks.push_back(std::move(look));
 	}
 
 	if (Looks.empty())
 		throw std::runtime_error("themes.txt");
+	Select(start);
 }
 
-// The background moves exactly like it will in the home menu, see DRIFT in themen.py.
-void VelaPage::DrawHome(const Look& look, ImVec2 from, ImVec2 to)
+bool VelaPage::Fits(size_t tab) const
 {
-	const auto [period, dx, dy, turn, size, wide, high] = look.Drift;
-	const float unit = (to.x - from.x) / 1280;
-	const float a = std::fmod(ImGui::GetTime(), (double)period) * 2 * IM_PI / period;
-	const float angle = turn * std::sin(a) * IM_PI / 180, cos = std::cos(angle), sin = std::sin(angle);
-	const float x = 640 * (size + wide * std::sin(2 * a)), y = 360 * (size + high * std::sin(2 * a));
-	const ImVec2 middle{ from.x + (640 + dx * std::sin(a)) * unit, from.y + (360 - dy * std::sin(2 * a)) * unit };
+	const auto& look = Looks[Selected];
+	return tab == Info || (tab == Home ? look.Whole : look.Name != Original);
+}
 
-	auto corner = [&](float cx, float cy) {
-		return ImVec2(middle.x + (cx * cos + cy * sin) * unit, middle.y + (cy * cos - cx * sin) * unit);
-	};
+void VelaPage::Select(size_t index)
+{
+	Selected = index;
+	Done = false;
+	Message.clear();
 
+	auto& look = Looks[index];
+	const bool original = look.Name == Original;
+	if (!look.Ready)
+	{
+		if (look.Whole)
+		{
+			look.Wall = Picture(look.Name + ".jpg");
+			look.Front = Picture(look.Name + ".png");
+		}
+		if (look.Whole && !original)
+		{
+			look.Slim = Picture(look.Name + "_schlank.png");
+			look.Sheet = Picture(look.Name + "_bogen.png");
+			look.Scene = std::make_shared<Leben>(ReadText(ASSET("vela/") + look.Name + ".json"));
+		}
+		if (!original)
+			look.Boot = Picture(look.Name + "_hekate.jpg");
+		std::istringstream about(ReadText(ASSET("vela/") + look.Name + ".txt"));
+		for (std::string line; std::getline(about, line);)
+			look.About.push_back(line);
+		look.Ready = true;
+	}
+	Loaded = original || ReadText(FolderOf(look.Name, look.Whole) + StandFile) == Stand;
+	if (!Fits(Shown))
+		Shown = look.Whole ? Home : original ? Info : Hekate;
+}
+
+void VelaPage::Change(int step)
+{
+	do
+		Shown = (Shown + Tabs + step) % Tabs;
+	while (!Fits(Shown));
+}
+
+// The same movement as in the home menu, see leben.py and DRIFT in themen.py.
+void VelaPage::DrawHome(const Look& look, ImVec2 from, ImVec2 to) const
+{
 	auto draw = ImGui::GetWindowDrawList();
-	draw->PushClipRect(from, to, true);
-	draw->AddImageQuad(look.Wall->TextureId, corner(-x, -y), corner(x, -y), corner(x, y), corner(-x, y));
-	draw->AddImage(look.Front->TextureId, from, to);
-	draw->PopClipRect();
+	const bool moving = look.Scene && Kinds[Kind] != "treibend";
+	if (moving)
+		look.Scene->Zeichnen(draw, look.Sheet->TextureId, from, to, ImGui::GetTime());
+	else
+	{
+		const auto [period, dx, dy, turn, size, wide, high] = look.Drift;
+		const float unit = (to.x - from.x) / 1280;
+		const float a = std::fmod(ImGui::GetTime(), (double)period) * 2 * IM_PI / period;
+		const float angle = turn * std::sin(a) * IM_PI / 180, cos = std::cos(angle), sin = std::sin(angle);
+		const float x = 640 * (size + wide * std::sin(2 * a)), y = 360 * (size + high * std::sin(2 * a));
+		const ImVec2 middle{ from.x + (640 + dx * std::sin(a)) * unit, from.y + (360 - dy * std::sin(2 * a)) * unit };
+
+		auto corner = [&](float cx, float cy) {
+			return ImVec2(middle.x + (cx * cos + cy * sin) * unit, middle.y + (cy * cos - cx * sin) * unit);
+		};
+		draw->PushClipRect(from, to, true);
+		draw->AddImageQuad(look.Wall->TextureId, corner(-x, -y), corner(x, -y), corner(x, y), corner(-x, y));
+		draw->PopClipRect();
+	}
+	draw->AddImage((look.Slim && Kinds[Kind] == "schlank" ? look.Slim : look.Front)->TextureId, from, to);
 }
 
 void VelaPage::Render(int X, int Y)
 {
-	const auto& look = Looks[Selected];
+	const Look look = Looks[Selected];
+	const bool original = look.Name == Original;
 
 	ImGui::PushStyleColor(ImGuiCol_WindowBg, look.Back);
 	Utils::ImGuiNextFullScreen();
 	ImGui::Begin("Vela Themes", nullptr, DefaultWinFlags | ImGuiWindowFlags_NoNav);
 	auto draw = ImGui::GetWindowDrawList();
 
-	draw->AddText(font40, 40, { 56, 44 }, look.Text, "Vela Themes");
+	// Everything that can be touched, whether it is drawn as a button or not.
+	auto touch = [&](const std::string& name, ImVec2 from, ImVec2 to) {
+		ImGui::SetCursorPos(from);
+		return ImGui::InvisibleButton(name.c_str(), { to.x - from.x, to.y - from.y });
+	};
+	size_t touched = Selected;
 
-	// Names on the left, the lock screen of the selected one on the right.
+	// Names on the left. A dot marks what is switched on.
+	float y = 28;
 	for (size_t i = 0; i < Looks.size(); i++)
 	{
-		float y = 136 + i * 80.0f;
-		if (i == Selected)
-			draw->AddRectFilled({ 40, y }, { 372, y + 72 }, look.Accent);
-		draw->AddText(font40, 40, { 60, y + 14 }, i == Selected ? look.OnAccent : look.Text, Looks[i].Title.c_str());
-
-		ImGui::SetCursorPos({ 40, y });
-		if (ImGui::InvisibleButton(Looks[i].Name.c_str(), { 332, 72 }))
+		const auto& row = Looks[i];
+		if (!i || row.Whole != Looks[i - 1].Whole)
 		{
-			Selected = i;
-			Done = false;
-			Message.clear();
+			y += i ? 14 : 0;
+			draw->AddText(font25, 23, { 56, y + 8 }, look.Soft, row.Whole ? "Komplett" : "Nur hekate");
+			y += 40;
+		}
+		const bool on = i == Selected, active = row.Name == (row.Whole ? Active : ActiveHekate);
+		if (on)
+			draw->AddRectFilled({ 40, y }, { 340, y + 44 }, look.Accent);
+		draw->AddText(font30, 31, { 56, y + 6 }, on ? look.OnAccent : look.Text, row.Title.c_str());
+		if (active)
+			draw->AddCircleFilled({ 318, y + 22 }, 6, on ? look.OnAccent : look.Accent, 24);
+		if (touch(row.Name, { 40, y }, { 340, y + 44 }))
+			touched = i;
+		y += 45;
+	}
+
+	// Pages of the selected theme.
+	const ImVec2 from{ 380, 88 }, to{ 1240, 571.75f };
+	float x = from.x;
+	draw->AddText(font25, 23, { x, 40 }, look.Soft, "L");
+	x += 30;
+	const char* names[] = { "HOME-Menü", "hekate", "Inhalt" };
+	for (size_t i = 0; i < Tabs; i++)
+	{
+		if (!Fits(i))
+			continue;
+		const float width = font30->CalcTextSizeA(30, FLT_MAX, 0, names[i]).x;
+		draw->AddText(font30, 30, { x, 34 }, i == Shown ? look.Text : look.Soft, names[i]);
+		if (i == Shown)
+			draw->AddRectFilled({ x, 72 }, { x + width, 75 }, look.Accent);
+		if (touch(names[i], { x - 14, 24 }, { x + width + 14, 80 }))
+			Shown = i;
+		x += width + 36;
+	}
+	draw->AddText(font25, 23, { x - 6, 40 }, look.Soft, "R");
+
+	if (Shown == Info)
+	{
+		float line = from.y + 16;
+		for (size_t i = 0; i + 1 < look.About.size(); i += 2)
+		{
+			draw->AddText(font25, 25, { from.x, line }, look.Accent, look.About[i].c_str());
+			const auto& text = look.About[i + 1];
+			draw->AddText(font25, 25, { from.x + 190, line }, look.Text, text.c_str(), nullptr, to.x - from.x - 190);
+			line += font25->CalcTextSizeA(25, FLT_MAX, to.x - from.x - 190, text.c_str()).y + 18;
 		}
 	}
-	DrawHome(look, { 412, 148 }, { 1224, 604.75f });
-	draw->AddRect({ 412, 148 }, { 1224, 604.75f }, look.Soft);
-
-	auto action = [&](const char* text, float x, bool filled) {
-		auto size = font30->CalcTextSizeA(30, FLT_MAX, 0, text);
-		ImVec2 from{ x, 636 }, to{ x + size.x + 48, 692 };
-		if (filled)
-			draw->AddRectFilled(from, to, look.Accent);
+	else
+	{
+		if (Shown == Home)
+			DrawHome(look, from, to);
 		else
-			draw->AddRect(from, to, look.Soft, 0, 0, 2);
-		draw->AddText(font30, 30, { x + 24, 648 }, filled ? look.OnAccent : look.Text, text);
-		ImGui::SetCursorPos(from);
-		return std::pair{ ImGui::InvisibleButton(text, { to.x - from.x, to.y - from.y }), to.x + 20 };
+			draw->AddImage(look.Boot->TextureId, from, to);
+		draw->AddRect(from, to, look.Soft);
+	}
+
+	int tapped = -1;
+	auto action = [&](int id, const char* key, const std::string& text, float left, float top, bool filled) {
+		const std::string whole = std::string(key) + "   " + text;
+		const float width = font30->CalcTextSizeA(27, FLT_MAX, 0, whole.c_str()).x + 40;
+		const ImVec2 a{ left, top }, b{ left + width, top + 48 };
+		if (filled)
+			draw->AddRectFilled(a, b, look.Accent);
+		else
+			draw->AddRect(a, b, look.Soft, 0, 0, 1.5f);
+		draw->AddText(font30, 27, { left + 20, top + 10 }, filled ? look.OnAccent : look.Text, whole.c_str());
+		if (touch(key, a, b))
+			tapped = id;
+		return b.x + 14;
 	};
 
-	auto [apply, x1] = action("A  Einschalten", 40, !Done);
-	auto [reboot, x2] = action("X  Neu starten", x1, Done);
-	auto [quit, end] = action("B  Beenden", x2, false);
-	TapApply |= apply;
-	TapReboot |= reboot;
-	TapQuit |= quit;
-	(void)end;
+	if (look.Whole && !original && Shown != Hekate)
+	{
+		const float next = action(3, "Y", KindTitles[Kind], from.x, 588, false);
+		action(4, "-", Sounds ? "Klänge an" : "Klänge aus", next, 588, false);
+	}
+	float next = action(0, "A", "Einschalten", 40, 656, !Done);
+	next = action(1, "X", "Neu starten", next, 656, Done);
+	next = action(2, "B", "Beenden", next, 656, false);
 
-	if (!Message.empty())
-		draw->AddText(font25, 25, { 412, 56 }, look.Soft, Message.c_str());
+	const std::string note = !Message.empty() ? Message : Loaded ? "" : "Wird beim Einschalten geladen";
+	const auto size = font25->CalcTextSizeA(25, FLT_MAX, 0, note.c_str());
+	draw->AddText(font25, 25, { to.x - size.x, 668 }, look.Soft, note.c_str());
 
 	ImGui::End();
 	ImGui::PopStyleColor();
+
+	if (tapped >= 0)
+		Tapped = tapped;
+	if (touched != Selected)
+		Select(touched);
 }
 
 void VelaPage::Update()
 {
-	size_t before = Selected;
+	const int tapped = std::exchange(Tapped, -1);
+	const auto& look = Looks[Selected];
+
 	if (NAV_DOWN)
-		Selected = (Selected + 1) % Looks.size();
-	if (NAV_UP)
-		Selected = (Selected + Looks.size() - 1) % Looks.size();
-	if (before != Selected)
+		Select((Selected + 1) % Looks.size());
+	else if (NAV_UP)
+		Select((Selected + Looks.size() - 1) % Looks.size());
+	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER) || NAV_LEFT)
+		Change(-1);
+	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER) || NAV_RIGHT)
+		Change(1);
+	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_A) || tapped == 0)
+		Apply();
+	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_X) || tapped == 1)
+		PlatformReboot();
+	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_B) || KeyPressed(GLFW_GAMEPAD_BUTTON_START) || tapped == 2)
+		App::Quit();
+	else if (look.Whole && look.Name != Original && (KeyPressed(GLFW_GAMEPAD_BUTTON_Y) || tapped == 3))
 	{
+		Kind = (Kind + 1) % Kinds.size();
+		Shown = Home;
 		Done = false;
 		Message.clear();
 	}
+	else if (look.Whole && look.Name != Original && (KeyPressed(GLFW_GAMEPAD_BUTTON_BACK) || tapped == 4))
+	{
+		Sounds = !Sounds;
+		Done = false;
+		Message.clear();
+	}
+}
 
-	if (KeyPressed(GLFW_GAMEPAD_BUTTON_A) || TapApply)
-		Apply();
-	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_X) || TapReboot)
-		PlatformReboot();
-	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_B) || KeyPressed(GLFW_GAMEPAD_BUTTON_START) || TapQuit)
-		App::Quit();
+// Makes the files for the home menu. They stay on the card, the next time it only takes a moment.
+void VelaPage::Prepare(const Look& look, const std::string& folder, bool lock)
+{
+	const std::string kind = std::format("{} {} {} {} {}", Stand, Kinds[Kind], lock, Sounds, VER_NUM);
+	if (ReadText(folder + "fertig") == kind)
+		return;
 
-	TapApply = TapReboot = TapQuit = false;
+	fs::DeleteDirectory(folder);
+	fs::CreateDirectory(folder);
+	fs::cfw::SetFolder(folder);
+
+	for (size_t part = 0; part < Parts.size(); part++)
+	{
+		if (Parts[part] == "lock" && !lock)
+			continue;
+
+		DisplayLoading({ look.Title + " wird vorbereitet", std::format("Bereich {} von {}", part + 1, Parts.size()) });
+
+		// The moving home menu needs the panes of firmware 20.
+		std::string name = Parts[part];
+		if (name == "home")
+			name += hos::Version.major < 20 ? "_ruhig" : "_" + Kinds[Kind];
+		const auto path = ASSET("vela/") + look.Name + "_" + name + ".nxtheme";
+		NxEntry entry(path, fs::OpenFile(path));
+		if (!entry.CanInstall() || !entry.Install(false))
+			throw std::runtime_error(Parts[part] + ": " + entry.CannotInstallReason);
+	}
+
+	if (Sounds)
+	{
+		DisplayLoading({ look.Title + " wird vorbereitet", "Klänge" });
+		const std::string inside = "/sound/qlaunch.bfsar", source = folder + "qlaunch.bfsar", target = folder + "contents/0100000000001000/romfs/sound/";
+		// Without its sounds the theme still works, so nothing here stops it.
+		try
+		{
+			auto files = hactool::ExtractFiles(ThemeTargetInfo::QlaunchID, { inside });
+			if (files.count(inside))
+			{
+				fs::WriteFile(source, files.at(inside));
+				fs::CreateDirectory(target);
+				if (!KlangEinbauen(source, ASSET("vela/klang/") + look.Name, target + "qlaunch.bfsar"))
+					fs::DeleteDirectory(target);
+			}
+		}
+		catch (const std::exception& error)
+		{
+			LOGf("Sounds: %s\n", error.what());
+			fs::DeleteDirectory(target);
+		}
+		if (fs::Exists(source))
+			fs::Delete(source);
+	}
+	fs::WriteFile(folder + "fertig", { reinterpret_cast<const u8*>(kind.data()), kind.size() });
 }
 
 void VelaPage::Apply()
 {
-	const std::string firmware = Firmware();
-	const std::string cfw = fs::path::CfwFolder();
+	const Look look = Looks[Selected];
+	const bool original = look.Name == Original;
+	const std::string cfw = fs::path::CfwFolder(), files = FolderOf(look.Name, look.Whole);
 
 	try
 	{
-		// Since 9.0 the lock screen needs a patch that fits the home menu exactly.
-		bool lock = PatchMng::EnsureInstalled() == PatchMng::InstallResult::Ok;
-
-		// All of them at once, so that Ultrahand can switch without this app from now on.
-		for (size_t i = 0; i < Looks.size(); i++)
+		if (!original && ReadText(files + StandFile) != Stand)
 		{
-			if (Looks[i].Name == Original)
-				continue;
-
-			const auto folder = HomeFolder(Looks[i].Name);
-			const auto marker = folder + "fertig";
-			const std::string kind = std::string(lock ? "2 " : "1 ") + VER_NUM;
-			if (ReadText(marker) == kind)
-				continue;
-
-			fs::DeleteDirectory(folder);
-			fs::CreateDirectory(folder);
-			fs::cfw::SetFolder(folder);
-
-			for (size_t part = 0; part < Parts.size(); part++)
+			try
 			{
-				if (Parts[part] == "lock" && !lock)
-					continue;
+				ThemeLaden(look.Name, look.Title);
+			}
+			catch (const std::exception&)
+			{
+				// An older copy on the card is better than nothing.
+				if (!fs::Exists(files + "bootloader/res/theme.ini"))
+					throw;
+			}
+		}
 
-				DisplayLoading({ std::format("{} wird vorbereitet ({} von {})", Looks[i].Title, i, Looks.size() - 1),
-					std::format("Bereich {} von {}. Das passiert nur einmal je Firmware.", part + 1, Parts.size()) });
-
-				// The moving home menu needs the panes of firmware 20.
-				const std::string still = Parts[part] == "home" && hos::Version.major < 20 ? "_ruhig" : "";
-				auto path = ASSET("vela/") + Looks[i].Name + "_" + Parts[part] + still + ".nxtheme";
-				NxEntry entry(path, fs::OpenFile(path));
-				if (!entry.CanInstall() || !entry.Install(false))
-					throw std::runtime_error(Looks[i].Title + ", " + Parts[part] + ": " + entry.CannotInstallReason);
+		bool lock = true;
+		if (look.Whole)
+		{
+			const auto folder = Root + "home/" + Firmware() + "/" + look.Name + "/";
+			if (!original)
+			{
+				// Since 9.0 the lock screen needs a patch that fits the home menu exactly.
+				lock = PatchMng::EnsureInstalled() == PatchMng::InstallResult::Ok;
+				Prepare(look, folder, lock);
+				fs::cfw::SetFolder(cfw);
 			}
 
-			fs::cfw::SetFolder(cfw);
-			fs::WriteFile(marker, { reinterpret_cast<const u8*>(kind.data()), kind.size() });
+			DisplayLoading(look.Title + " wird eingeschaltet");
+			for (const auto& id : Titles)
+				fs::DeleteDirectory(cfw + "contents/" + id + "/romfs");
+			if (!original)
+				CopyFolder(folder + "contents/", cfw + "contents/");
 		}
-
-		const auto& look = Looks[Selected];
-		DisplayLoading(look.Title + " wird eingeschaltet");
-
-		for (const auto& id : Titles)
-			fs::DeleteDirectory(cfw + "contents/" + id + "/romfs");
-		if (look.Name != Original)
-			CopyFolder(HomeFolder(look.Name) + "contents/", cfw + "contents/");
 
 		// hekate, boot logo and installer.
-		const auto files = Root + "themes/" + look.Name + "/";
 		if (fs::DirectoryExists(files))
 			CopyFolder(files, SD_PREFIX "/");
-		SetIni(Choice, "vela", "theme", look.Name);
-		SetIni(Choice, "vela", "hekate", "komplett");
-		SetIni(Choice, "vela", "home", look.Name);
-
 		// Without a theme hekate takes its colors from here.
 		const std::string nyx = SD_PREFIX "/bootloader/nyx.ini";
-		SetIni(nyx, "config", "themebg", look.Name == Original ? "2d2d2d" : "000000");
-		SetIni(nyx, "config", "themecolor", look.Name == Original ? "167" : "22");
+		SetIni(nyx, "config", "themebg", original ? "2d2d2d" : "000000");
+		SetIni(nyx, "config", "themecolor", original ? "167" : "22");
+		SetIni(Choice, "vela", "hekate", ActiveHekate = look.Whole ? "komplett" : look.Name);
 
-		// Ultrahand and Sphaira.
-		const std::string own = SD_PREFIX "/config/ultrahand/";
-		if (fs::Exists(own + "themes/" + look.Name + ".ini"))
+		if (look.Whole)
 		{
-			fs::WriteFile(own + "theme.ini", fs::OpenFile(own + "themes/" + look.Name + ".ini"));
-			SetIni(UltrahandConfig, "ultrahand", "current_theme", look.Name);
-		}
-		const std::string wallpaper = look.Name + ".uaw";
-		const bool moving = fs::Exists(own + "wallpapers/" + wallpaper);
-		if (moving || look.Name == Original)
-		{
-			if (fs::Exists(own + "wallpaper.rgba"))
-				fs::Delete(own + "wallpaper.rgba");
-			SetIni(own + "wallpaper.ini", "wallpaper", "animated", moving ? "/config/ultrahand/wallpapers/" + wallpaper : "");
-			SetIni(UltrahandConfig, "ultrahand", "current_wallpaper", moving ? wallpaper : "");
-		}
-		if (fs::Exists(SD_PREFIX "/config/sphaira/themes/" + look.Name + ".ini"))
-			SetIni(SD_PREFIX "/config/sphaira/config.ini", "config", "theme", "/config/sphaira/themes/" + look.Name + ".ini");
+			SetIni(Choice, "vela", "theme", Active = look.Name);
+			SetIni(Choice, "vela", "home", look.Name);
+			SetIni(Choice, "vela", "fassung", Kinds[Kind]);
+			SetIni(Choice, "vela", "klang", Sounds ? "1" : "0");
+
+			// Ultrahand and Sphaira.
+			const std::string own = SD_PREFIX "/config/ultrahand/";
+			if (fs::Exists(own + "themes/" + look.Name + ".ini"))
+			{
+				fs::WriteFile(own + "theme.ini", fs::OpenFile(own + "themes/" + look.Name + ".ini"));
+				SetIni(UltrahandConfig, "ultrahand", "current_theme", look.Name);
+			}
+			const std::string wallpaper = look.Name + ".uaw";
+			const bool moving = fs::Exists(own + "wallpapers/" + wallpaper);
+			if (moving || original)
+			{
+				if (fs::Exists(own + "wallpaper.rgba"))
+					fs::Delete(own + "wallpaper.rgba");
+				SetIni(own + "wallpaper.ini", "wallpaper", "animated", moving ? "/config/ultrahand/wallpapers/" + wallpaper : "");
+				SetIni(UltrahandConfig, "ultrahand", "current_wallpaper", moving ? wallpaper : "");
+			}
+			if (fs::Exists(SD_PREFIX "/config/sphaira/themes/" + look.Name + ".ini"))
+				SetIni(SD_PREFIX "/config/sphaira/config.ini", "config", "theme", "/config/sphaira/themes/" + look.Name + ".ini");
 
 #ifdef __SWITCH__
-		// All themes are dark and need the light text of the dark system design.
-		if (look.Name != Original && R_SUCCEEDED(setsysInitialize()))
-		{
-			setsysSetColorSetId(ColorSetId_Dark);
-			setsysExit();
-		}
+			// All themes are dark and need the light text of the dark system design.
+			if (!original && R_SUCCEEDED(setsysInitialize()))
+			{
+				setsysSetColorSetId(ColorSetId_Dark);
+				setsysExit();
+			}
 #endif
+		}
 
+		Select(Selected);
 		Done = true;
-		Message = lock ? "Fertig, sichtbar nach dem Neustart" : "Fertig, Sperrbildschirm folgt mit dem Patch für " + firmware;
+		Message = !look.Whole ? "Fertig, sichtbar in hekate" : lock ? "Fertig, sichtbar nach dem Neustart" : "Fertig, der Sperrbildschirm braucht noch einen Patch";
 	}
 	catch (const std::exception& error)
 	{
