@@ -18,6 +18,9 @@ class Leben
 		// background image already. Throws if the menu of this firmware is built differently.
 		void Einbauen(SARC::SarcData& menu, const std::string& texture) const;
 
+		// Packs the menu, the animations share what they have in common. The home menu has little memory left.
+		static SARC::PackedSarc Packen(SARC::SarcData& menu);
+
 		// Draws the same picture in this app.
 		void Zeichnen(ImDrawList* draw, ImTextureID sheet, ImVec2 from, ImVec2 to, double seconds) const;
 
