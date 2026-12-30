@@ -23,6 +23,7 @@ import zlib
 from pathlib import Path, PurePosixPath
 
 import design
+import klaenge
 import themen
 
 ROOT = Path(__file__).resolve().parent
@@ -34,7 +35,7 @@ HOC_VERSION = "https://raw.githubusercontent.com/Horizon-OC/Horizon-OC/{}/ams_ve
 PERSONAL = {"config/ultrahand/config.ini", "config/ultrahand/packages.ini", "switch/.packages/package.ini", "config/ultrahand/theme.ini", "config/sphaira/config.ini",
             "bootloader/nyx.ini", "atmosphere/config/override_config.ini", "config/vela/stand_1.2.1", "config/vela/stand_1.3",
             "config/vela/stand_1.4", "config/vela/stand_1.8", "config/ultrahand/overlays.ini", "config/ultrahand/wallpaper.ini",
-            "config/vela/einstellungen.ini"}
+            "config/vela/einstellungen.ini", *(f"config/ultrahand/sounds/{sound}.wav" for sound in klaenge.LOUDNESS)}
 # Genau diese Pakete zeigt Ultrahand, in dieser Reihenfolge.
 PACKAGES = ("Vela-Downloader", "RebootNX", "HOC Toolkit", "Cool Curves", "Alchemist")
 HINT = ("**Zum Installieren `Vela.zip` laden.** `Vela-Update.zip` musst du nie selbst herunterladen, "
@@ -345,6 +346,8 @@ def finish(name, version, repo):
     put("config/vela/version.ini", f"[vela]\nversion={version}\n".encode())
 
     ultrahand_settings()
+    for title in klaenge.PACKS:
+        put(f"config/ultrahand/.sounds/{title}.zip", klaenge.pack(title))
     link = f"https://github.com/{repo}/releases/latest/download/{name}.zip"
     packs = {"ams": {f"[PACK] {name}": link}, "misc": {}}
     put("config/aio-switch-updater/custom_packs.json", json.dumps(packs, indent=4).encode())
@@ -391,6 +394,19 @@ def verify_themes():
         for path in re.findall(r"^copy (\S+) ", text, re.M) + re.findall(r" (/config/(?:ultrahand/wallpapers|sphaira/themes)/\S+)$", text, re.M):
             if not own.search(path) and not (SD / path.lstrip("/")).exists():
                 raise BuildError(f"Seite {menu}: {path} fehlt")
+
+
+def verify_sounds():
+    """Ultrahand zeigt ein Soundpack auch dann an, wenn Töne darin fehlen."""
+    folder = SD / "config/ultrahand/.sounds"
+    found = {path.stem for path in folder.glob("*.zip")}
+    if not found >= {"default", *klaenge.PACKS}:
+        raise BuildError(f"Soundpacks für Ultrahand unvollständig: {sorted(found)}")
+    for path in folder.glob("*.zip"):
+        with zipfile.ZipFile(path) as archive:
+            missing = {f"{sound}.wav" for sound in klaenge.LOUDNESS} - set(archive.namelist())
+        if missing:
+            raise BuildError(f"Soundpack {path.stem}: {sorted(missing)} fehlt")
 
 
 def verify():
@@ -494,6 +510,7 @@ def main():
         verify()
         verify_downloader()
         verify_themes()
+        verify_sounds()
     except (BuildError, ValueError) as error:
         sys.exit(f"Fehler: {error}")
     archive = DIST / f"{name}.zip"

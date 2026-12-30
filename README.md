@@ -49,6 +49,10 @@ Cheats: im Spiel Ultrahand öffnen, zu den Overlays wechseln und *Vela Cheats* w
 
 Fünf bewegte Themes für alles zusammen und fünf weitere nur für hekate, umschaltbar in Ultrahand. Mehr in [docs/THEMES.md](docs/THEMES.md).
 
+## Sounds in Ultrahand
+
+Fünf Soundpacks: *Standard* von Ultrahand, *Klassik*, *Taster*, *Tropfen* und *Kalimba*. Mehr in [docs/SOUNDS.md](docs/SOUNDS.md).
+
 ## Menü von hekate
 
 | Knopf | Inhalt |
@@ -150,6 +154,7 @@ Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Vorher 
 | [`nyx/`](nyx) | Änderungen am Menü von hekate (GPL-2.0) und das Skript, das es baut |
 | [`themen.py`](themen.py) | Zeichnet die Themes, siehe [docs/THEMES.md](docs/THEMES.md) |
 | [`themenapp/`](themenapp) | App *Vela Themes* (GPL-2.0, Grundlage ist der NXThemes Installer von exelix) |
+| [`klaenge.py`](klaenge.py) | Berechnet die Soundpacks für Ultrahand, siehe [docs/SOUNDS.md](docs/SOUNDS.md) |
 | [`update/`](update) | Installer, der ein geladenes Update aus hekate heraus einspielt (GPL-2.0, Grundlage ist TegraExplorer), mit Prüfung an nachgebauten SD-Karten |
 | [`ultrahand/`](ultrahand) | Änderung an Ultrahand für die Seite *Weitere Pakete* (GPL-2.0) |
 | [`cheatsupdater/`](cheatsupdater) | Anpassung des Cheats Updaters an heutige Firmware (GPL-3.0), nachladbar über den Vela-Downloader |
