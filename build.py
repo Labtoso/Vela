@@ -265,6 +265,13 @@ def finish(name, version, repo):
     else:
         raise BuildError("dist/OFW.bin fehlt, zuerst nyx/bauen.sh ausführen")
 
+    # Vela Repair repariert die Karte ohne PC, gebaut von repair/bauen.sh.
+    repair = built("Vela-Repair.bin")
+    if repair:
+        if not 0x8000 < len(repair) <= 126296 or b"Vela Repair" not in repair or b"OmniNX" in repair:
+            raise BuildError("dist/Vela-Repair.bin ist unvollständig")
+        put("bootloader/payloads/Vela-Repair.bin", repair)
+
     # Der Installer spielt ein geladenes Update ein und startet hekate. Ultrahand und der
     # AIO-Switch-Updater bringen je ein eigenes Programm mit, das hier ersetzt wird.
     updater = built("update.bin")

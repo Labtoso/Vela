@@ -43,13 +43,6 @@ expect = ["switch/sphaira/sphaira.nro"]
 # --- Payloads --------------------------------------------------------------
 
 [[source]]
-name = "RepairNX"
-host = "git.niklascfw.de"
-repo = "OmniNX/RepairNX"
-asset = '(?i)^repairnx.*\.bin$'
-copy = "bootloader/payloads/RepairNX.bin"
-
-[[source]]
 name = "TegraExplorer"
 repo = "suchmememanyskill/TegraExplorer"
 asset = '^TegraExplorer\.bin$'

@@ -165,6 +165,20 @@ for exfat in (0, 1):
     assert content()["bootloader/hekate_ipl.ini"] == (len(text.encode()), digest(text.encode()))
     print("Eigene Boot-Einträge ok", flush=True)
 
+    # Aus RepairNX wird Vela Repair, auch wenn der Eintrag verschoben oder umbenannt wurde.
+    renamed = {**start, "config/vela/update.zip": package({**new, "bootloader/payloads/Vela-Repair.bin": "NEU"}), "bootloader/payloads/RepairNX.bin": "ALT", "config/vela/eigene_eintraege": "",
+               "bootloader/hekate_ipl.ini": MENU + "\n[RepairNX]\npayload=bootloader/payloads/RepairNX.bin\nicon=a.bmp\n" + ENTRY,
+               "bootloader/ini/eigene.ini": "# x\n[Retter]\npayload=bootloader/payloads/RepairNX.bin\n", "bootloader/ini/andere.ini": "[Lakka]\npayload=l.bin\n"}
+    card(renamed, exfat)
+    call("run", "a-")
+    found = content()
+    for path, text in {"bootloader/hekate_ipl.ini": MENU + "\n[Vela Repair]\npayload=bootloader/payloads/Vela-Repair.bin\nicon=a.bmp\n\n",
+                       "bootloader/ini/eigene.ini": "# x\n[Retter]\npayload=bootloader/payloads/Vela-Repair.bin\n",
+                       "bootloader/ini/andere.ini": renamed["bootloader/ini/andere.ini"], "bootloader/payloads/Vela-Repair.bin": "NEU"}.items():
+        assert found[path] == (len(text.encode()), digest(text.encode())), path
+    assert "bootloader/payloads/RepairNX.bin" not in found
+    print("Vela Repair ok", flush=True)
+
 # Volle Karte: Das Update bleibt liegen, die alten Dateien auch.
 full = {**old, "config/vela/update.zip": zipped, "fueller": bytes(56 << 20)}
 card(full, 0, 64)

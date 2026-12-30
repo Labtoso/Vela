@@ -69,6 +69,10 @@ jobs:
         if: steps.check.outputs.changed == 'true'
         run: bash update/bauen.sh
 
+      - name: Vela Repair bauen
+        if: steps.check.outputs.changed == 'true'
+        run: bash repair/bauen.sh
+
       - name: Installer prüfen
         if: steps.check.outputs.changed == 'true'
         run: |

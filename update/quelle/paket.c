@@ -479,6 +479,59 @@ bool theme_folder(const char *key, const char *place, char *folder)
 	return file_exists(folder);
 }
 
+static bool _replace(const char *path, const char *from, const char *to)
+{
+	u32 size;
+	char *text = (char *)file_load(path, &size), *at = text;
+	const u32 old = strlen(from), new = strlen(to);
+	bool ok = true;
+	if (text && strstr(text, from))
+	{
+		// Every replacement grows by at most the length of the new text.
+		char *result = malloc(size + (size / old + 1) * new + 1), *out = result;
+		for (char *hit; (hit = strstr(at, from)); at = hit + old)
+		{
+			memcpy(out, at, hit - at);
+			memcpy(out + (hit - at), to, new);
+			out += hit - at + new;
+		}
+		strcpy(out, at);
+		ok = file_store(path, result, strlen(result));
+		free(result);
+	}
+	free(text);
+	return ok;
+}
+
+// RepairNX is called Vela Repair now. Entries that the user has moved or renamed stay where they are.
+void rename_repair()
+{
+	const char *before = "bootloader/payloads/RepairNX.bin", *after = "bootloader/payloads/Vela-Repair.bin";
+	bool ok = file_exists(before) && file_exists(after);
+	char path[300];
+	DIR dir;
+	FILINFO info;
+
+	if (!ok)
+		return;
+	ok = _replace(LAST_FILE, before, after) && _replace(LAST_FILE, "[RepairNX]", "[Vela Repair]");
+	if (f_opendir(&dir, "bootloader/ini") == FR_OK)
+	{
+		while (ok && f_readdir(&dir, &info) == FR_OK && info.fname[0])
+		{
+			u32 length = strlen(info.fname);
+			if (info.fattrib & AM_DIR || length < 4 || strcmp(info.fname + length - 4, ".ini"))
+				continue;
+			strcpy(path, MENU_FOLDER);
+			strcat(path, info.fname);
+			ok = _replace(path, before, after) && _replace(path, "[RepairNX]", "[Vela Repair]");
+		}
+		f_closedir(&dir);
+	}
+	if (ok)
+		_remove(before);
+}
+
 // The package brings its own hekate_ipl.ini and system_settings.ini. The choices made in the
 // Vela-Downloader are kept in einstellungen.ini and go back in here.
 void restore_settings()

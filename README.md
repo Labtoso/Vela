@@ -59,7 +59,7 @@ Fünf Soundpacks: *Standard* von Ultrahand, *Klassik*, *Taster*, *Tropfen* und *
 | --- | --- |
 | Launch | CFW-EmuMMC mit Horizon OC, dazu OFW: die originale Firmware ohne jeden Zusatz |
 | More Configs | CFW-EmuMMC (Kein OC), dazu Android, Ubuntu und Lakka, sobald sie installiert sind |
-| Tools (neben *Nyx Settings*) | RepairNX, Tegra_Explorer, Lockpick RCM Pro, Modchip, Hardwaretest |
+| Tools (neben *Nyx Settings*) | Vela Repair, Tegra_Explorer, Lockpick RCM Pro, Modchip, Hardwaretest |
 
 **Boot-Einträge ändern:** *Launch* oder *More Configs* öffnen und oben auf *Edit* tippen. Eintrag antippen, dann:
 
@@ -95,12 +95,14 @@ Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren. Die Fi
 | Bereich | Bestandteile |
 | --- | --- |
 | Basis | Atmosphère, hekate mit Nyx, Sphaira |
-| Payloads | RepairNX, TegraExplorer, Lockpick RCM Pro, modchip_toolbox, HWTest-RCM |
+| Payloads | Vela Repair, TegraExplorer, Lockpick RCM Pro, modchip_toolbox, HWTest-RCM |
 | Overlays | Ultrahand, Vela Cheats, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP, DNS-MITM Manager |
 | Ultrahand-Pakete | Vela-Downloader, RebootNX, Horizon OC (HOC Toolkit), Cool Curves, Alchemist. Alles andere liegt unter *Weitere Pakete* |
 | Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
 
 sys-clk steckt als Weiterentwicklung in Horizon OC. Beide teilen sich eine Titel-ID und können nicht nebeneinander laufen.
+
+*Vela Repair* ist die angepasste Fassung von [RepairNX](https://git.niklascfw.de/OmniNX/RepairNX) (GPL-2.0), gebaut aus `repair/`.
 
 Signatur-Patches (Sigpatches, sys-patch) sind nicht enthalten.
 

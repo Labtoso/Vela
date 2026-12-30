@@ -279,6 +279,7 @@ void installer_run(u32 *framebuffer, void (*show)(), void (*hide)())
 		if (result == INSTALL_OK)
 		{
 			restore_settings();
+			rename_repair();
 			_remove_entry();
 			_clean_up();
 			_screen("Fertig", 100);

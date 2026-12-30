@@ -1,0 +1,621 @@
+diff --git a/Makefile b/Makefile
+index eb1e1c5..0908a11 100644
+--- a/Makefile
++++ b/Makefile
+@@ -9,13 +9,13 @@ include $(DEVKITARM)/base_rules
+ ################################################################################
+ 
+ IPL_LOAD_ADDR := 0x40008000
+-APLVERSION_MAJOR := 0
+-APLVERSION_MINOR := 4
++APLVERSION_MAJOR := 1
++APLVERSION_MINOR := 0
+ APLVERSION_BUGFX := 0
+ 
+ ################################################################################
+ 
+-TARGET := RepairNX
++TARGET := Vela-Repair
+ BUILDDIR := build
+ OUTPUTDIR := output
+ SOURCEDIR = source
+diff --git a/source/apl/apl.c b/source/apl/apl.c
+index ce360be..c9dc2cc 100644
+--- a/source/apl/apl.c
++++ b/source/apl/apl.c
+@@ -228,7 +228,7 @@ int _fix_attributes(char *path, u32 *total, u32 hos_folder, u32 check_first_run)
+ 
+ void m_entry_fixArchiveBit(u32 type){
+     gfx_clearscreen();
+-    gfx_printf("\n\n-- Behebe Archive Bit\n\n");
++    gfx_printf("\n\nArchivbit reparieren\n\n");
+ 
+     char path[256];
+ 	char label[16];
+@@ -245,15 +245,15 @@ void m_entry_fixArchiveBit(u32 type){
+ 		case 1:
+ 		default:
+ 			strcpy(path, "/Nintendo");
+-			strcpy(label, "Nintendo Ordner");
++			strcpy(label, "Ordner Nintendo");
+ 			break;
+ 		}
+ 
+-		gfx_printf("Durchlaufe alle %s Dateien!\nDas kann einige Zeit dauern...\n\n", label);
++		gfx_printf("Pruefe alle Dateien: %s\nDas kann einige Minuten dauern.\n\n", label);
+ 		_fix_attributes(path, &total, type, type);
+-		gfx_printf("%kAnzahl reparierter Archiv bits: %d!%k", 0xFF96FF00, total, 0xFFCCCCCC);
++		gfx_printf("%kRepariert: %d%k", COLOR_ORANGE, total, TXT_CLR_DEFAULT);
+ 		
+-        gfx_printf("\n\n Fertig! Druecke eine Taste um zurueckzukehren");
++        gfx_printf("\n\nFertig. Zurueck mit einer beliebigen Taste");
+         hidWait();
+ 	}
+ }
+@@ -263,7 +263,7 @@ static int _deleteTheme(char* basePath, char* folderId){
+     int removed = 0;
+     char *path = CombinePaths(basePath, folderId);
+     if (FileExists(path)) {
+-        gfx_printf("-- Theme gefunden: %s\n", path);
++        gfx_printf("Geloescht: %s\n", path);
+         FolderDelete(path);
+         removed = 1;
+     }
+@@ -273,23 +273,23 @@ static int _deleteTheme(char* basePath, char* folderId){
+ 
+ void m_entry_deleteInstalledThemes(){
+     gfx_clearscreen();
+-    gfx_printf("\n\n-- Loesche installierte Themes.\n\n");
++    gfx_printf("\n\nTheme loeschen\n\n");
+     int count = 0;
+     count += _deleteTheme("sd:/atmosphere/contents", "0100000000001000");
+     count += _deleteTheme("sd:/atmosphere/contents", "0100000000001007");
+     count += _deleteTheme("sd:/atmosphere/contents", "0100000000001013");
+ 
+     if (count > 0)
+-        gfx_printf("\n%d Theme(s) geloescht.\n", count);
++        gfx_printf("\n%d Ordner geloescht.\n", count);
+     else
+-        gfx_printf("\nKeine installierten Themes gefunden.\n");
+-    gfx_printf("\n\n Fertig! Druecke eine Taste um zurueckzukehren");
++        gfx_printf("\nKein Theme gefunden.\n");
++    gfx_printf("\n\nFertig. Zurueck mit einer beliebigen Taste");
+     hidWait();
+ }
+ 
+ void m_entry_deleteBootFlags(){
+     gfx_clearscreen();
+-    gfx_printf("\n\n-- Automatisches starten der sysmodule deaktivieren.\n\n");
++    gfx_printf("\n\nAutostart aller Systemmodule ausschalten\n\n");
+     char *storedPath = CpyStr("sd:/atmosphere/contents");
+     int readRes = 0;
+     int count = 0;
+@@ -317,10 +317,10 @@ void m_entry_deleteBootFlags(){
+         free(storedPath);
+     }
+     if (count > 0)
+-        gfx_printf("\n%d Boot-Flag(s) geloescht.\n", count);
++        gfx_printf("\n%d Systemmodule starten nicht mehr von selbst.\n", count);
+     else if (!readRes)
+-        gfx_printf("\nKeine Boot-Flags gefunden.\n");
+-    gfx_printf("\n\n Fertig! Druecke eine Taste um zurueckzukehren");
++        gfx_printf("\nKein Systemmodul startet von selbst.\n");
++    gfx_printf("\n\nFertig. Zurueck mit einer beliebigen Taste");
+     hidWait();
+ }
+ 
+@@ -328,16 +328,16 @@ void m_entry_deleteBootFlags(){
+ 
+ void m_entry_fixMacSpecialFolders(){
+     gfx_clearscreen();
+-    gfx_printf("\n\n-- Mac-Ordner reparieren (dies kann ein wenig dauern, bitte warten.)\n\n");
++    gfx_printf("\n\nReste von macOS loeschen\n\nDas kann einige Minuten dauern.\n\n");
+     int deleted = 0;
+     char path[1024];
+     strcpy(path, "sd:/");
+     listdir(path, 0, &deleted);
+     if (deleted > 0)
+-        gfx_printf("\n%d Mac-Datei(en)/Ordner entfernt.\n", deleted);
++        gfx_printf("\n%d Dateien und Ordner geloescht.\n", deleted);
+     else
+-        gfx_printf("\nKeine Mac-Sonderdateien oder -ordner gefunden.\n");
+-    gfx_printf("\n\n Fertig! Druecke eine Taste um zurueckzukehren");
++        gfx_printf("\nNichts gefunden.\n");
++    gfx_printf("\n\nFertig. Zurueck mit einer beliebigen Taste");
+     hidWait();
+ }
+ 
+@@ -676,14 +676,14 @@ static bool _ini_update_section_warmboot(const char *ini_path, const char *secti
+ void m_entry_fixMarikoWarmbootSleep(void)
+ {
+     gfx_clearscreen();
+-    gfx_printf("\n\n-- Mariko Sleep Fix (Warmboot) --\n\n");
++    gfx_printf("\n\nStandby reparieren (Warmboot)\n\n");
+ 
+     char warmboot_rel[64] = {0};
+     bool warmboot_generated = false;
+ 
+     // 1) Generate a fresh warmboot for the currently burnt fuses.
+     //    Then we directly update the INI using that result.
+-    gfx_printf("Erzeuge neuen Warmboot Cache...\n\n");
++    gfx_printf("Erzeuge Warmboot-Datei ...\n\n");
+ 
+     warmboot_info_t wb_info;
+     wb_extract_error_t wberr = extract_warmboot_from_pkg1_ex(&wb_info);
+@@ -696,16 +696,16 @@ void m_entry_fixMarikoWarmbootSleep(void)
+         {
+             s_printf(warmboot_rel, "warmboot_mariko/wb_%02x.bin", wb_info.burnt_fuses);
+             warmboot_generated = true;
+-            gfx_printf("Neues warmboot: %s\n\n", warmboot_rel);
++            gfx_printf("Neue Datei: %s\n\n", warmboot_rel);
+         }
+         else
+         {
+-            gfx_printf("Speichern auf SD fehlgeschlagen.\n\n");
++            gfx_printf("Speichern auf der SD-Karte fehlgeschlagen.\n\n");
+         }
+     }
+     else
+     {
+-        gfx_printf("Warmboot Extraktion fehlgeschlagen: %s\n\n", wb_error_to_string(wberr));
++        gfx_printf("Warmboot nicht gelesen: %s\n\n", wb_error_to_string(wberr));
+     }
+ 
+     if (wb_info.data)
+@@ -721,9 +721,9 @@ void m_entry_fixMarikoWarmbootSleep(void)
+         if (f_opendir(&dir, wb_dir) != FR_OK)
+         {
+             gfx_printf("Ordner nicht gefunden: %s\n\n", wb_dir);
+-            gfx_printf("Bitte erst Warmboot-Extractor ausfuehren:\n");
++            gfx_printf("Bitte erst Warmboot-Extractor starten:\n");
+             gfx_printf("https://github.com/sthetix/Warmboot-Extractor\n\n");
+-            gfx_printf("Druecke eine Taste um zurueckzukehren");
++            gfx_printf("Zurueck mit einer beliebigen Taste");
+             hidWait();
+             return;
+         }
+@@ -758,16 +758,16 @@ void m_entry_fixMarikoWarmbootSleep(void)
+         if (!found_any)
+         {
+             gfx_printf("Keine passenden Dateien gefunden in %s:\n", wb_dir);
+-            gfx_printf("wb_xx.bin (xx = lowercase hex fuse)\n\n");
+-            gfx_printf("Bitte Warmboot-Extractor ausfuehren:\n");
++            gfx_printf("wb_xx.bin (xx = Fuses, hexadezimal)\n\n");
++            gfx_printf("Bitte Warmboot-Extractor starten:\n");
+             gfx_printf("https://github.com/sthetix/Warmboot-Extractor\n\n");
+-            gfx_printf("Druecke eine Taste um zurueckzukehren");
++            gfx_printf("Zurueck mit einer beliebigen Taste");
+             hidWait();
+             return;
+         }
+ 
+         s_printf(warmboot_rel, "warmboot_mariko/wb_%02x.bin", best_fuse);
+-        gfx_printf("Neuestes warmboot: %s\n\n", warmboot_rel);
++        gfx_printf("Neueste Datei: %s\n\n", warmboot_rel);
+     }
+ 
+     const char *ini_path = "sd:/bootloader/hekate_ipl.ini";
+@@ -776,8 +776,8 @@ void m_entry_fixMarikoWarmbootSleep(void)
+     if (!_ini_section_exists(ini_path, preferred_section))
+     {
+         // Fallback: show a section chooser if CFW-EmuMMC doesn't exist.
+-        gfx_printf("Section %s nicht gefunden.\n", preferred_section);
+-        gfx_printf("Bitte waehle eine INI section.\n\n");
++        gfx_printf("Eintrag %s nicht gefunden.\n", preferred_section);
++        gfx_printf("Bitte waehle einen Eintrag.\n\n");
+ 
+         // Collect section names.
+         #define MAX_INI_SECTIONS 20
+@@ -788,7 +788,7 @@ void m_entry_fixMarikoWarmbootSleep(void)
+         if (f_open(&ini_fp, ini_path, FA_READ) != FR_OK)
+         {
+             gfx_printf("Datei nicht gefunden: %s\n", ini_path);
+-            gfx_printf("Druecke eine Taste um zurueckzukehren");
++            gfx_printf("Zurueck mit einer beliebigen Taste");
+             hidWait();
+             return;
+         }
+@@ -828,8 +828,8 @@ void m_entry_fixMarikoWarmbootSleep(void)
+ 
+         if (section_count <= 0)
+         {
+-            gfx_printf("Keine INI sections gefunden in %s.\n", ini_path);
+-            gfx_printf("Druecke eine Taste um zurueckzukehren");
++            gfx_printf("Keine Eintraege in %s.\n", ini_path);
++            gfx_printf("Zurueck mit einer beliebigen Taste");
+             hidWait();
+             return;
+         }
+@@ -840,7 +840,7 @@ void m_entry_fixMarikoWarmbootSleep(void)
+         entries[0].name = "<- Zurueck";
+         for (int i = 0; i < section_count; i++)
+         {
+-            entries[i + 1].optionUnion = COLORTORGB(COLOR_YELLOW);
++            entries[i + 1].optionUnion = COLORTORGB(COLOR_WHITE);
+             entries[i + 1].name = section_names[i];
+         }
+ 
+@@ -856,19 +856,19 @@ void m_entry_fixMarikoWarmbootSleep(void)
+         // Continue below with chosen section.
+         // Clear and re-print banner so the header stays visible (success/fail).
+         gfx_clearscreen();
+-        gfx_printf("\n\n-- Mariko Sleep Fix (Warmboot) --\n\n");
++        gfx_printf("\n\nStandby reparieren (Warmboot)\n\n");
+ 
+         if (_ini_section_warmboot_is(ini_path, selected_section, warmboot_rel))
+         {
+-            gfx_printf("\nwarmboot=%s existiert schon in [%s].\n", warmboot_rel, selected_section);
+-            gfx_printf("Druecke eine Taste um zurueckzukehren");
++            gfx_printf("\nwarmboot=%s steht schon in [%s].\n", warmboot_rel, selected_section);
++            gfx_printf("Zurueck mit einer beliebigen Taste");
+             hidWait();
+             return;
+         }
+ 
+         _ini_update_section_warmboot(ini_path, selected_section, warmboot_rel);
+         gfx_printf("\nAktualisiert in [%s].\n", selected_section);
+-        gfx_printf("Druecke eine Taste um zurueckzukehren");
++        gfx_printf("Zurueck mit einer beliebigen Taste");
+         hidWait();
+         return;
+     }
+@@ -876,38 +876,59 @@ void m_entry_fixMarikoWarmbootSleep(void)
+     // Preferred path: always update CFW-EmuMMC directly.
+     if (_ini_section_warmboot_is(ini_path, preferred_section, warmboot_rel))
+     {
+-        gfx_printf("\nwarmboot=%s existiert schon in [%s].\n", warmboot_rel, preferred_section);
+-        gfx_printf("Druecke eine Taste um zurueckzukehren");
++        gfx_printf("\nwarmboot=%s steht schon in [%s].\n", warmboot_rel, preferred_section);
++        gfx_printf("Zurueck mit einer beliebigen Taste");
+         hidWait();
+         return;
+     }
+ 
+     _ini_update_section_warmboot(ini_path, preferred_section, warmboot_rel);
+     gfx_printf("\nAktualisiert in [%s].\n", preferred_section);
+-    gfx_printf("Druecke eine Taste um zurueckzukehren");
++    gfx_printf("Zurueck mit einer beliebigen Taste");
+     hidWait();
+ }
+ 
+ void m_entry_stillNoBootInfo(){
+     gfx_clearscreen();
+-    gfx_printf("\n\n-- Meine Switch startet immer noch nicht.\n\n");
++    gfx_printf("\n\n%kSie startet immer noch nicht\n\n", COLOR_ORANGE);
+ 
+-    gfx_printf("%kSteckt eine Spiel-Cardrige im Slot?\n", COLOR_WHITE);
+-    gfx_printf("Entferne sie und starte neu.\n\n");
++    gfx_printf("%kSteckt eine Spielkarte im Slot?\n", COLOR_WHITE);
++    gfx_printf("%kNimm sie heraus und starte neu.\n\n", TXT_CLR_DEFAULT);
+ 
+-    gfx_printf("%kHast du vor kurzem Atmosphere/OmniNX aktualisiert?\n", COLOR_WHITE);
+-    gfx_printf("Stecke die SD-Karte in deinen PC, hol das neue Paket vom NiklasCFW Discord-Server und entpacke die .zip Datei auf deine SD-Karte und ueberschreibe alle Dateien.\nDanach kannst du den OmniNX-Installer-Payload ausfuehren.\n\n");
++    gfx_printf("%kStuerzt das HOME-Menue ab?\n", COLOR_WHITE);
++    gfx_printf("%kStarte ueber hekate neu. hekate erkennt den Absturz und schaltet das\n"
++        "Theme aus.\n\n", TXT_CLR_DEFAULT);
+ 
+-    gfx_printf("%kHast du eine neue SD-Karte gekauft?\n", COLOR_WHITE);
+-    gfx_printf("Vergewissere dich das es keine fake/SanDisk Karte ist.\n\n");
++    gfx_printf("%kBleibt CFW-EmuMMC beim Start haengen?\n", COLOR_WHITE);
++    gfx_printf("%kNimm in hekate: More Configs, CFW-EmuMMC (Kein OC).\n\n", TXT_CLR_DEFAULT);
+ 
+-    gfx_printf("\n\n Druecke eine Taste um zurueckzukehren");
++    gfx_printf("%kHast du Vela gerade aktualisiert?\n", COLOR_WHITE);
++    gfx_printf("%kSteht in hekate unter Launch noch Update/Install, starte es noch einmal.\n"
++        "Sonst die SD-Karte in den PC stecken und Vela.zip laden:\n"
++        "github.com/Labtoso/Vela/releases\n"
++        "Alles entpacken, auf die Karte kopieren und vorhandene Dateien ersetzen.\n"
++        "Spiele und Spielstaende bleiben, Einstellungen von Vela nicht.\n\n", TXT_CLR_DEFAULT);
++
++    gfx_printf("%kIst die SD-Karte neu?\n", COLOR_WHITE);
++    gfx_printf("%kPruefe sie am PC mit H2testw. Gefaelschte Karten verlieren Daten.\n\n", TXT_CLR_DEFAULT);
++
++    gfx_printf("\nZurueck mit einer beliebigen Taste");
+     hidWait();
+ }
+ 
+ void m_entry_ViewCredits(){
+     gfx_clearscreen();
+-    gfx_printf("\nRepairNX %d.%d.%d (vormals AllgemeinerProblemLoeser)\nVon Team Neptune - (NiklasCFW Fork - Uebersetzt von Switch Bros.)\n\nBasierend auf TegraExplorer von SuchMemeManySkill,\nLockpick_RCM & Hekate, von shchmue & CTCaer\n\n\n", APL_VER_MJ, APL_VER_MN, APL_VER_BF);
++    gfx_printf("\n\n%kVela Repair %d.%d\n\n", COLOR_ORANGE, APL_VER_MJ, APL_VER_MN);
++
++    gfx_printf("%kRepariert die SD-Karte von Vela ohne PC.\n\n", COLOR_WHITE);
++    gfx_printf("%kGeaenderte Fassung von RepairNX 0.4.0 (NiklasCFW),\n"
++        "vormals AllgemeinerProblemLoeser (Switch Bros.).\n\n"
++        "Beruht auf Common Problem Resolver von Team Neptune,\n"
++        "TegraExplorer von suchmememanyskill, Lockpick_RCM von shchmue,\n"
++        "hekate von CTCaer und Warmboot-Extractor von sthetix.\n\n"
++        "Lizenz: GPL-2.0, ohne jede Gewaehr\n"
++        "Quellcode: github.com/Labtoso/Vela\n\n", TXT_CLR_DEFAULT);
++    gfx_printf("\nZurueck mit einer beliebigen Taste");
+     hidWait();
+ }
+ 
+@@ -1038,12 +1059,12 @@ void m_entry_sysmoduleSelector(void)
+     while (1)
+     {
+         gfx_clearscreen();
+-        gfx_printf("\n\n-- Sysmodule deinstallieren --\n\n");
++        gfx_printf("\n\nSystemmodul loeschen\n\n");
+ 
+         if (!sd_mount())
+         {
+-            gfx_printf("SD-Karte konnte nicht gemountet werden.\n");
+-            gfx_printf("\n\n Druecke eine Taste um zurueckzukehren");
++            gfx_printf("SD-Karte nicht lesbar.\n");
++            gfx_printf("\n\nZurueck mit einer beliebigen Taste");
+             hidWait();
+             break;
+         }
+@@ -1054,20 +1075,20 @@ void m_entry_sysmoduleSelector(void)
+             if (count < 0)
+                 gfx_printf("Ordner sd:/atmosphere/contents nicht gefunden.\n");
+             else
+-                gfx_printf("Keine Sysmodule mit toolbox.json gefunden.\n");
+-            gfx_printf("\n\n Druecke eine Taste um zurueckzukehren");
++                gfx_printf("Keine Systemmodule mit toolbox.json gefunden.\n");
++            gfx_printf("\n\nZurueck mit einer beliebigen Taste");
+             hidWait();
+             break;
+         }
+ 
+-        gfx_printf("Auswahl mit A loescht das Sysmodul sofort.\n");
++        gfx_printf("A loescht das gewaehlte Systemmodul sofort.\n");
+         gfx_printf("Ordner: sd:/atmosphere/contents/<TitleID>\n\n");
+ 
+         entries[0].optionUnion = COLORTORGB(COLOR_WHITE);
+         entries[0].name = "<- Zurueck";
+         for (int i = 0; i < count; i++)
+         {
+-            entries[i + 1].optionUnion = COLORTORGB(COLOR_CYAN);
++            entries[i + 1].optionUnion = COLORTORGB(COLOR_WHITE);
+             entries[i + 1].name = mods[i].label;
+         }
+ 
+@@ -1084,14 +1105,14 @@ void m_entry_sysmoduleSelector(void)
+         s_printf(path, "sd:/atmosphere/contents/%s", m->tid);
+ 
+         gfx_clearscreen();
+-        gfx_printf("\n\n-- Sysmodule deinstallieren --\n\n");
+-        gfx_printf("Entferne %s ...\n", m->label);
++        gfx_printf("\n\nSystemmodul loeschen\n\n");
++        gfx_printf("Loesche %s ...\n", m->label);
+         ErrCode_t err = FolderDelete(path);
+         if (err.err)
+-            gfx_printf("%kFehler beim Loeschen (Code %d).%k\n", COLOR_RED, err.err, COLOR_DEFAULT);
++            gfx_printf("%kFehler beim Loeschen (Code %d).%k\n", TXT_CLR_ERROR, err.err, TXT_CLR_DEFAULT);
+         else
+-            gfx_printf("%kErfolgreich deinstalliert.%k\n", 0xFF96FF00, 0xFFCCCCCC);
+-        gfx_printf("\n\n Druecke eine Taste um zurueckzukehren");
++            gfx_printf("%kGeloescht.%k\n", COLOR_ORANGE, TXT_CLR_DEFAULT);
++        gfx_printf("\n\nZurueck mit einer beliebigen Taste");
+         hidWait();
+     }
+ 
+diff --git a/source/err.c b/source/err.c
+index bc9e203..3aced77 100644
+--- a/source/err.c
++++ b/source/err.c
+@@ -52,11 +52,11 @@ void DrawError(ErrCode_t err){
+         
+     SETCOLOR(COLOR_ORANGE, COLOR_DARKGREY);
+     gfx_box(lx, ly, lx + lenx, ly + leny, COLOR_ORANGE);
+-    gfx_boxGrey(lx + 16, ly + 16, lx + lenx - 16, ly + leny - 16, 0x33);
+-    gfx_con_setpos(lx + ((lenx - 17 * 16) / 2), ly + 32);
+-    gfx_printf("An error occured!\n\n%bErr : %d\nLine: %d\nFile: %s\nDesc: %s%b", lx + 48, err.err, err.loc, err.file, GetErrStr(err.err), 0);
+-    gfx_con_setpos(lx + ((lenx - 19 * 16) / 2), ly + leny - 48);
+-    gfx_printf("Press A to continue");
++    gfx_box(lx + 16, ly + 16, lx + lenx - 16, ly + leny - 16, COLOR_DARKGREY);
++    gfx_con_setpos(lx + ((lenx - 18 * 16) / 2), ly + 32);
++    gfx_printf("Fehler aufgetreten\n\n%bCode:  %d\nZeile: %d\nDatei: %s\nGrund: %s%b", lx + 48, err.err, err.loc, err.file, GetErrStr(err.err), 0);
++    gfx_con_setpos(lx + ((lenx - 12 * 16) / 2), ly + leny - 48);
++    gfx_printf("Weiter mit A");
+     
+     hidWaitMask((JoyA | JoyB));
+ }
+\ No newline at end of file
+diff --git a/source/gfx/gfx.h b/source/gfx/gfx.h
+index 8b6c354..139dc6a 100644
+--- a/source/gfx/gfx.h
++++ b/source/gfx/gfx.h
+@@ -24,7 +24,7 @@
+ #include <utils/util.h>
+ #include <sec/se.h>
+ 
+-#define TXT_CLR_BG        0xFF1B1B1B // Dark Grey.
++#define TXT_CLR_BG        0xFF000000 // Black.
+ #define TXT_CLR_DEFAULT   0xFFCCCCCC // Light Grey.
+ #define TXT_CLR_WARNING   0xFFFFDD00 // Yellow.
+ #define TXT_CLR_ERROR     0xFFFF0000 // Red.
+diff --git a/source/gfx/gfxutils.c b/source/gfx/gfxutils.c
+index 3fa3441..2e136da 100644
+--- a/source/gfx/gfxutils.c
++++ b/source/gfx/gfxutils.c
+@@ -11,25 +11,25 @@ void gfx_printTopInfo() {
+ 
+     int current_charge_status = 0;
+ 	bq24193_get_property(BQ24193_ChargeStatus, &current_charge_status);
+-    SETCOLOR(COLOR_DEFAULT, COLOR_WHITE);
++    SETCOLOR(COLOR_DEFAULT, COLOR_ORANGE);
+     gfx_con_setpos(0, 0);
+-    gfx_printf("RepairNX %d.%d.%d | Battery: %d%% %c\n", APL_VER_MJ, APL_VER_MN, APL_VER_BF, battery >> 8, ((current_charge_status) ? 129 : 32));
++    gfx_printf(" Vela Repair %d.%d | Akku %d%% %c\n", APL_VER_MJ, APL_VER_MN, battery >> 8, ((current_charge_status) ? 129 : 32));
+     RESETCOLOR;
+ }
+ 
+ void gfx_clearscreen(){
+-    gfx_boxGrey(0, 16, 1279, 703, 0x1b);
++    gfx_boxGrey(0, 16, 1279, 703, 0x00);
+ 
+-    gfx_boxGrey(0, 703, 1279, 719, 0xFF);
+-    gfx_boxGrey(0, 0, 1279, 15, 0xFF);
++    gfx_box(0, 703, 1279, 719, COLOR_DARKGREY);
++    gfx_box(0, 0, 1279, 15, COLOR_ORANGE);
+ 
+ 
+     gfx_printTopInfo();
+ }
+ 
+ MenuEntry_t YesNoEntries[] = {
+-    {.optionUnion = COLORTORGB(COLOR_YELLOW), .name = "No"},
+-    {.R = 255, .name = "Yes"}
++    {.optionUnion = COLORTORGB(COLOR_YELLOW), .name = "Nein"},
++    {.R = 255, .name = "Ja"}
+ };
+ 
+ int MakeYesNoHorzMenu(int spacesBetween, u32 bg){
+diff --git a/source/gfx/gfxutils.h b/source/gfx/gfxutils.h
+index adbdf5a..e4cc50a 100644
+--- a/source/gfx/gfxutils.h
++++ b/source/gfx/gfxutils.h
+@@ -2,11 +2,11 @@
+ #include "gfx.h"
+ #include "menu.h"
+ 
+-#define COLOR_WHITE 0xFFFFFFFF
+-#define COLOR_DEFAULT 0xFF1B1B1B
++#define COLOR_WHITE 0xFFF2ECE4
++#define COLOR_DEFAULT 0xFF000000
+ #define COLOR_GREY 0xFF888888
+-#define COLOR_DARKGREY 0xFF333333
+-#define COLOR_ORANGE 0xFFFFA500
++#define COLOR_DARKGREY 0xFF1C1815
++#define COLOR_ORANGE 0xFFF27A1A
+ #define COLOR_GREEN 0xFF00FF00
+ #define COLOR_VIOLET 0xFFEE82EE
+ #define COLOR_PURPLE 0xFF7C49EF
+diff --git a/source/gfx/menu.c b/source/gfx/menu.c
+index 8b1c7ee..6a5a707 100644
+--- a/source/gfx/menu.c
++++ b/source/gfx/menu.c
+@@ -21,7 +21,7 @@ void _printEntry(MenuEntry_t entry, u32 maxLen, u8 highlighted, u32 bg){
+     if (entry.hide)
+         return;
+ 
+-    (highlighted) ? SETCOLOR(bg, RGBUnionToU32(entry.optionUnion)) : SETCOLOR(RGBUnionToU32(entry.optionUnion), bg);
++    (highlighted) ? SETCOLOR(COLOR_DEFAULT, COLOR_ORANGE) : SETCOLOR(RGBUnionToU32(entry.optionUnion), bg);
+     
+     if (entry.icon){
+         gfx_putc(entry.icon);
+@@ -68,7 +68,6 @@ int newMenu(Vector_t* vec, int startIndex, int screenLenX, int screenLenY, u8 op
+     u32 holdTimer = 300;
+ 
+     while(1) {
+-        u32 lastDraw = get_tmr_ms();
+         if (redrawScreen || options & ALWAYSREDRAW){
+             if (options & ENABLEPAGECOUNT){
+                 SETCOLOR(COLOR_DEFAULT, COLOR_WHITE);
+@@ -82,7 +81,7 @@ int newMenu(Vector_t* vec, int startIndex, int screenLenX, int screenLenY, u8 op
+ 
+             if (redrawScreen){
+                 minerva_periodic_training();
+-                gfx_boxGrey(startX, startY, startX + screenLenX * 16, startY + screenLenY * 16, (options & USELIGHTGREY) ? 0x33 : 0x1B);
++                gfx_boxGrey(startX, startY, startX + screenLenX * 16, startY + screenLenY * 16, (options & USELIGHTGREY) ? 0x33 : 0x00);
+             }
+                 
+ 
+@@ -105,9 +104,10 @@ int newMenu(Vector_t* vec, int startIndex, int screenLenX, int screenLenY, u8 op
+ 
+         lastIndex = selected;
+ 
+-        SETCOLOR(COLOR_DEFAULT, COLOR_WHITE);
++        SETCOLOR(COLOR_GREY, COLOR_DARKGREY);
+         gfx_con_setpos(0, 704);
+-        gfx_printf("Time taken for screen draw: %dms  ", get_tmr_ms() - lastDraw);
++        gfx_printf((options & ENABLEB) ? " A Auswaehlen   B Zurueck   Ohne Joy-Con: Lautstaerke und Power" : " A Auswaehlen   Ohne Joy-Con: Lautstaerke und Power");
++        RESETCOLOR;
+         
+         while(hidRead()){
+             if (!(input->buttons)){
+diff --git a/source/tegraexplorer/mainmenu.c b/source/tegraexplorer/mainmenu.c
+index 27dc360..ad64ed3 100644
+--- a/source/tegraexplorer/mainmenu.c
++++ b/source/tegraexplorer/mainmenu.c
+@@ -52,29 +52,29 @@ enum {
+ };
+ 
+ MenuEntry_t mainMenuEntries[] = {
+-    [MainExplore] = {.optionUnion = COLORTORGB(COLOR_WHITE) | SKIPBIT, .name = "-- Behebe Start Probleme --"},
+-    [DeleteBootFlags] = {.optionUnion = COLORTORGB(COLOR_GREEN), .name = "Automatisches starten der sysmodule deaktivieren"},
+-    [FixArchiveBitA] = {.optionUnion = COLORTORGB(COLOR_GREEN), .name = "Behebe Archive Bit (alle Ordner ausser Nintendo)"},
+-    [FixArchiveBitN] = {.optionUnion = COLORTORGB(COLOR_GREEN), .name = "Behebe Archive Bit (Nintendo Ordner)"},
++    [MainExplore] = {.optionUnion = COLORTORGB(COLOR_ORANGE) | SKIPBIT, .name = "Die Switch startet nicht"},
++    [DeleteBootFlags] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  Autostart aller Systemmodule ausschalten"},
++    [FixArchiveBitA] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  Archivbit reparieren (alles ausser Nintendo)"},
++    [FixArchiveBitN] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  Archivbit reparieren (Ordner Nintendo)"},
+     // [FixAll] = {.optionUnion = COLORTORGB(COLOR_GREEN), .name = "Try everything"},
+ 
+-    [MainAMS] = {.optionUnion = COLORTORGB(COLOR_WHITE) | SKIPBIT, .name = "\n-- Atmosphere Fehlercodes --"},
+-    [DeleteThemes] = {.optionUnion = COLORTORGB(COLOR_CYAN), .name = "Fix 0100000000001000 (Installiertes Theme)"},
+-    [SysmoduleSelector] = {.optionUnion = COLORTORGB(COLOR_CYAN), .name = "Sysmodul deinstallieren (Fehlercode = Title ID)"},
++    [MainAMS] = {.optionUnion = COLORTORGB(COLOR_ORANGE) | SKIPBIT, .name = "\nFehlercode von Atmosphere"},
++    [DeleteThemes] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  0100000000001000: Theme loeschen"},
++    [SysmoduleSelector] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  Anderer Code: Systemmodul loeschen"},
+ 
+-    [MainConvenience] = {.optionUnion = COLORTORGB(COLOR_WHITE) | SKIPBIT, .name = "\n-- Bequemlichkeit --"},
+-    [FixMarikoWarmbootSleep] = {.optionUnion = COLORTORGB(COLOR_ORANGE), .name = "Mariko Sleep Fix (Warmboot)"},
+-    [FixMacSpecialFolders] = {.optionUnion = COLORTORGB(COLOR_ORANGE), .name = "Entferne spezielle MacOS Dateien"},
++    [MainConvenience] = {.optionUnion = COLORTORGB(COLOR_ORANGE) | SKIPBIT, .name = "\nWeitere Reparaturen"},
++    [FixMarikoWarmbootSleep] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  Standby reparieren (Warmboot)"},
++    [FixMacSpecialFolders] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  Reste von macOS loeschen"},
+ 
+-    [MainOther] = {.optionUnion = COLORTORGB(COLOR_WHITE) | SKIPBIT, .name = "\n-- Sonstiges --"},
+-    [MainViewStillNoBootInfo] = {.optionUnion = COLORTORGB(COLOR_YELLOW), .name = "Meine Switch startet nicht mehr"},
+-    [MainViewCredits] = {.optionUnion = COLORTORGB(COLOR_YELLOW), .name = "Ueber"},
++    [MainOther] = {.optionUnion = COLORTORGB(COLOR_ORANGE) | SKIPBIT, .name = "\nHilfe"},
++    [MainViewStillNoBootInfo] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  Sie startet immer noch nicht"},
++    [MainViewCredits] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  Ueber Vela Repair"},
+ 
+-    [MainExit] = {.optionUnion = COLORTORGB(COLOR_WHITE) | SKIPBIT, .name = "\n-- Beenden --"},
+-    [MainPowerOff] = {.optionUnion = COLORTORGB(COLOR_PURPLE), .name = "Ausschalten"},
+-    [MainRebootRCM] = {.optionUnion = COLORTORGB(COLOR_PURPLE), .name = "Neustart in RCM-Modus"},
++    [MainExit] = {.optionUnion = COLORTORGB(COLOR_ORANGE) | SKIPBIT, .name = "\nBeenden"},
++    [MainPowerOff] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  Ausschalten"},
++    [MainRebootRCM] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  Neustart in den RCM-Modus"},
+     // [MainRebootNormal] = {.optionUnion = COLORTORGB(COLOR_VIOLET), .name = "Normaler Neustart"},
+-    [MainRebootHekate] = {.optionUnion = COLORTORGB(COLOR_PURPLE), .name = "Neustart in hekate"}
++    [MainRebootHekate] = {.optionUnion = COLORTORGB(COLOR_WHITE), .name = "  Neustart in hekate"}
+     
+     
+     // [MainBrowseSd] = {.optionUnion = COLORTORGB(COLOR_GREEN), .name = "Browse SD"},
+diff --git a/source/tegraexplorer/tools.c b/source/tegraexplorer/tools.c
+index 3f42469..1e4d2b8 100644
+--- a/source/tegraexplorer/tools.c
++++ b/source/tegraexplorer/tools.c
+@@ -325,11 +325,12 @@ void TakeScreenshot(){
+         return;
+ 
+     char *name, *path;
+-    const char basepath[] = "sd:/RepairNX/screenshots";
++    const char basepath[] = "sd:/config/vela/screenshots";
+     name = malloc(40);
+     s_printf(name, "Screenshot_%08X.bmp", get_tmr_us());
+ 
+-    f_mkdir("sd:/RepairNX");
++    f_mkdir("sd:/config");
++    f_mkdir("sd:/config/vela");
+     f_mkdir(basepath);
+     path = CombinePaths(basepath, name);
+     free(name);
+diff --git a/source/utils/utils.c b/source/utils/utils.c
+index 2631838..2b1a03a 100644
+--- a/source/utils/utils.c
++++ b/source/utils/utils.c
+@@ -44,7 +44,7 @@ void reboot_to_hekate_menu(void)
+ 	if (!sd_get_card_mounted() && !sd_mount())
+ 	{
+ 		gfx_clearscreen();
+-		gfx_printf("\n\nSD-Karte konnte nicht gemountet werden.\n\nNutze \"Neustart in RCM-Modus\" und starte\nhekate per Payload-Injector.\n\nDruecke eine Taste um zurueckzukehren");
++		gfx_printf("\n\nSD-Karte nicht lesbar.\n\nNutze \"Neustart in den RCM-Modus\" und starte\nhekate per Payload-Injector.\n\nZurueck mit einer beliebigen Taste");
+ 		hidWait();
+ 		return;
+ 	}
+@@ -63,7 +63,7 @@ void reboot_to_hekate_menu(void)
+ 	}
+ 
+ 	gfx_clearscreen();
+-	gfx_printf("\n\nHekate nicht gefunden (bootloader/update.bin).\n\nNutze \"Neustart in RCM-Modus\" und starte\nhekate per Payload-Injector.\n\nDruecke eine Taste um zurueckzukehren");
++	gfx_printf("\n\nhekate nicht gefunden (bootloader/update.bin).\n\nNutze \"Neustart in den RCM-Modus\" und starte\nhekate per Payload-Injector.\n\nZurueck mit einer beliebigen Taste");
+ 	hidWait();
+ }
+ 

@@ -34,6 +34,7 @@ bool file_store(const char *path, const void *data, u32 size);
 bool ini_get(const char *text, const char *section, const char *key, char *value, u32 capacity);
 bool ini_set_file(const char *path, const char *section, const char *key, const char *value);
 void restore_settings();
+void rename_repair();
 
 #define THEMES        "config/vela/themes/"
 #define HEKATE_THEMES "config/vela/hekate/"
