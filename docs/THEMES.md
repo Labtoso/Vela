@@ -24,7 +24,7 @@ Matrix, Blaupause, Papier, Handheld und Plakat ändern nur hekate. Sie stehen in
 | --- | --- |
 | Steuerkreuz hoch, runter | Theme |
 | L, R | HOME-Menü, hekate und Inhalt ansehen |
-| Y | Variante des HOME-Menüs |
+| Y oder antippen | Variante des HOME-Menüs: Standard, Ohne Online, Wie in hekate |
 | − | Klänge an oder aus |
 | A | Einschalten |
 | X | Neu starten |

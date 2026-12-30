@@ -205,6 +205,14 @@ void VelaPage::Select(size_t index)
 		Shown = look.Whole ? Home : original ? Info : Hekate;
 }
 
+void VelaPage::Choose(size_t kind)
+{
+	Kind = kind;
+	Shown = Home;
+	Done = false;
+	Message.clear();
+}
+
 void VelaPage::Change(int step)
 {
 	do
@@ -332,10 +340,29 @@ void VelaPage::Render(int X, int Y)
 		return b.x + 14;
 	};
 
-	if (look.Whole && !original && Shown != Hekate)
+	int chosen = -1;
+	if (look.Whole && !original)
 	{
-		const float next = Kinds.size() > 1 ? action(3, "Y", KindTitles[Kind], from.x, 588, false) : from.x;
-		action(4, "-", Sounds ? "Klänge an" : "Klänge aus", next, 588, false);
+		// All kinds of the home menu side by side, the selected one is filled.
+		float left = from.x;
+		draw->AddText(font25, 25, { left, 600 }, look.Soft, "Y");
+		left += 28;
+		const float first = left;
+		for (size_t i = 0; i < Kinds.size(); i++)
+		{
+			const bool on = i == Kind;
+			const float width = font30->CalcTextSizeA(27, FLT_MAX, 0, KindTitles[i].c_str()).x + 40;
+			if (on)
+				draw->AddRectFilled({ left, 588 }, { left + width, 636 }, look.Accent);
+			draw->AddText(font30, 27, { left + 20, 598 }, on ? look.OnAccent : look.Text, KindTitles[i].c_str());
+			if (i)
+				draw->AddLine({ left, 588 }, { left, 636 }, look.Soft, 1.5f);
+			if (touch(Kinds[i], { left, 588 }, { left + width, 636 }))
+				chosen = i;
+			left += width;
+		}
+		draw->AddRect({ first, 588 }, { left, 636 }, look.Soft, 0, 0, 1.5f);
+		action(4, "-", Sounds ? "Klänge an" : "Klänge aus", left + 14, 588, false);
 	}
 	float next = action(0, "A", "Einschalten", 40, 656, !Done);
 	next = action(1, "X", "Neu starten", next, 656, Done);
@@ -348,6 +375,8 @@ void VelaPage::Render(int X, int Y)
 	ImGui::End();
 	ImGui::PopStyleColor();
 
+	if (chosen >= 0)
+		Choose(chosen);
 	if (tapped >= 0)
 		Tapped = tapped;
 	if (touched != Selected)
@@ -387,13 +416,8 @@ void VelaPage::Update()
 		PlatformReboot();
 	else if (KeyPressed(GLFW_GAMEPAD_BUTTON_B) || KeyPressed(GLFW_GAMEPAD_BUTTON_START) || tapped == 2)
 		App::Quit();
-	else if (Kinds.size() > 1 && look.Whole && look.Name != Original && (KeyPressed(GLFW_GAMEPAD_BUTTON_Y) || tapped == 3))
-	{
-		Kind = (Kind + 1) % Kinds.size();
-		Shown = Home;
-		Done = false;
-		Message.clear();
-	}
+	else if (look.Whole && look.Name != Original && KeyPressed(GLFW_GAMEPAD_BUTTON_Y))
+		Choose((Kind + 1) % Kinds.size());
 	else if (look.Whole && look.Name != Original && (KeyPressed(GLFW_GAMEPAD_BUTTON_BACK) || tapped == 4))
 	{
 		Sounds = !Sounds;

@@ -48,6 +48,7 @@ class VelaPage : public IPage
 		bool Fits(size_t tab) const;
 		void Select(size_t index);
 		void Change(int step);
+		void Choose(size_t kind);
 		void Apply();
 		void Prepare(const Look& look, const std::string& folder, bool lock);
 		void DrawHome(const Look& look, ImVec2 from, ImVec2 to) const;

@@ -1690,7 +1690,7 @@ def about(t, original=False):
                 "Bleibt", "HOME-Menü, Ultrahand und Sphaira behalten ihr Theme."]
     return ["Bewegung", ABOUT[t.name],
             "HOME-Menü", ("Ruhiger" if t.name == "zwei" else "Langsam treibender") + " Hintergrund, eigene Symbole, eigene Bewegung beim Drücken statt der Drehung. ",
-            "Varianten", "Y wechselt: Standard. Ohne Online, da fehlen eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten. Wie in hekate, mit derselben Animation wie dort, eine halbe bis anderthalb Minuten am Stück, danach steht das Bild.",
+            "Varianten", "Drei zur Wahl, unter dem Bild antippen oder mit Y wechseln: Standard. Ohne Online, da fehlen eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten. Wie in hekate, mit derselben Animation wie dort, eine halbe bis anderthalb Minuten am Stück, danach steht das Bild.",
             "Sperrbildschirm", "Eigenes Bild über die ganze Breite, ohne Neuigkeiten.",
             "Unterseiten", "Eigenes Bild, eigene Farben und Formen für Einstellungen, Benutzerauswahl, Profil, Neuigkeiten und Alle Programme. Controller und Album bleiben, wie sie sind.",
             "Klänge", "25 eigene Töne für das HOME-Menü, auch für jedes Symbol unten, ab Werk aus. Minus schaltet sie ein.",
