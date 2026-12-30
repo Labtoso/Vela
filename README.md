@@ -45,6 +45,10 @@ Die Uhrzeit stellst du über das Overlay QuickNTP, weil die Konsole sie nicht me
 
 Cheats: im Spiel Ultrahand öffnen, zu den Overlays wechseln und *Vela Cheats* wählen. Alles Weitere steht unter [Vela Cheats](docs/CHEATS.md).
 
+## Themes
+
+Fünf bewegte Themes für alles zusammen und fünf weitere nur für hekate, umschaltbar in Ultrahand. Mehr in [docs/THEMES.md](docs/THEMES.md).
+
 ## Menü von hekate
 
 | Knopf | Inhalt |
@@ -90,7 +94,7 @@ Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren. Die Fi
 | Payloads | RepairNX, TegraExplorer, Lockpick RCM Pro, modchip_toolbox, HWTest-RCM |
 | Overlays | Ultrahand, Vela Cheats, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP, DNS-MITM Manager |
 | Ultrahand-Pakete | Vela-Downloader, RebootNX, Horizon OC (HOC Toolkit), Cool Curves, Alchemist. Alles andere liegt unter *Weitere Pakete* |
-| Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
+| Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, Vela Themes, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
 
 sys-clk steckt als Weiterentwicklung in Horizon OC. Beide teilen sich eine Titel-ID und können nicht nebeneinander laufen.
 
@@ -134,7 +138,7 @@ pip install -r requirements.txt
 python build.py
 ```
 
-Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Vorher `nyx/bauen.sh v6.5.6` ausführen, das baut das Menü und den Start der originalen Firmware. Für den Installer und die Seite *Weitere Pakete* zusätzlich `update/bauen.sh` und `ultrahand/bauen.sh v2.6.5` ausführen. Alle drei brauchen Docker.
+Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Vorher `nyx/bauen.sh v6.5.6` ausführen, das baut das Menü und den Start der originalen Firmware. Für den Installer und die Seite *Weitere Pakete* zusätzlich `update/bauen.sh` und `ultrahand/bauen.sh v2.6.5` ausführen. Für die App der Themes `themenapp/bauen.sh`. Alle vier brauchen Docker.
 
 | Datei | Zweck |
 | --- | --- |
@@ -144,6 +148,8 @@ Benötigt Python 3.11 oder neuer. Das Ergebnis liegt in `dist/Vela.zip`. Vorher 
 | [`build.py`](build.py) | lädt, prüft und packt |
 | [`downloader.toml`](downloader.toml) | Angebot des Vela-Downloaders |
 | [`nyx/`](nyx) | Änderungen am Menü von hekate (GPL-2.0) und das Skript, das es baut |
+| [`themen.py`](themen.py) | Zeichnet die Themes, siehe [docs/THEMES.md](docs/THEMES.md) |
+| [`themenapp/`](themenapp) | App *Vela Themes* (GPL-2.0, Grundlage ist der NXThemes Installer von exelix) |
 | [`update/`](update) | Installer, der ein geladenes Update aus hekate heraus einspielt (GPL-2.0, Grundlage ist TegraExplorer), mit Prüfung an nachgebauten SD-Karten |
 | [`ultrahand/`](ultrahand) | Änderung an Ultrahand für die Seite *Weitere Pakete* (GPL-2.0) |
 | [`cheatsupdater/`](cheatsupdater) | Anpassung des Cheats Updaters an heutige Firmware (GPL-3.0), nachladbar über den Vela-Downloader |
@@ -158,4 +164,4 @@ Versionen folgen dem Muster `1.0.0`. Die letzte Stelle zählt jeder Lauf selbst 
 - Das Logo beim Systemstart ist an die Firmware gebunden. Für eine neue Firmware erscheint das Nintendo-Logo, bis [switch-logo-patcher](https://github.com/friedkeenan/switch-logo-patcher) sie kennt. Das Bootlogo mit Version ist davon unabhängig.
 - Themes für das Home-Menü brauchen nach jedem Firmware-Update neue Patches.
 
-Alle Programme gehören ihren Autoren und stehen unter deren Lizenzen. Schriften: Megrim und Jura, SIL Open Font License. Symbole der Konsole und des Zahnrads: hekate, GPL-2.0. Entpacker im Installer: miniz, MIT.
+Alle Programme gehören ihren Autoren und stehen unter deren Lizenzen. Schriften: Megrim und Jura sowie die in [`assets/themes`](assets/themes), alle SIL Open Font License. Die Anordnung des HOME-Menüs in [`assets/home`](assets/home) stammt von Migush und Zhi aus den Themezer Layouts, MPL-2.0. Symbole der Konsole und des Zahnrads: hekate, GPL-2.0. Entpacker im Installer: miniz, MIT.

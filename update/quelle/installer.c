@@ -72,6 +72,7 @@ static u32 _wait(bool second, u32 limit)
 			free_since = 1;
 		if (limit && get_tmr_ms() - start > limit)
 			return PRESS_YES;
+		ui_tick(get_tmr_ms());
 		msleep(10);
 	}
 }
@@ -125,6 +126,11 @@ static void _number(u32 value, char *text)
 	while (count)
 		*text++ = digits[--count];
 	*text = 0;
+}
+
+static void _work()
+{
+	ui_tick(get_tmr_ms());
 }
 
 static void _progress(u32 percent, const char *path)
@@ -186,7 +192,7 @@ static void _remove_entry()
 	free(text);
 }
 
-static const u8 *_load_assets(const package_t *package, bool has_package, u32 *size)
+static u8 *_load_assets(const package_t *package, bool has_package, u32 *size)
 {
 	char path[330];
 	entry_t entry;
@@ -213,10 +219,11 @@ void installer_run(u32 *framebuffer, void (*show)(), void (*hide)())
 	u8 *data = loaded ? file_load(UPDATE, &size) : NULL;
 	bool valid = data && package_open(&package, data, size);
 
-	const u8 *assets = _load_assets(&package, valid, &asset_size);
+	u8 *assets = _load_assets(&package, valid, &asset_size);
 	if (!ui_init(framebuffer, assets, asset_size))
 		return;
 
+	package_work = _work;
 	jc_init_hw();
 	if (!valid)
 	{

@@ -93,6 +93,10 @@ jobs:
         if: steps.check.outputs.changed == 'true'
         run: bash cheatsupdater/bauen.sh
 
+      - name: App für die Themes bauen
+        if: steps.check.outputs.changed == 'true'
+        run: bash themenapp/bauen.sh
+
       - name: Bauen
         if: steps.check.outputs.changed == 'true'
         run: python build.py --version "$VERSION"

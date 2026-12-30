@@ -10,6 +10,8 @@ git clone --quiet --depth 1 --branch "$tag" https://github.com/CTCaer/hekate "$w
 git -C "$work/hekate" apply --verbose "$root/nyx/startseite.patch"
 git -C "$work/hekate" apply --verbose "$root/nyx/eintraege.patch"
 cp "$root"/nyx/quelle/* "$work/hekate/nyx/nyx_gui/frontend/"
+# Aussehen, Bewegung, Steuerung mit Joy-Con und der Notausgang für das HOME-Menü. Setzt auf den beiden anderen auf.
+git -C "$work/hekate" apply --verbose "$root/nyx/themen.patch"
 cp -r "$root/nyx/ofw" "$work/hekate/ofw"
 # Docker Hub antwortet manchmal kurz nicht.
 for pause in 10 30 60 0; do

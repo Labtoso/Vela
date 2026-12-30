@@ -1,0 +1,2285 @@
+diff --git a/bdk/libs/lvgl/lv_draw/lv_draw_label.c b/bdk/libs/lvgl/lv_draw/lv_draw_label.c
+index 0744ff1..78b0669 100644
+--- a/bdk/libs/lvgl/lv_draw/lv_draw_label.c
++++ b/bdk/libs/lvgl/lv_draw/lv_draw_label.c
+@@ -10,6 +10,12 @@
+ #include "lv_draw_rbasic.h"
+ #include "../lv_misc/lv_math.h"
+ 
++/*Lets the theme adjust colors inside of texts*/
++__attribute__((weak)) lv_color_t look_recolor(lv_color_t color)
++{
++    return color;
++}
++
+ /*********************
+  *      DEFINES
+  *********************/
+@@ -168,7 +174,7 @@ void lv_draw_label(const lv_area_t * coords, const lv_area_t * mask, const lv_st
+                             r = (hex_char_to_num(buf[0]) << 4) + hex_char_to_num(buf[1]);
+                             g = (hex_char_to_num(buf[2]) << 4) + hex_char_to_num(buf[3]);
+                             b = (hex_char_to_num(buf[4]) << 4) + hex_char_to_num(buf[5]);
+-                            recolor = LV_COLOR_MAKE(r, g, b);
++                            recolor = look_recolor(LV_COLOR_MAKE(r, g, b));
+                         } else {
+                             recolor.full = style->text.color.full;
+                         }
+diff --git a/nyx/Makefile b/nyx/Makefile
+index b90270c..c7f392e 100644
+--- a/nyx/Makefile
++++ b/nyx/Makefile
+@@ -28,7 +28,7 @@ TRACK_LDFLAGS = $(BUILDDIR)/.ldflags
+ 
+ # Main and graphics.
+ OBJS =  start exception_handlers nyx heap gfx \
+-		gui gui_boot_entries gui_info gui_tools gui_options gui_emmc_tools gui_emummc_tools gui_tools_partition_manager \
++		gui gui_boot_entries look motion nav rescue gui_info gui_tools gui_options gui_emmc_tools gui_emummc_tools gui_tools_partition_manager \
+ 		fe_emummc_tools fe_emmc_tools
+ 
+ # Hardware.
+diff --git a/nyx/nyx_gui/frontend/gui.c b/nyx/nyx_gui/frontend/gui.c
+index d2e16a9..ac6461c 100644
+--- a/nyx/nyx_gui/frontend/gui.c
++++ b/nyx/nyx_gui/frontend/gui.c
+@@ -20,6 +20,10 @@
+ 
+ #include "gui.h"
+ #include "gui_boot_entries.h"
++#include "look.h"
++#include "motion.h"
++#include "nav.h"
++#include "rescue.h"
+ #include "gui_emummc_tools.h"
+ #include "gui_tools.h"
+ #include "gui_info.h"
+@@ -65,20 +69,7 @@ typedef struct _jc_lv_driver_t
+ {
+ 	lv_indev_t *indev_jc;
+ 	lv_indev_t *indev_touch;
+-// LV_INDEV_READ_PERIOD * JC_CAL_MAX_STEPS = 264 ms.
+-#define JC_CAL_MAX_STEPS 8
+-	u32 calibration_step;
+-	u16 cx_max;
+-	u16 cx_min;
+-	u16 cy_max;
+-	u16 cy_min;
+-	s16 pos_x;
+-	s16 pos_y;
+-	s16 pos_last_x;
+-	s16 pos_last_y;
+ 	lv_obj_t *cursor;
+-	u32 cursor_timeout;
+-	bool cursor_hidden;
+ 	u32 console_timeout;
+ } jc_lv_driver_t;
+ 
+@@ -316,7 +307,7 @@ static void _disp_fb_flush(int32_t x1, int32_t y1, int32_t x2, int32_t y2, const
+ 	gfx_set_rect_pitch((u32 *)NYX_FB2_ADDRESS, (u32 *)color_p, 1280, x1, y1, x2, y2);
+ 
+ 	// Rotate and copy to visible framebuffer.
+-	if (disp_init_done)
++	if (disp_init_done && !motion_hold)
+ 		vic_compose();
+ 
+ 	// Check if display init was done. If it's the first big draw, init.
+@@ -375,7 +366,10 @@ static bool _fts_touch_read(lv_indev_data_t *data)
+ 
+ 	// Decide touch enable.
+ 	if (touchpad.touch)
++	{
+ 		data->state = LV_INDEV_STATE_PR;
++		nav_touched();
++	}
+ 	else
+ 		data->state = LV_INDEV_STATE_REL;
+ 
+@@ -402,65 +396,9 @@ static bool _jc_virt_mouse_read(lv_indev_data_t *data)
+ 		return false;
+ 	}
+ 
+-	// Calibrate left stick.
+-	if (jc_drv_ctx.calibration_step != JC_CAL_MAX_STEPS)
+-	{
+-		if (n_cfg.jc_force_right)
+-		{
+-			if (jc_pad->conn_r
+-				&& jc_pad->rstick_x > 0x400 && jc_pad->rstick_y > 0x400
+-				&& jc_pad->rstick_x < 0xC00 && jc_pad->rstick_y < 0xC00)
+-			{
+-				jc_drv_ctx.calibration_step++;
+-				jc_drv_ctx.cx_max = jc_pad->rstick_x + 0x96;
+-				jc_drv_ctx.cx_min = jc_pad->rstick_x - 0x96;
+-				jc_drv_ctx.cy_max = jc_pad->rstick_y + 0x96;
+-				jc_drv_ctx.cy_min = jc_pad->rstick_y - 0x96;
+-				jc_drv_ctx.cursor_timeout = 0;
+-			}
+-		}
+-		else if (jc_pad->conn_l
+-			     && jc_pad->lstick_x > 0x400 && jc_pad->lstick_y > 0x400
+-			     && jc_pad->lstick_x < 0xC00 && jc_pad->lstick_y < 0xC00)
+-		{
+-			jc_drv_ctx.calibration_step++;
+-			jc_drv_ctx.cx_max = jc_pad->lstick_x + 0x96;
+-			jc_drv_ctx.cx_min = jc_pad->lstick_x - 0x96;
+-			jc_drv_ctx.cy_max = jc_pad->lstick_y + 0x96;
+-			jc_drv_ctx.cy_min = jc_pad->lstick_y - 0x96;
+-			jc_drv_ctx.cursor_timeout = 0;
+-		}
+-
+-		if (jc_drv_ctx.calibration_step != JC_CAL_MAX_STEPS)
+-		{
+-			if (jc_pad->plus || jc_pad->minus)
+-				goto handle_console;
+-
+-			if (console_enabled)
+-				goto console;
+-
+-			data->state = LV_INDEV_STATE_REL;
+-
+-			return false;
+-		}
+-	}
+-
+-	// Re-calibrate on disconnection.
+-	if (n_cfg.jc_force_right && !jc_pad->conn_r)
+-		jc_drv_ctx.calibration_step = 0;
+-	else if (!n_cfg.jc_force_right && !jc_pad->conn_l)
+-		jc_drv_ctx.calibration_step = 0;
+-
+-	// Set button presses.
+-	if (jc_pad->a || jc_pad->zl || jc_pad->zr)
+-		data->state = LV_INDEV_STATE_PR;
+-	else
+-		data->state = LV_INDEV_STATE_REL;
+-
+-	// Enable console.
+-	if (jc_pad->plus || jc_pad->minus)
++	// Enable console. Both buttons, so that it does not open by accident.
++	if (jc_pad->plus && jc_pad->minus)
+ 	{
+-handle_console:
+ 		if (((u32)get_tmr_ms() - jc_drv_ctx.console_timeout) > 1000)
+ 		{
+ 			if (!console_enabled)
+@@ -469,7 +407,7 @@ handle_console:
+ 				console_enabled = true;
+ 				gfx_con_getpos(&gfx_con.savedx, &gfx_con.savedy, &gfx_con.savedcol);
+ 				gfx_con_setpos(964, 630, GFX_COL_AUTO);
+-				gfx_printf("Press -/+ to close");
++				gfx_printf("Press - and + to close");
+ 				gfx_con_setpos(gfx_con.savedx, gfx_con.savedy, gfx_con.savedcol);
+ 			}
+ 			else
+@@ -488,7 +426,6 @@ handle_console:
+ 
+ 	if (console_enabled)
+ 	{
+-console:
+ 		// Print input debugging in console.
+ 		gfx_con_getpos(&gfx_con.savedx, &gfx_con.savedy, &gfx_con.savedcol);
+ 		gfx_con_setpos(32, 630, GFX_COL_AUTO);
+@@ -505,120 +442,7 @@ console:
+ 		return false;
+ 	}
+ 
+-	// Calculate new cursor position.
+-	if (!n_cfg.jc_force_right)
+-	{
+-		// Left stick X.
+-		if (jc_pad->lstick_x <= jc_drv_ctx.cx_max && jc_pad->lstick_x >= jc_drv_ctx.cx_min)
+-			jc_drv_ctx.pos_x += 0;
+-		else if (jc_pad->lstick_x > jc_drv_ctx.cx_max)
+-			jc_drv_ctx.pos_x += ((jc_pad->lstick_x - jc_drv_ctx.cx_max) / 30);
+-		else
+-			jc_drv_ctx.pos_x -= ((jc_drv_ctx.cx_min - jc_pad->lstick_x) / 30);
+-
+-		// Left stick Y.
+-		if (jc_pad->lstick_y <= jc_drv_ctx.cy_max && jc_pad->lstick_y >= jc_drv_ctx.cy_min)
+-			jc_drv_ctx.pos_y += 0;
+-		else if (jc_pad->lstick_y > jc_drv_ctx.cy_max)
+-		{
+-			s16 val = (jc_pad->lstick_y - jc_drv_ctx.cy_max) / 30;
+-			// Hoag has inverted Y axis.
+-			if (jc_pad->sio_mode)
+-				val *= -1;
+-			jc_drv_ctx.pos_y -= val;
+-		}
+-		else
+-		{
+-			s16 val = (jc_drv_ctx.cy_min - jc_pad->lstick_y) / 30;
+-			// Hoag has inverted Y axis.
+-			if (jc_pad->sio_mode)
+-				val *= -1;
+-			jc_drv_ctx.pos_y += val;
+-		}
+-	}
+-	else
+-	{
+-		// Right stick X.
+-		if (jc_pad->rstick_x <= jc_drv_ctx.cx_max && jc_pad->rstick_x >= jc_drv_ctx.cx_min)
+-			jc_drv_ctx.pos_x += 0;
+-		else if (jc_pad->rstick_x > jc_drv_ctx.cx_max)
+-			jc_drv_ctx.pos_x += ((jc_pad->rstick_x - jc_drv_ctx.cx_max) / 30);
+-		else
+-			jc_drv_ctx.pos_x -= ((jc_drv_ctx.cx_min - jc_pad->rstick_x) / 30);
+-
+-		// Right stick Y.
+-		if (jc_pad->rstick_y <= jc_drv_ctx.cy_max && jc_pad->rstick_y >= jc_drv_ctx.cy_min)
+-			jc_drv_ctx.pos_y += 0;
+-		else if (jc_pad->rstick_y > jc_drv_ctx.cy_max)
+-		{
+-			s16 val = (jc_pad->rstick_y - jc_drv_ctx.cy_max) / 30;
+-			// Hoag has inverted Y axis.
+-			if (jc_pad->sio_mode)
+-				val *= -1;
+-			jc_drv_ctx.pos_y -= val;
+-		}
+-		else
+-		{
+-			s16 val = (jc_drv_ctx.cy_min - jc_pad->rstick_y) / 30;
+-			// Hoag has inverted Y axis.
+-			if (jc_pad->sio_mode)
+-				val *= -1;
+-			jc_drv_ctx.pos_y += val;
+-		}
+-	}
+-
+-	// Ensure value inside screen limits.
+-	if (jc_drv_ctx.pos_x < 0)
+-		jc_drv_ctx.pos_x = 0;
+-	else if (jc_drv_ctx.pos_x > 1279)
+-		jc_drv_ctx.pos_x = 1279;
+-
+-	if (jc_drv_ctx.pos_y < 0)
+-		jc_drv_ctx.pos_y = 0;
+-	else if (jc_drv_ctx.pos_y > 719)
+-		jc_drv_ctx.pos_y = 719;
+-
+-	// Set cursor position.
+-	data->point.x = jc_drv_ctx.pos_x;
+-	data->point.y = jc_drv_ctx.pos_y;
+-
+-	// Auto hide cursor.
+-	if (jc_drv_ctx.pos_x != jc_drv_ctx.pos_last_x || jc_drv_ctx.pos_y != jc_drv_ctx.pos_last_y)
+-	{
+-		jc_drv_ctx.pos_last_x = jc_drv_ctx.pos_x;
+-		jc_drv_ctx.pos_last_y = jc_drv_ctx.pos_y;
+-
+-		jc_drv_ctx.cursor_hidden = false;
+-		jc_drv_ctx.cursor_timeout = get_tmr_ms();
+-		lv_indev_set_cursor(jc_drv_ctx.indev_jc, jc_drv_ctx.cursor);
+-
+-		// Un hide cursor.
+-		lv_obj_set_opa_scale_enable(jc_drv_ctx.cursor, false);
+-	}
+-	else
+-	{
+-		if (!jc_drv_ctx.cursor_hidden)
+-		{
+-			if (((u32)get_tmr_ms() - jc_drv_ctx.cursor_timeout) > 3000)
+-			{
+-				// Remove cursor and hide it.
+-				lv_indev_set_cursor(jc_drv_ctx.indev_jc, NULL);
+-				lv_obj_set_opa_scale_enable(jc_drv_ctx.cursor, true);
+-				lv_obj_set_opa_scale(jc_drv_ctx.cursor, LV_OPA_TRANSP);
+-
+-				jc_drv_ctx.cursor_hidden = true;
+-			}
+-		}
+-		else
+-			data->state = LV_INDEV_STATE_REL; // Ensure that no clicks are allowed.
+-	}
+-
+-	if (jc_pad->b && close_btn)
+-	{
+-		lv_action_t close_btn_action = lv_btn_get_action(close_btn, LV_BTN_ACTION_CLICK);
+-		close_btn_action(close_btn);
+-		close_btn = NULL;
+-	}
++	nav_read(jc_pad, data);
+ 
+ 	return false; // No buffering so no more data read.
+ }
+@@ -1215,11 +1039,11 @@ void nyx_create_onoff_button(lv_theme_t *th, lv_obj_t *parent, lv_obj_t *btn, co
+ 	lv_style_copy(&btn_onoff_pr_hos_style, &btn_onoff_rel_hos_style);
+ 	if (transparent)
+ 	{
+-		btn_onoff_pr_hos_style.body.main_color = LV_COLOR_HEX(0xFFFFFF);
++		btn_onoff_pr_hos_style.body.main_color = LV_COLOR_HEX(look.on ? look.accent : 0xFFFFFF);
+ 		btn_onoff_pr_hos_style.body.opa = 35;
+ 	}
+ 	else
+-		btn_onoff_pr_hos_style.body.main_color = LV_COLOR_HEX(theme_bg_color ? (theme_bg_color + 0x101010) : 0x2D2D2D); // COLOR_HOS_BG_LIGHT.
++		btn_onoff_pr_hos_style.body.main_color = LV_COLOR_HEX(look.on ? look.press : theme_bg_color ? (theme_bg_color + 0x101010) : 0x2D2D2D); // COLOR_HOS_BG_LIGHT.
+ 	btn_onoff_pr_hos_style.body.grad_color = btn_onoff_pr_hos_style.body.main_color;
+ 	btn_onoff_pr_hos_style.text.color = th->btn.pr->text.color;
+ 	btn_onoff_pr_hos_style.body.empty = 0;
+@@ -1265,11 +1089,11 @@ static void _create_text_button(lv_theme_t *th, lv_obj_t *parent, lv_obj_t *btn,
+ 	lv_style_copy(&btn_onoff_pr_hos_style, &btn_onoff_rel_hos_style);
+ 	if (hekate_bg)
+ 	{
+-		btn_onoff_pr_hos_style.body.main_color = LV_COLOR_HEX(0xFFFFFF);
++		btn_onoff_pr_hos_style.body.main_color = LV_COLOR_HEX(look.on ? look.accent : 0xFFFFFF);
+ 		btn_onoff_pr_hos_style.body.opa = 35;
+ 	}
+ 	else
+-		btn_onoff_pr_hos_style.body.main_color = LV_COLOR_HEX(theme_bg_color ? (theme_bg_color + 0x101010) : 0x2D2D2D); // COLOR_HOS_BG_LIGHT
++		btn_onoff_pr_hos_style.body.main_color = LV_COLOR_HEX(look.on ? look.press : theme_bg_color ? (theme_bg_color + 0x101010) : 0x2D2D2D); // COLOR_HOS_BG_LIGHT
+ 	btn_onoff_pr_hos_style.body.grad_color = btn_onoff_pr_hos_style.body.main_color;
+ 	btn_onoff_pr_hos_style.text.color = th->btn.pr->text.color;
+ 	btn_onoff_pr_hos_style.body.empty = 0;
+@@ -1690,7 +1514,7 @@ static lv_res_t _create_window_home_launch(lv_obj_t *btn)
+ 
+ 	static lv_style_t btn_home_transp_pr;
+ 	lv_style_copy(&btn_home_transp_pr, lv_theme_get_current()->btn.pr);
+-	btn_home_transp_pr.body.main_color = LV_COLOR_HEX(0xFFFFFF);
++	btn_home_transp_pr.body.main_color = LV_COLOR_HEX(look.on ? look.accent : 0xFFFFFF);
+ 	btn_home_transp_pr.body.grad_color = btn_home_transp_pr.body.main_color;
+ 	btn_home_transp_pr.body.opa = LV_OPA_30;
+ 
+@@ -1790,7 +1614,7 @@ static lv_res_t _create_window_home_launch(lv_obj_t *btn)
+ 	// Create colorized icon style based on its parent style.
+ 	static lv_style_t img_style;
+ 	lv_style_copy(&img_style, &lv_style_plain);
+-	img_style.image.color = COLOR_HOS_TURQUOISE_EX(n_cfg.theme_color);
++	img_style.image.color = look.on ? LV_COLOR_HEX(look.accent) : COLOR_HOS_TURQUOISE_EX(n_cfg.theme_color);
+ 	img_style.image.intense = LV_OPA_COVER;
+ 
+ 	// Parse ini boot entries and set buttons/icons.
+@@ -2188,6 +2012,24 @@ static void _create_tab_home(lv_theme_t *th, lv_obj_t *parent)
+ 
+ 	_create_text_button(th, NULL, btn_reload, SYMBOL_REFRESH" Reload", _create_mbox_reload);
+ 	lv_obj_align(btn_reload, btn_reboot, LV_ALIGN_OUT_LEFT_MID, 0, 0);
++
++	// Buttons at the places the theme wants, on top of its picture.
++	if (look.launch.w)
++	{
++		lv_obj_set_hidden(label_brand, true);
++		lv_obj_set_hidden(label_tagline, true);
++		lv_obj_set_hidden(line_sep, true);
++
++		look_home_button(btn_launch,      &look.launch);
++		look_home_button(btn_more_cfg,    &look.more);
++		look_home_button(btn_payloads,    &look.payloads);
++		look_home_button(btn_emummc,      &look.emummc);
++		look_home_button(btn_tools,       &look.tools);
++		look_home_button(btn_nyx_options, &look.settings);
++		look_home_button(btn_reload,      &look.reload);
++		look_home_button(btn_reboot,      &look.reboot);
++		look_home_button(btn_power_off,   &look.off);
++	}
+ }
+ 
+ static lv_res_t _save_options_action(lv_obj_t *btn)
+@@ -2316,8 +2158,13 @@ void nyx_check_ini_changes()
+ 	}
+ }
+ 
++static lv_obj_t *nyx_bg;
++static lv_obj_t *nyx_tabs;
++
+ static lv_res_t _show_hide_save_button(lv_obj_t *tv, uint16_t tab_idx)
+ {
++	look_background(nyx_bg, tab_idx == 1);
++
+ 	if (tab_idx == 4) // Options.
+ 	{
+ 		lv_btn_set_action(status_bar.mid, LV_BTN_ACTION_CLICK, _save_options_action);
+@@ -2415,6 +2262,8 @@ static void _nyx_set_default_styles(lv_theme_t * th)
+ 	lv_color_t tmp_color = COLOR_HOS_TURQUOISE_EX(n_cfg.theme_color);
+ 	text_color = malloc(32);
+ 	s_printf(text_color, "#%06X", (u32)(tmp_color.full & 0xFFFFFF));
++
++	look_styles();
+ }
+ 
+ lv_task_t *task_bpmp_clock;
+@@ -2453,8 +2302,9 @@ static void _nyx_main_menu(lv_theme_t * th)
+ 
+ 	if (hekate_bg)
+ 	{
+-		lv_obj_t *img = lv_img_create(cnr, NULL);
+-		lv_img_set_src(img, hekate_bg);
++		nyx_bg = lv_img_create(cnr, NULL);
++		lv_img_set_src(nyx_bg, hekate_bg);
++		look_background(nyx_bg, true);
+ 	}
+ 
+ 	// Add tabview page to screen.
+@@ -2494,6 +2344,8 @@ static void _nyx_main_menu(lv_theme_t * th)
+ 	create_tab_options(th, tab_options);
+ 
+ 	lv_tabview_set_tab_act(tv, 1, false);
++	look_effects(tab_home, tv);
++	nyx_tabs = tv;
+ 
+ 	// Create status bar.
+ 	_create_status_bar(th);
+@@ -2516,9 +2368,11 @@ static void _nyx_main_menu(lv_theme_t * th)
+ 	static lv_style_t line_style;
+ 	lv_style_copy(&line_style, &lv_style_plain_color);
+ 
+-	line_style.body.main_color = LV_COLOR_HEX(0xDDDDDD); // 0x505050
++	line_style.body.main_color = LV_COLOR_HEX(look.on ? look.line : 0xDDDDDD); // 0x505050
+ 	line_style.body.grad_color = line_style.body.main_color;
+ 	line_style.body.shadow.width = 0;
++	if (look.on && !look.bars)
++		line_style.body.opa = LV_OPA_TRANSP;
+ 
+ 	lv_cont_set_style(line, &line_style);
+ 	lv_obj_set_size(line, LV_HOR_RES - LV_DPI * 3 / 5, 1);
+@@ -2543,6 +2397,9 @@ static void _nyx_main_menu(lv_theme_t * th)
+ 	else if (n_cfg.home_screen)
+ 		_create_window_home_launch(NULL);
+ 
++	else
++		lv_task_once(lv_task_create(rescue_home_menu, LV_TASK_ONESHOT, LV_TASK_PRIO_LOWEST, NULL));
++
+ 	if (!n_cfg.timeoffset)
+ 	{
+ 		lv_task_t *task_run_clock = lv_task_create(first_time_clock_edit, LV_TASK_ONESHOT, LV_TASK_PRIO_MID, NULL);
+@@ -2594,6 +2451,7 @@ void nyx_load_and_run()
+ 
+ 	// Set hekate theme based on chosen hue.
+ 	lv_theme_t *th = lv_theme_hekate_init(n_cfg.theme_bg, n_cfg.theme_color, NULL);
++	look_theme(th);
+ 	lv_theme_set_current(th);
+ 
+ 	// Create main menu
+@@ -2603,6 +2461,7 @@ void nyx_load_and_run()
+ 	lv_img_set_src(jc_drv_ctx.cursor, &touch_cursor);
+ 	lv_obj_set_opa_scale(jc_drv_ctx.cursor, LV_OPA_TRANSP);
+ 	lv_obj_set_opa_scale_enable(jc_drv_ctx.cursor, true);
++	nav_init(jc_drv_ctx.indev_jc, jc_drv_ctx.cursor, nyx_tabs);
+ 
+ 	// Check if sd card issues.
+ 	if (sd_get_mode() == SD_1BIT_HS25)
+diff --git a/nyx/nyx_gui/frontend/gui_emmc_tools.c b/nyx/nyx_gui/frontend/gui_emmc_tools.c
+index d1ca05f..3b95b3f 100644
+--- a/nyx/nyx_gui/frontend/gui_emmc_tools.c
++++ b/nyx/nyx_gui/frontend/gui_emmc_tools.c
+@@ -19,6 +19,7 @@
+ #include <bdk.h>
+ 
+ #include "gui.h"
++#include "look.h"
+ #include "gui_emmc_tools.h"
+ #include "gui_tools.h"
+ #include "fe_emmc_tools.h"
+@@ -66,7 +67,7 @@ static void _create_window_backup_restore(emmcPartType_t type, const char* win_l
+ 
+ 	static lv_style_t h_style;
+ 	lv_style_copy(&h_style, lv_cont_get_style(h1));
+-	h_style.body.main_color = LV_COLOR_HEX(0x1d1d1d);
++	h_style.body.main_color = LV_COLOR_HEX(look.on ? look.panel : 0x1d1d1d);
+ 	h_style.body.grad_color = h_style.body.main_color;
+ 	h_style.body.opa = LV_OPA_COVER;
+ 
+diff --git a/nyx/nyx_gui/frontend/gui_emummc_tools.c b/nyx/nyx_gui/frontend/gui_emummc_tools.c
+index a8805f6..32e3c9e 100644
+--- a/nyx/nyx_gui/frontend/gui_emummc_tools.c
++++ b/nyx/nyx_gui/frontend/gui_emummc_tools.c
+@@ -19,6 +19,7 @@
+ #include <bdk.h>
+ 
+ #include "gui.h"
++#include "look.h"
+ #include "fe_emummc_tools.h"
+ #include "gui_tools_partition_manager.h"
+ #include <libs/fatfs/ff.h>
+@@ -73,7 +74,7 @@ static void _create_window_emummc()
+ 
+ 	static lv_style_t h_style;
+ 	lv_style_copy(&h_style, lv_cont_get_style(h1));
+-	h_style.body.main_color = LV_COLOR_HEX(0x1d1d1d);
++	h_style.body.main_color = LV_COLOR_HEX(look.on ? look.panel : 0x1d1d1d);
+ 	h_style.body.grad_color = h_style.body.main_color;
+ 	h_style.body.opa = LV_OPA_COVER;
+ 
+diff --git a/nyx/nyx_gui/frontend/gui_options.c b/nyx/nyx_gui/frontend/gui_options.c
+index 7022c3c..eb8a45c 100644
+--- a/nyx/nyx_gui/frontend/gui_options.c
++++ b/nyx/nyx_gui/frontend/gui_options.c
+@@ -19,6 +19,7 @@
+ #include <bdk.h>
+ 
+ #include "gui.h"
++#include "look.h"
+ #include "gui_info.h"
+ #include "../config.h"
+ #include <libs/lvgl/lv_themes/lv_theme_hekate.h>
+@@ -453,6 +454,10 @@ static lv_res_t _action_win_nyx_colors_save(lv_obj_t *btn)
+ 	n_cfg.theme_bg    = color_test.bg;
+ 	n_cfg.theme_color = color_test.hue;
+ 
++	// Own colors replace the look.
++	if (look.on && !sd_mount())
++		f_unlink(LOOK_INI);
++
+ 	// Save nyx config.
+ 	create_nyx_config_entry(true);
+ 
+diff --git a/nyx/nyx_gui/frontend/look.c b/nyx/nyx_gui/frontend/look.c
+new file mode 100644
+index 0000000..d505245
+--- /dev/null
++++ b/nyx/nyx_gui/frontend/look.c
+@@ -0,0 +1,474 @@
++/*
++ * Reads bootloader/res/theme.ini and applies it to Nyx.
++ *
++ * Copyright (c) 2026 Labtoso
++ *
++ * This program is free software; you can redistribute it and/or modify it
++ * under the terms and conditions of the GNU General Public License,
++ * version 2, as published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope it will be useful, but WITHOUT
++ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
++ * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
++ * more details.
++ */
++
++#include <stdlib.h>
++
++#include <bdk.h>
++
++#include "gui.h"
++#include "look.h"
++#include "motion.h"
++#include <libs/fatfs/ff.h>
++#include <libs/lvgl/lv_themes/lv_theme_hekate.h>
++#include <libs/lvgl/lv_draw/lv_draw.h>
++
++// Without a valid theme.ini Nyx looks as usual.
++look_t look;
++
++static lv_img_dsc_t *home_bg;
++// Where the content of the home tab starts: below the tabs, with the padding of the page.
++#define HOME_LEFT 8
++#define HOME_TOP  (64 + 8)
++
++static u32 home_moves; // ms between two looks at the clock.
++
++/* Fonts: "VFNT", u8 height, u8 monospace width, u16 glyphs, u32 bitmap size, glyphs * u32, bitmap (8 bpp). */
++
++typedef struct _look_font_t
++{
++	u32 magic;
++	u8  height;
++	u8  mono;
++	u16 glyphs;
++	u32 size;
++	lv_font_glyph_dsc_t dsc[];
++} look_font_t;
++
++#define LOOK_FONT_MAGIC 0x544E4656 // VFNT.
++#define LOOK_FONT_CHARS 95         // Space to tilde.
++
++extern lv_font_t interui_20;
++extern lv_font_t interui_30;
++extern lv_font_t ubuntu_mono;
++
++
++static bool _load_font(lv_font_t *font, const char *path, u32 height)
++{
++	u32 size = 0;
++	look_font_t *file = sd_file_read(path, &size);
++	if (!file)
++		return false;
++
++	u32 head = sizeof(look_font_t) + LOOK_FONT_CHARS * sizeof(lv_font_glyph_dsc_t);
++	bool valid = size > head && file->magic == LOOK_FONT_MAGIC && file->height == height &&
++				 file->glyphs == LOOK_FONT_CHARS && file->size == size - head;
++
++	for (u32 i = 0; valid && i < LOOK_FONT_CHARS; i++)
++		valid = file->dsc[i].glyph_index + file->dsc[i].w_px * height <= file->size;
++
++	if (!valid)
++	{
++		free(file);
++		return false;
++	}
++
++	font->glyph_dsc    = file->dsc;
++	font->glyph_bitmap = (const u8 *)file + head;
++	font->h_px         = height;
++	font->monospace    = file->mono;
++
++	return true;
++}
++
++/* Settings */
++
++static void _parse_area(look_area_t *area, const char *val)
++{
++	s16 *num = (s16 *)area;
++
++	for (u32 i = 0; i < 4 && *val; i++)
++	{
++		num[i] = atoi(val);
++		while (*val && *val != ',')
++			val++;
++		if (*val)
++			val++;
++	}
++
++	// Keep everything on the screen.
++	if (area->x < 0 || area->y < 0 || area->w <= 0 || area->h <= 0 ||
++		area->x + area->w > LV_HOR_RES || area->y + area->h > LV_VER_RES)
++		memset(area, 0, sizeof(look_area_t));
++}
++
++void look_load()
++{
++	static const struct { const char *key; u32 *val; bool hex; } values[] = {
++		{ "bg",       &look.bg,        true  }, { "panel",   &look.panel,   true  },
++		{ "button",   &look.button,    true  }, { "press",   &look.press,   true  },
++		{ "line",     &look.line,      true  }, { "text",    &look.text,    true  },
++		{ "hint",     &look.hint,      true  }, { "accent",  &look.accent,  true  },
++		{ "onaccent", &look.on_accent, true  }, { "recolor", &look.recolor, false },
++		{ "radius",   &look.radius,    false }, { "border",  &look.border,  false },
++		{ "opa",      &look.opa,       false }, { "tab",     &look.tab,     false },
++		{ "bars",     &look.bars,      false },
++	};
++	static const struct { const char *key; look_area_t *val; } areas[] = {
++		{ "launch",   &look.launch   }, { "more",   &look.more   }, { "payloads", &look.payloads },
++		{ "emummc",   &look.emummc   }, { "tools",  &look.tools  }, { "settings", &look.settings },
++		{ "reload",   &look.reload   }, { "reboot", &look.reboot }, { "off",      &look.off      },
++		{ "cursor",   &look.cursor   },
++	};
++
++	memset(&look, 0, sizeof(look_t));
++
++	LIST_INIT(sections);
++	if (ini_parse(&sections, LOOK_INI, false))
++		return;
++
++	u32 found = 0;
++	LIST_FOREACH_ENTRY(ini_sec_t, sec, &sections, link)
++	{
++		if (sec->type != INI_CHOICE)
++			continue;
++
++		LIST_FOREACH_ENTRY(ini_kv_t, kv, &sec->kvs, link)
++		{
++			if (!strcmp(sec->name, "look"))
++			{
++				for (u32 i = 0; i < ARRAY_SIZE(values); i++)
++				{
++					if (strcmp(values[i].key, kv->key))
++						continue;
++					*values[i].val = values[i].hex ? strtol(kv->val, NULL, 16) : atoi(kv->val);
++					found++;
++				}
++			}
++			else if (!strcmp(sec->name, "home"))
++			{
++				for (u32 i = 0; i < ARRAY_SIZE(areas); i++)
++				{
++					if (!strcmp(areas[i].key, kv->key))
++						_parse_area(areas[i].val, kv->val);
++				}
++			}
++		}
++	}
++	ini_free(&sections);
++
++	if (found != ARRAY_SIZE(values))
++		return;
++
++	look.on = true;
++
++	_load_font(&interui_30, "bootloader/res/font30.bin", 30);
++	_load_font(&interui_20, "bootloader/res/font20.bin", 20);
++	_load_font(&ubuntu_mono, "bootloader/res/fontmono.bin", 20);
++
++	// The home page only changes if every button has its place.
++	bool home = true;
++	for (u32 i = 0; i < 9; i++)
++		home = home && areas[i].val->w;
++
++	if (home)
++		home_bg = bmp_to_lvimg_obj("bootloader/res/home.bmp");
++	if (!home_bg)
++		look.launch.w = 0;
++
++	home_moves = home_bg ? motion_load(home_bg) : 0;
++}
++
++/* Styles */
++
++static lv_color_t _mix(u32 a, u32 b, u32 weight)
++{
++	return lv_color_mix(LV_COLOR_HEX(a), LV_COLOR_HEX(b), weight);
++}
++
++static void _body(lv_style_t *style, u32 color)
++{
++	style->body.main_color = LV_COLOR_HEX(color);
++	style->body.grad_color = style->body.main_color;
++}
++
++static void _button(lv_style_t *style, u32 face, u32 outline, u32 text)
++{
++	_body(style, face);
++	style->body.radius       = look.radius;
++	style->body.shadow.width = 0;
++	style->body.border.color = LV_COLOR_HEX(outline);
++	style->body.border.width = look.border;
++	style->body.border.opa   = LV_OPA_COVER;
++	style->text.color        = LV_COLOR_HEX(text);
++}
++
++// Colors inside of texts, like #FFDD00 Warning#.
++lv_color_t look_recolor(lv_color_t color)
++{
++	if (!look.on || !look.recolor || color.full == LV_COLOR_HEX(look.accent).full)
++		return color;
++
++	u32 bright = lv_color_brightness(color);
++
++	if (look.recolor == 2)
++		return _mix(look.accent, look.bg, 140 + bright * 115 / 255);
++
++	if (bright > 90)
++	{
++		// Whites and greys turn into text, everything else keeps its hue.
++		u32 max = MAX(color.red, MAX(color.green, color.blue));
++		u32 min = MIN(color.red, MIN(color.green, color.blue));
++		if (max - min < 40)
++			return LV_COLOR_HEX(look.hint);
++
++		color.red   = color.red   * 90 / bright;
++		color.green = color.green * 90 / bright;
++		color.blue  = color.blue  * 90 / bright;
++	}
++
++	return color;
++}
++
++void look_theme(lv_theme_t *th)
++{
++	if (!look.on)
++		return;
++
++	theme_bg_color = look.bg;
++
++	lv_color_t text = LV_COLOR_HEX(look.text);
++	lv_color_t accent = LV_COLOR_HEX(look.accent);
++
++	// Every style gets the text color first.
++	lv_style_t **styles = (lv_style_t **)th;
++	for (u32 i = 0; i < sizeof(lv_theme_t) / sizeof(lv_style_t *); i++)
++	{
++		if (!styles[i] || styles[i] == &lv_style_transp || styles[i] == &lv_style_transp_tight)
++			continue;
++		styles[i]->text.color = text;
++	}
++	lv_style_scr.text.color = text;
++	lv_style_transp.text.color = text;
++	lv_style_transp_fit.text.color = text;
++	lv_style_transp_tight.text.color = text;
++	lv_style_plain.text.color = text;
++	lv_style_plain_color.text.color = text;
++
++	_body(th->bg, look.bg);
++	_body(th->panel, look.bg);
++	th->panel->body.radius = look.radius;
++	th->panel->body.border.color = LV_COLOR_HEX(look.line);
++	th->panel->body.shadow.width = 0;
++	_body(th->cont, look.bg);
++	th->cont->body.radius = look.radius;
++
++	_button(th->btn.rel, look.button, look.line, look.text);
++	_button(th->btn.pr, look.press, look.accent, look.accent);
++	th->btn.pr->body.border.width = MAX(look.border, 3);
++	_button(th->btn.tgl_rel, look.button, look.accent, look.text);
++	th->btn.tgl_rel->body.border.width = MAX(look.border, 3);
++	_button(th->btn.tgl_pr, look.press, look.accent, look.accent);
++	th->btn.tgl_pr->body.border.width = MAX(look.border, 3);
++	_button(th->btn.ina, look.bg, look.line, look.hint);
++
++	th->label.sec->text.color = accent;
++	th->label.hint->text.color = LV_COLOR_HEX(look.hint);
++	th->line.decor->line.color = LV_COLOR_HEX(look.line);
++
++	_body(th->bar.bg, look.line);
++	th->bar.bg->body.radius = MIN(look.radius, 3);
++	_body(th->bar.indic, look.accent);
++	th->bar.indic->body.radius = MIN(look.radius, 3);
++	th->slider.indic->body.main_color = _mix(look.accent, look.bg, 170);
++	th->slider.indic->body.grad_color = th->slider.indic->body.main_color;
++	_body(th->slider.knob, look.accent);
++
++	_body(th->btnm.bg, look.panel);
++	_body(th->btnm.btn.pr, look.press);
++	th->btnm.btn.rel->body.border.color = LV_COLOR_HEX(look.line);
++
++	_body(th->mbox.bg, look.panel);
++	th->mbox.bg->body.radius = look.radius;
++	th->mbox.bg->body.border.width = MAX(look.border, 1);
++	th->mbox.bg->body.border.color = LV_COLOR_HEX(look.line);
++	th->mbox.bg->body.shadow.width = 0;
++
++	_body(th->page.sb, look.hint);
++	_body(th->ta.area, look.panel);
++	th->ta.area->body.shadow.width = 0;
++	th->ta.oneline->text.color = LV_COLOR_HEX(look.hint);
++
++	_body(th->list.bg, look.bg);
++	th->list.btn.rel->body.border.color = LV_COLOR_HEX(look.line);
++	_body(th->list.btn.pr, look.press);
++	_body(th->list.btn.tgl_rel, look.button);
++	th->list.btn.tgl_rel->text.color = accent;
++	_body(th->list.btn.tgl_pr, look.press);
++	_body(th->list.btn.ina, look.bg);
++
++	_body(th->ddlist.bg, look.panel);
++	th->ddlist.bg->text.color = accent;
++	_body(th->ddlist.sel, look.press);
++	th->ddlist.sel->text.color = accent;
++	th->roller.bg->text.color = LV_COLOR_HEX(look.hint);
++	th->roller.sel->text.color = accent;
++
++	_body(th->tabview.indic, look.accent);
++	_body(th->tabview.btn.bg, look.bg);
++	_body(th->tabview.btn.pr, look.press);
++	th->tabview.btn.pr->text.color = accent;
++	th->tabview.btn.tgl_rel->text.color = accent;
++	_body(th->tabview.btn.tgl_pr, look.press);
++	th->tabview.btn.tgl_pr->text.color = accent;
++	if (look.tab)
++	{
++		lv_style_t *style = th->tabview.btn.tgl_rel;
++		_body(style, look.accent);
++		style->body.empty = 0;
++		style->body.opa = LV_OPA_COVER;
++		style->body.radius = 0;
++		style->body.border.width = 0;
++		style->body.shadow.width = 0;
++		style->text.color = LV_COLOR_HEX(look.on_accent);
++	}
++
++	_body(th->win.header, look.bg);
++	th->win.btn.rel->text.color = text;
++	_body(th->win.btn.pr, look.press);
++	th->win.btn.pr->text.color = accent;
++
++	_body(th->table.cell, look.panel);
++	th->table.cell->body.border.color = LV_COLOR_HEX(look.line);
++}
++
++void look_styles()
++{
++	if (!look.on)
++		return;
++
++	hint_small_style.text.color = LV_COLOR_HEX(look.hint);
++	hint_small_style_white.text.color = LV_COLOR_HEX(look.text);
++	monospace_text.text.color = LV_COLOR_HEX(look.text);
++	_body(&monospace_text, look.bg);
++
++	lv_style_t *rel[] = { &btn_transp_rel, &btn_transp_tgl_rel, &btn_transp_ina };
++	lv_style_t *pr[]  = { &btn_transp_pr, &btn_transp_tgl_pr };
++	for (u32 i = 0; i < ARRAY_SIZE(rel); i++)
++	{
++		_body(rel[i], look.button);
++		rel[i]->body.opa = look.opa;
++	}
++	for (u32 i = 0; i < ARRAY_SIZE(pr); i++)
++	{
++		_body(pr[i], look.press);
++		pr[i]->body.opa = LV_OPA_COVER;
++	}
++	btn_transp_ina.body.border.color = LV_COLOR_HEX(look.line);
++
++	_body(&ddlist_transp_bg, look.panel);
++	ddlist_transp_bg.body.opa = LV_OPA_COVER;
++	_body(&ddlist_transp_sel, look.press);
++	ddlist_transp_sel.body.opa = LV_OPA_COVER;
++
++	_body(&tabview_btn_pr, look.accent);
++	_body(&tabview_btn_tgl_pr, look.accent);
++
++	s_printf(text_color, "#%06X", look.accent);
++}
++
++/* Home */
++
++void look_background(lv_obj_t *img, bool home)
++{
++	if (look.on && img && hekate_bg)
++		lv_img_set_src(img, home && home_bg ? home_bg : hekate_bg);
++}
++
++void look_home_button(lv_obj_t *btn, const look_area_t *area)
++{
++	static lv_style_t rel, pr;
++
++	// The picture shows the button, this only adds the touch area.
++	lv_style_copy(&rel, &lv_style_transp);
++	rel.body.radius = look.radius;
++	lv_style_copy(&pr, lv_theme_get_current()->btn.pr);
++	_body(&pr, look.accent);
++	pr.body.opa = 50;
++	pr.body.border.width = 3;
++
++	motion_button(btn);
++	lv_btn_set_style(btn, LV_BTN_STYLE_REL, &rel);
++	lv_btn_set_style(btn, LV_BTN_STYLE_PR, &pr);
++	lv_btn_set_layout(btn, LV_LAYOUT_OFF);
++	lv_btn_set_fit(btn, false, false);
++	lv_obj_set_size(btn, area->w, area->h);
++	lv_obj_set_pos(btn, area->x - HOME_LEFT, area->y - HOME_TOP);
++
++	// The text stays, the launch window reads it.
++	lv_obj_t *label = NULL;
++	while ((label = lv_obj_get_child(btn, label)))
++		lv_obj_set_hidden(label, true);
++}
++
++/* Effects */
++
++static lv_obj_t *fx_cursor, *fx_tabs, *fx_newest;
++
++static bool _home_visible()
++{
++	// Windows and message boxes come after everything the home page consists of.
++	return lv_tabview_get_tab_act(fx_tabs) == 1 && lv_obj_get_child(lv_scr_act(), NULL) == fx_newest;
++}
++
++static void _motion_task(void *param)
++{
++	if (_home_visible())
++		motion_play();
++}
++
++static void _cursor_task(void *param)
++{
++	if (_home_visible())
++		lv_obj_set_hidden(fx_cursor, !lv_obj_get_hidden(fx_cursor));
++}
++
++static void _start_effects(void *param)
++{
++	fx_newest = lv_obj_get_child(lv_scr_act(), NULL);
++
++	// A message can already be open, for example the question for the time.
++	while (fx_newest && lv_obj_get_style(fx_newest) == &mbox_darken)
++		fx_newest = lv_obj_get_child(lv_scr_act(), fx_newest);
++
++	if (home_moves)
++		lv_task_create(_motion_task, home_moves, LV_TASK_PRIO_LOW, NULL);
++	if (fx_cursor)
++		lv_task_create(_cursor_task, 530, LV_TASK_PRIO_LOW, NULL);
++}
++
++void look_effects(lv_obj_t *parent, lv_obj_t *tabs)
++{
++	if (!look.on || !home_bg)
++		return;
++
++	fx_tabs = tabs;
++
++	if (look.cursor.w)
++	{
++		static lv_style_t style;
++		lv_style_copy(&style, &lv_style_plain_color);
++		_body(&style, look.accent);
++
++		fx_cursor = lv_obj_create(parent, NULL);
++		lv_obj_set_click(fx_cursor, false);
++		lv_obj_set_style(fx_cursor, &style);
++		lv_obj_set_size(fx_cursor, look.cursor.w, look.cursor.h);
++		lv_obj_set_pos(fx_cursor, look.cursor.x - HOME_LEFT, look.cursor.y - HOME_TOP);
++	}
++
++	// The cursor of the Joy-Con is created after the menu.
++	if (fx_cursor || home_moves)
++		lv_task_once(lv_task_create(_start_effects, LV_TASK_ONESHOT, LV_TASK_PRIO_LOW, NULL));
++}
+diff --git a/nyx/nyx_gui/frontend/look.h b/nyx/nyx_gui/frontend/look.h
+new file mode 100644
+index 0000000..14566a6
+--- /dev/null
++++ b/nyx/nyx_gui/frontend/look.h
+@@ -0,0 +1,55 @@
++/*
++ * Copyright (c) 2026 Labtoso
++ *
++ * This program is free software; you can redistribute it and/or modify it
++ * under the terms and conditions of the GNU General Public License,
++ * version 2, as published by the Free Software Foundation.
++ */
++
++#ifndef _LOOK_H_
++#define _LOOK_H_
++
++#include <libs/lvgl/lvgl.h>
++
++#define LOOK_INI "bootloader/res/theme.ini"
++
++typedef struct _look_area_t
++{
++	s16 x;
++	s16 y;
++	s16 w;
++	s16 h;
++} look_area_t;
++
++typedef struct _look_t
++{
++	bool on;           // theme.ini was found.
++	u32  bg;           // Windows.
++	u32  panel;        // Boxes on top of windows.
++	u32  button;
++	u32  press;
++	u32  line;
++	u32  text;
++	u32  hint;
++	u32  accent;
++	u32  on_accent;    // Text on accent color.
++	u32  recolor;      // 0: As is, 1: Darken for light backgrounds, 2: Shades of the accent color.
++	u32  radius;
++	u32  border;       // Button outline in pixels.
++	u32  opa;          // Button opacity on top of the background picture.
++	u32  tab;          // Active tab. 0: Colored text, 1: Filled.
++	u32  bars;         // Lines below the tabs and above the status bar.
++	look_area_t launch, more, payloads, emummc, settings, tools, reload, reboot, off;
++	look_area_t cursor;
++} look_t;
++
++extern look_t look;
++
++void look_load();                                    // SD must be mounted.
++void look_theme(lv_theme_t *th);                     // After the theme got initialized.
++void look_styles();                                  // After Nyx set its own styles.
++void look_background(lv_obj_t *img, bool home);      // Home has its own picture.
++void look_home_button(lv_obj_t *btn, const look_area_t *area);
++void look_effects(lv_obj_t *parent, lv_obj_t *tabs);
++
++#endif
+diff --git a/nyx/nyx_gui/frontend/motion.c b/nyx/nyx_gui/frontend/motion.c
+new file mode 100644
+index 0000000..d90d1cc
+--- /dev/null
++++ b/nyx/nyx_gui/frontend/motion.c
+@@ -0,0 +1,220 @@
++/*
++ * Moving home page of a theme: every frame only stores the pixels that change.
++ * They go straight to the frame buffer, the display engine rotates it.
++ *
++ * Copyright (c) 2026 Labtoso
++ *
++ * This program is free software; you can redistribute it and/or modify it
++ * under the terms and conditions of the GNU General Public License,
++ * version 2, as published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope it will be useful, but WITHOUT
++ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
++ * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
++ * more details.
++ */
++
++#include "motion.h"
++#include <memory_map.h>
++#include <display/vic.h>
++#include "../config.h"
++
++#define MOTION_FILE  "bootloader/res/home.anim"
++#define MOTION_MAGIC 0x564F4D56 // VMOV.
++#define MOTION_WIDTH 1280
++#define MOTION_LINES 720
++#define ROW_END      0xFFFF
++
++typedef struct _motion_file_t
++{
++	u32 magic;
++	u32 frames;
++	u32 size;
++	u32 period; // In ms.
++	u32 colors[256];
++	u32 start[];  // Offsets of the frames. Frame 0 leads from the last picture back to the first.
++} motion_file_t;
++
++/*
++ * Frame: Rows of u16 line, u16 spans. Spans are u16 x, u16 length and the pixels, padded to 2 bytes.
++ * Line 0xFFFF ends it.
++ */
++
++bool motion_hold = false;
++
++static motion_file_t *file = NULL;
++static u32 *picture_data;
++static u32 frame = 0;
++static lv_obj_t *buttons[16];
++static u32 button_count = 0;
++
++u32 motion_load(lv_img_dsc_t *picture)
++{
++	u32 size;
++
++	if (!picture || picture->header.w != MOTION_WIDTH || picture->header.h != MOTION_LINES)
++		return 0;
++
++	motion_file_t *data = (motion_file_t *)sd_file_read(MOTION_FILE, &size);
++	if (!data)
++		return 0;
++
++	if (size < sizeof(motion_file_t) || data->magic != MOTION_MAGIC || data->size != size ||
++		data->frames < 2 || data->frames > 1024 || size < sizeof(motion_file_t) + data->frames * sizeof(u32))
++	{
++		free(data);
++		return 0;
++	}
++
++	file = data;
++	picture_data = (u32 *)picture->data;
++
++	return 8;
++}
++
++void motion_button(lv_obj_t *btn)
++{
++	if (button_count < ARRAY_SIZE(buttons))
++		buttons[button_count++] = btn;
++}
++
++static bool _apply(u32 number)
++{
++	const u32 *colors = file->colors;
++	u32 *screen = (u32 *)NYX_FB2_ADDRESS;
++
++	u32 start = file->start[number];
++	if (start & 1 || start >= file->size)
++		return false;
++
++	const u16 *data = (const u16 *)((u8 *)file + start);
++	const u16 *end  = (const u16 *)((u8 *)file + file->size);
++
++	while (data + 2 <= end)
++	{
++		u32 line = *data++;
++		if (line == ROW_END)
++			return true;
++		if (line >= MOTION_LINES)
++			return false;
++
++		u32 *to_picture = picture_data + line * MOTION_WIDTH;
++		u32 *to_screen  = screen + line * MOTION_WIDTH;
++
++		for (u32 spans = *data++; spans; spans--)
++		{
++			if (data + 2 > end)
++				return false;
++
++			u32 x = *data++;
++			u32 length = *data++;
++			const u8 *pixels = (const u8 *)data;
++			data += (length + 1) / 2;
++			if (x + length > MOTION_WIDTH || data > end)
++				return false;
++
++			u32 *a = to_picture + x;
++			u32 *b = to_screen + x;
++			while (length--)
++			{
++				u32 color = colors[*pixels++];
++				*a++ = color;
++				*b++ = color;
++			}
++		}
++	}
++
++	return false;
++}
++
++static bool _invalidate(const lv_obj_t *obj)
++{
++	lv_area_t area = obj->coords;
++	lv_style_t *style = lv_obj_get_style(obj);
++
++	// A frame around something, only its lines matter.
++	if (style->body.empty && lv_obj_get_width(obj) > 60 && lv_obj_get_height(obj) > 60)
++	{
++		s32 line = style->body.border.width + style->body.radius / 2 + 1;
++		lv_area_t side;
++		lv_area_set(&side, area.x1, area.y1, area.x2, area.y1 + line);
++		lv_inv_area(&side);
++		lv_area_set(&side, area.x1, area.y2 - line, area.x2, area.y2);
++		lv_inv_area(&side);
++		lv_area_set(&side, area.x1, area.y1, area.x1 + line, area.y2);
++		lv_inv_area(&side);
++		lv_area_set(&side, area.x2 - line, area.y1, area.x2, area.y2);
++		lv_inv_area(&side);
++	}
++	else
++		lv_inv_area(&area);
++
++	return true;
++}
++
++// Everything that lies on top of the picture and has to be drawn again.
++static bool _invalidate_tops()
++{
++	bool found = false;
++	lv_obj_t *layers[] = { lv_layer_top(), lv_layer_sys() };
++
++	for (u32 i = 0; i < ARRAY_SIZE(layers); i++)
++	{
++		lv_obj_t *obj = NULL;
++		while ((obj = lv_obj_get_child(layers[i], obj)))
++			if (!lv_obj_get_hidden(obj))
++				found = _invalidate(obj);
++	}
++
++	for (u32 i = 0; i < button_count; i++)
++	{
++		lv_btn_state_t state = lv_btn_get_state(buttons[i]);
++		if (state == LV_BTN_STATE_PR || state == LV_BTN_STATE_TGL_PR)
++			found = _invalidate(buttons[i]);
++	}
++
++	return found;
++}
++
++// Runs often. The time decides how far the picture moves, so it keeps its speed when something else took long.
++void motion_play()
++{
++	static u32 last = 0;
++
++	if (!file)
++		return;
++
++	u32 period = MAX(file->period, 20);
++	u32 now = get_tmr_ms();
++	u32 steps = (now - last) / period;
++	if (!steps)
++		return;
++
++	if (steps > 4) // Was not visible, simply go on from here.
++	{
++		steps = 1;
++		last = now;
++	}
++	else
++		last += steps * period;
++
++	while (steps--)
++	{
++		frame = (frame + 1) % file->frames;
++		if (_apply(frame))
++			continue;
++
++		// Damaged file, the picture stays as it is.
++		free(file);
++		file = NULL;
++		lv_obj_invalidate(lv_scr_act());
++		return;
++	}
++
++	motion_hold = true;
++	if (_invalidate_tops())
++		lv_refr_now();
++	motion_hold = false;
++
++	vic_compose();
++}
+diff --git a/nyx/nyx_gui/frontend/motion.h b/nyx/nyx_gui/frontend/motion.h
+new file mode 100644
+index 0000000..a2e9ca5
+--- /dev/null
++++ b/nyx/nyx_gui/frontend/motion.h
+@@ -0,0 +1,20 @@
++/*
++ * Copyright (c) 2026 Labtoso
++ *
++ * This program is free software; you can redistribute it and/or modify it
++ * under the terms and conditions of the GNU General Public License,
++ * version 2, as published by the Free Software Foundation.
++ */
++
++#ifndef _MOTION_H_
++#define _MOTION_H_
++
++#include <libs/lvgl/lvgl.h>
++
++extern bool motion_hold;                             // The display driver must not show unfinished frames.
++
++u32  motion_load(lv_img_dsc_t *picture);             // SD must be mounted. Returns ms per frame, 0 if nothing moves.
++void motion_button(lv_obj_t *btn);                   // Is drawn on top of the picture.
++void motion_play();                                  // Shows the next frame. Only while the picture is visible.
++
++#endif
+diff --git a/nyx/nyx_gui/frontend/nav.c b/nyx/nyx_gui/frontend/nav.c
+new file mode 100644
+index 0000000..e270d47
+--- /dev/null
++++ b/nyx/nyx_gui/frontend/nav.c
+@@ -0,0 +1,817 @@
++/*
++ * Joy-Con control: D-Pad and stick jump from button to button, the other
++ * stick moves a free cursor.
++ *
++ * Copyright (c) 2026 Labtoso
++ *
++ * This program is free software; you can redistribute it and/or modify it
++ * under the terms and conditions of the GNU General Public License,
++ * version 2, as published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope it will be useful, but WITHOUT
++ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
++ * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
++ * more details.
++ */
++
++#include <stdlib.h>
++
++#include "gui.h"
++#include "look.h"
++#include "nav.h"
++#include "../config.h"
++#include <libs/lvgl/lv_themes/lv_theme_hekate.h>
++
++#define NAV_MAX          160
++#define NAV_REPEAT_FIRST 380
++#define NAV_REPEAT_NEXT  110
++#define NAV_LAST         8    // Remembered items, to return to them after a window.
++#define NAV_CHECK        200  // How often the frame looks for a new target, in ms.
++#define NAV_CURSOR_HIDE  3000
++#define NAV_STICK_DEAD   0x96
++#define NAV_STICK_JUMP   0x2C0
++#define NAV_STICK_STEPS  8    // Samples until the center counts as known.
++
++enum { DIR_NONE, DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT };
++enum { KIND_BUTTON, KIND_CELL, KIND_LIST, KIND_ROLLER, KIND_SLIDER };
++
++typedef struct _nav_item_t
++{
++	lv_obj_t *obj;
++	lv_obj_t *page;    // Scrolls the item, if any.
++	const char *text;  // Only for cells.
++	s16 cell;          // Button of a matrix or line of an open list.
++	u8  kind;
++	bool mbox;
++	lv_area_t area;
++} nav_item_t;
++
++typedef struct _nav_stick_t
++{
++	u32 steps;
++	s32 cx;
++	s32 cy;
++} nav_stick_t;
++
++static struct
++{
++	lv_indev_t *indev;
++	lv_obj_t *cursor;
++	lv_obj_t *tabs;
++	lv_obj_t *frame;
++	lv_style_t style;
++
++	nav_item_t items[NAV_MAX];
++	u32 count;
++
++	nav_item_t focus;
++	struct
++	{
++		lv_obj_t *obj; // Only compared, can be gone already.
++		s16 cell;
++	} last[NAV_LAST];
++	u32 last_pos;
++	bool focused;       // The frame is in use.
++	bool pointer;       // The free cursor is in use.
++	bool hold;          // A went down on the focused item.
++
++	s32 x;
++	s32 y;
++	u32 buttons;        // Of the last report.
++	u32 dir;
++	u32 repeat;
++	u32 check;
++	u32 moved;
++	nav_stick_t left;
++	nav_stick_t right;
++} nav;
++
++/* Finding everything that can be pressed */
++
++static void _type(lv_obj_t *obj, lv_obj_type_t *type)
++{
++	lv_obj_get_type(obj, type);
++	if (!type->type[0])
++		type->type[0] = "";
++}
++
++static bool _is(const lv_obj_type_t *type, const char *name)
++{
++	for (u32 i = 0; i < LV_MAX_ANCESTOR_NUM && type->type[i]; i++)
++		if (!strcmp(type->type[i], name))
++			return true;
++
++	return false;
++}
++
++static void _add(lv_obj_t *obj, lv_obj_t *page, u32 kind, s32 cell, const lv_area_t *area, const char *text, bool mbox)
++{
++	if (nav.count >= NAV_MAX)
++		return;
++
++	nav_item_t *item = &nav.items[nav.count++];
++	item->obj  = obj;
++	item->page = page;
++	item->kind = kind;
++	item->cell = cell;
++	item->text = text;
++	item->mbox = mbox;
++	item->area = *area;
++}
++
++static void _add_matrix(lv_obj_t *obj, lv_obj_t *page, bool mbox)
++{
++	lv_btnm_ext_t *ext = lv_obj_get_ext_attr(obj);
++
++	u32 btn = 0;
++	for (u32 i = 0; btn < ext->btn_cnt && ext->map_p[i][0]; i++)
++	{
++		const char *text = ext->map_p[i];
++		if (!strcmp(text, "\n"))
++			continue;
++
++		// The first byte can carry flags: 0x08 hidden, 0x20 inactive, see lv_btnm.c.
++		u8 ctrl = text[0];
++		bool usable = !((ctrl & 0xC0) == 0x80 && (ctrl & 0x28));
++		if (usable)
++		{
++			lv_area_t area = ext->button_areas[btn];
++			area.x1 += obj->coords.x1;
++			area.x2 += obj->coords.x1;
++			area.y1 += obj->coords.y1;
++			area.y2 += obj->coords.y1;
++			_add(obj, page, KIND_CELL, btn, &area, text, mbox);
++		}
++		btn++;
++	}
++}
++
++static void _add_list(lv_obj_t *obj, lv_obj_t *page, bool mbox)
++{
++	lv_ddlist_ext_t *ext = lv_obj_get_ext_attr(obj);
++
++	if (!ext->opened)
++	{
++		_add(obj, page, KIND_LIST, -1, &obj->coords, NULL, mbox);
++		return;
++	}
++
++	lv_style_t *style = lv_obj_get_style(ext->label);
++	s32 line = lv_font_get_height(style->text.font) + style->text.line_space;
++	for (u32 i = 0; i < ext->option_cnt; i++)
++	{
++		lv_area_t area = obj->coords;
++		area.y1 = ext->label->coords.y1 + i * line - style->text.line_space / 2;
++		area.y2 = area.y1 + line - 1;
++		if (area.y1 + line / 2 > obj->coords.y1 && area.y1 + line / 2 < obj->coords.y2)
++			_add(obj, page, KIND_LIST, i, &area, NULL, mbox);
++	}
++}
++
++static void _collect(lv_obj_t *obj, lv_obj_t *page, bool mbox)
++{
++	if (obj == nav.frame || lv_obj_get_hidden(obj))
++		return;
++	if (lv_obj_get_opa_scale_enable(obj) && lv_obj_get_opa_scale(obj) < LV_OPA_10)
++		return;
++
++	bool children = true;
++	if (lv_obj_get_click(obj))
++	{
++		lv_obj_type_t type;
++		_type(obj, &type);
++		const char *name = type.type[0];
++
++		if (!strcmp(name, "lv_btnm"))
++		{
++			_add_matrix(obj, page, mbox);
++			children = false;
++		}
++		else if (!strcmp(name, "lv_roller"))
++		{
++			_add(obj, page, KIND_ROLLER, -1, &obj->coords, NULL, mbox);
++			children = false;
++		}
++		else if (!strcmp(name, "lv_ddlist"))
++		{
++			_add_list(obj, page, mbox);
++			children = false;
++		}
++		else if (!strcmp(name, "lv_slider"))
++		{
++			_add(obj, page, KIND_SLIDER, -1, &obj->coords, NULL, mbox);
++			children = false;
++		}
++		else if (!strcmp(name, "lv_sw") || !strcmp(name, "lv_cb"))
++		{
++			_add(obj, page, KIND_BUTTON, -1, &obj->coords, NULL, mbox);
++			children = false;
++		}
++		else if (!strcmp(name, "lv_btn"))
++		{
++			lv_btn_ext_t *ext = lv_obj_get_ext_attr(obj);
++			bool used = false;
++			for (u32 i = 0; i < LV_BTN_ACTION_NUM; i++)
++				used = used || ext->actions[i];
++			if (used && lv_btn_get_state(obj) != LV_BTN_STATE_INA)
++				_add(obj, page, KIND_BUTTON, -1, &obj->coords, NULL, mbox);
++		}
++		else if (!strcmp(name, "lv_mbox"))
++			mbox = true;
++		else if (_is(&type, "lv_page"))
++			page = obj;
++	}
++
++	lv_obj_t *child = NULL;
++	while (children && (child = lv_obj_get_child(obj, child)))
++		_collect(child, page, mbox);
++}
++
++// The same search a finger triggers, see indev_search_obj() in lv_indev.c.
++static lv_obj_t *_hit(lv_obj_t *obj, s32 x, s32 y)
++{
++	if (lv_obj_get_hidden(obj) || x < obj->coords.x1 || x > obj->coords.x2 || y < obj->coords.y1 || y > obj->coords.y2)
++		return NULL;
++
++	lv_obj_t *child = NULL;
++	while ((child = lv_obj_get_child(obj, child)))
++	{
++		lv_obj_t *found = _hit(child, x, y);
++		if (found)
++			return found;
++	}
++
++	return lv_obj_get_click(obj) ? obj : NULL;
++}
++
++static bool _reaches(lv_obj_t *target, s32 x, s32 y)
++{
++	if (x < 0 || y < 0 || x >= LV_HOR_RES || y >= LV_VER_RES)
++		return false;
++
++	lv_obj_t *obj = _hit(lv_layer_top(), x, y);
++	if (!obj)
++		obj = _hit(lv_scr_act(), x, y);
++
++	while (obj && obj != target)
++		obj = lv_obj_get_parent(obj);
++
++	return obj != NULL;
++}
++
++static s32 _mid_x(const lv_area_t *area)
++{
++	return (area->x1 + area->x2) / 2;
++}
++
++static s32 _mid_y(const lv_area_t *area)
++{
++	return (area->y1 + area->y2) / 2;
++}
++
++static bool _outside(const nav_item_t *item)
++{
++	return item->page && (_mid_y(&item->area) <= item->page->coords.y1 || _mid_y(&item->area) >= item->page->coords.y2);
++}
++
++static bool _usable(const nav_item_t *item)
++{
++	s32 x = _mid_x(&item->area);
++
++	// Not in view yet, but its page can scroll there.
++	if (_outside(item))
++		return x >= item->page->coords.x1 && x <= item->page->coords.x2 &&
++			   _reaches(item->page, _mid_x(&item->page->coords), _mid_y(&item->page->coords));
++
++	return _reaches(item->obj, x, _mid_y(&item->area));
++}
++
++static void _scan()
++{
++	nav.count = 0;
++	_collect(lv_layer_top(), NULL, false);
++	_collect(lv_scr_act(), NULL, false);
++
++	u32 kept = 0;
++	for (u32 i = 0; i < nav.count; i++)
++		if (_usable(&nav.items[i]))
++			nav.items[kept++] = nav.items[i];
++	nav.count = kept;
++
++	// A message box or an open list keeps everything to itself.
++	bool mbox = false;
++	lv_obj_t *list = NULL;
++	for (u32 i = 0; i < nav.count; i++)
++	{
++		mbox = mbox || nav.items[i].mbox;
++		if (nav.items[i].kind == KIND_LIST && nav.items[i].cell >= 0)
++			list = nav.items[i].obj;
++	}
++	if (!mbox && !list)
++		return;
++
++	kept = 0;
++	for (u32 i = 0; i < nav.count; i++)
++		if (list ? nav.items[i].obj == list : nav.items[i].mbox)
++			nav.items[kept++] = nav.items[i];
++	nav.count = kept;
++}
++
++static bool _is_back(const nav_item_t *item)
++{
++	return item->text && (strstr(item->text, "Cancel") || strstr(item->text, "Close") || strstr(item->text, "Do not"));
++}
++
++/* Frame */
++
++static void _show_frame()
++{
++	if (!nav.frame)
++	{
++		lv_style_copy(&nav.style, &lv_style_plain);
++		nav.style.body.empty = 1;
++		nav.style.body.border.width = 4;
++		nav.style.body.border.opa = LV_OPA_COVER;
++		nav.style.body.border.color = look.on ? LV_COLOR_HEX(look.accent) : COLOR_HOS_TURQUOISE_EX(n_cfg.theme_color);
++
++		nav.frame = lv_obj_create(lv_layer_top(), NULL);
++		lv_obj_set_click(nav.frame, false);
++		lv_obj_set_style(nav.frame, &nav.style);
++	}
++
++	// A bit larger than the item, so that it is also visible around filled buttons.
++	lv_area_t area = nav.focus.area;
++	s32 gap = nav.focus.kind == KIND_CELL || nav.focus.cell >= 0 ? 0 : 7;
++	area.x1 = MAX(area.x1 - gap, 1);
++	area.y1 = MAX(area.y1 - gap, 1);
++	area.x2 = MIN(area.x2 + gap, LV_HOR_RES - 2);
++	area.y2 = MIN(area.y2 + gap, LV_VER_RES - 2);
++
++	s32 radius = look.on ? look.radius : 6;
++	if (nav.focus.kind == KIND_BUTTON)
++	{
++		radius = lv_obj_get_style(nav.focus.obj)->body.radius;
++		if (radius && radius != LV_RADIUS_CIRCLE)
++			radius += gap;
++	}
++	else if (gap && radius)
++		radius += gap;
++
++	bool moved = memcmp(&area, &nav.frame->coords, sizeof(lv_area_t));
++	if (moved || nav.style.body.radius != radius || lv_obj_get_hidden(nav.frame))
++	{
++		lv_obj_set_hidden(nav.frame, false);
++		nav.style.body.radius = radius;
++		lv_obj_set_size(nav.frame, area.x2 - area.x1 + 1, area.y2 - area.y1 + 1);
++		lv_obj_set_pos(nav.frame, area.x1, area.y1);
++		lv_obj_invalidate(nav.frame);
++	}
++}
++
++static void _hide_frame()
++{
++	nav.focused = false;
++	if (nav.frame && !lv_obj_get_hidden(nav.frame))
++		lv_obj_set_hidden(nav.frame, true);
++}
++
++static void _hide_cursor()
++{
++	if (!nav.pointer)
++		return;
++
++	nav.pointer = false;
++	lv_indev_set_cursor(nav.indev, NULL);
++	lv_obj_set_opa_scale_enable(nav.cursor, true);
++	lv_obj_set_opa_scale(nav.cursor, LV_OPA_TRANSP);
++}
++
++static void _set_focus(const nav_item_t *item)
++{
++	if (nav.focus.obj != item->obj || nav.focus.cell != item->cell)
++	{
++		nav.last_pos = (nav.last_pos + 1) % NAV_LAST;
++		nav.last[nav.last_pos].obj  = item->obj;
++		nav.last[nav.last_pos].cell = item->cell;
++	}
++
++	nav.focus = *item;
++
++	if (_outside(item))
++	{
++		s32 before = item->obj->coords.y1;
++		lv_page_focus(item->page, item->obj, 0);
++		s32 moved = item->obj->coords.y1 - before;
++		nav.focus.area.y1 += moved;
++		nav.focus.area.y2 += moved;
++	}
++
++	nav.x = _mid_x(&nav.focus.area);
++	nav.y = _mid_y(&nav.focus.area);
++	nav.focused = true;
++	_hide_cursor();
++	_show_frame();
++}
++
++// Where to start: safe answers first, then the content, then the bars at the edges.
++static void _focus_first()
++{
++	const nav_item_t *best = NULL;
++	s32 best_score = 0;
++
++	for (u32 i = 0; i < nav.count; i++)
++	{
++		const nav_item_t *item = &nav.items[i];
++		s32 x = item->area.x1, y = item->area.y1;
++		s32 score = MAX(y, 0) * 2 + MAX(x, 0);
++		if (item->mbox)
++			score = _is_back(item) ? 0 : 10000 + x;
++		else if (item->kind == KIND_LIST && item->cell >= 0)
++			score = item->cell == lv_ddlist_get_selected(item->obj) ? 0 : 10000;
++		else if (_mid_y(&item->area) < 64 || _mid_y(&item->area) > 656 || _outside(item))
++			score += 10000;
++		else if (lv_area_get_height(&item->area) > 160) // The big tile of a home screen.
++			score -= lv_area_get_width(&item->area) * lv_area_get_height(&item->area) / 50;
++		if (!best || score < best_score)
++		{
++			best = item;
++			best_score = score;
++		}
++	}
++
++	if (best)
++		_set_focus(best);
++	else
++		_hide_frame();
++}
++
++// Follows the item if it moves and looks for another one if it is gone.
++static void _refresh_focus()
++{
++	_scan();
++	for (u32 i = 0; i < nav.count; i++)
++	{
++		const nav_item_t *item = &nav.items[i];
++		if (item->obj == nav.focus.obj && item->cell == nav.focus.cell && item->kind == nav.focus.kind && !_outside(item))
++		{
++			_set_focus(item);
++			return;
++		}
++	}
++
++	// Back from a window or a message.
++	for (u32 k = 0; k < NAV_LAST; k++)
++	{
++		u32 pos = (nav.last_pos + NAV_LAST - k) % NAV_LAST;
++		for (u32 i = 0; i < nav.count; i++)
++		{
++			const nav_item_t *item = &nav.items[i];
++			if (item->obj == nav.last[pos].obj && item->cell == nav.last[pos].cell && !_outside(item))
++			{
++				_set_focus(item);
++				return;
++			}
++		}
++	}
++	_focus_first();
++}
++
++/* Moving */
++
++static void _change_value(bool up)
++{
++	lv_obj_t *obj = nav.focus.obj;
++	lv_action_t action = NULL;
++
++	if (nav.focus.kind == KIND_SLIDER)
++	{
++		s32 min = lv_slider_get_min_value(obj), max = lv_slider_get_max_value(obj);
++		s32 step = MAX((max - min) / 20, 1);
++		s32 value = lv_slider_get_value(obj) + (up ? step : -step);
++		lv_slider_set_value(obj, MIN(MAX(value, min), max));
++		action = lv_slider_get_action(obj);
++	}
++	else
++	{
++		lv_ddlist_ext_t *ext = lv_obj_get_ext_attr(obj);
++		s32 value = lv_roller_get_selected(obj) + (up ? 1 : -1);
++		if (value < 0 || value >= ext->option_cnt)
++			return;
++		lv_roller_set_selected(obj, value, true);
++		action = lv_roller_get_action(obj);
++	}
++
++	if (action)
++		action(obj);
++}
++
++static void _move(u32 dir)
++{
++	bool vertical = dir == DIR_UP || dir == DIR_DOWN;
++
++	if (nav.focus.kind == KIND_SLIDER && !vertical)
++	{
++		_change_value(dir == DIR_RIGHT);
++		return;
++	}
++	if (nav.focus.kind == KIND_ROLLER && vertical)
++	{
++		_change_value(dir == DIR_DOWN);
++		return;
++	}
++
++	const lv_area_t *from = &nav.focus.area;
++	const nav_item_t *best = NULL;
++	s32 best_score = 0;
++
++	for (u32 i = 0; i < nav.count; i++)
++	{
++		const nav_item_t *item = &nav.items[i];
++		const lv_area_t *to = &item->area;
++		if (item->obj == nav.focus.obj && item->cell == nav.focus.cell)
++			continue;
++
++		// Distance in the wanted direction, and how far it is off to the side.
++		s32 ahead, side, off, center;
++		if (vertical)
++		{
++			center = (_mid_y(to) - _mid_y(from)) * (dir == DIR_DOWN ? 1 : -1);
++			ahead  = dir == DIR_DOWN ? to->y1 - from->y2 : from->y1 - to->y2;
++			side   = MAX(MAX(to->x1 - from->x2, from->x1 - to->x2), 0);
++			off    = abs(_mid_x(to) - _mid_x(from));
++		}
++		else
++		{
++			center = (_mid_x(to) - _mid_x(from)) * (dir == DIR_RIGHT ? 1 : -1);
++			ahead  = dir == DIR_RIGHT ? to->x1 - from->x2 : from->x1 - to->x2;
++			side   = MAX(MAX(to->y1 - from->y2, from->y1 - to->y2), 0);
++			off    = abs(_mid_y(to) - _mid_y(from));
++		}
++		if (center < 8 || (ahead < -40 && side))
++			continue;
++
++		s32 score = MAX(ahead, 0) + side * 4 + off / 6;
++		if (!best || score < best_score)
++		{
++			best = item;
++			best_score = score;
++		}
++	}
++
++	if (best)
++		_set_focus(best);
++	else if (vertical)
++	{
++		// Nothing there to press, so scroll the text.
++		lv_obj_t *page = nav.focus.page;
++		if (!page)
++		{
++			page = _hit(lv_scr_act(), LV_HOR_RES / 2, LV_VER_RES / 2);
++			lv_obj_type_t type;
++			while (page && (_type(page, &type), strcmp(type.type[0], "lv_page")))
++				page = lv_obj_get_parent(page);
++		}
++		if (page && lv_obj_get_height(lv_page_get_scrl(page)) > lv_obj_get_height(page))
++			lv_page_scroll_ver(page, dir == DIR_DOWN ? -160 : 160);
++	}
++}
++
++static void _switch_tab(s32 step)
++{
++	// Only if no window covers the tabs.
++	if (!nav.tabs || !_reaches(nav.tabs, LV_HOR_RES / 2, 30))
++		return;
++
++	s32 count = lv_tabview_get_tab_count(nav.tabs);
++	s32 tab = step ? (lv_tabview_get_tab_act(nav.tabs) + step + count) % count : 1;
++	if (tab != lv_tabview_get_tab_act(nav.tabs))
++		lv_tabview_set_tab_act(nav.tabs, tab, false);
++	nav.check = 0;
++	nav.focus.obj = NULL;
++}
++
++static void _back()
++{
++	_scan();
++
++	const nav_item_t *found = NULL;
++	u32 cells = 0;
++	for (u32 i = 0; i < nav.count; i++)
++	{
++		if (!nav.items[i].mbox || !nav.items[i].text)
++			continue;
++		cells++;
++		if (_is_back(&nav.items[i]) || !found)
++			found = &nav.items[i];
++	}
++
++	if (cells)
++	{
++		// With several answers only the harmless one closes the box.
++		if (cells > 1 && !_is_back(found))
++			return;
++
++		// The matrix takes its button from here, like from a finger.
++		lv_btnm_ext_t *ext = lv_obj_get_ext_attr(found->obj);
++		if (ext->action)
++		{
++			ext->btn_id_pr = found->cell;
++			ext->action(found->obj, found->text + ((found->text[0] & 0xC0) == 0x80 ? 1 : 0));
++		}
++	}
++	else if (nav.count && nav.items[0].kind == KIND_LIST && nav.items[0].cell >= 0)
++		lv_ddlist_close(nav.items[0].obj, false);
++	else if (close_btn && _reaches(close_btn, _mid_x(&close_btn->coords), _mid_y(&close_btn->coords)))
++	{
++		lv_obj_t *btn = close_btn;
++		lv_action_t action = lv_btn_get_action(btn, LV_BTN_ACTION_CLICK);
++		if (action)
++			action(btn);
++		close_btn = NULL;
++	}
++	else
++		_switch_tab(0);
++
++	nav.check = 0;
++}
++
++/* Reading */
++
++static bool _read_stick(nav_stick_t *stick, bool connected, bool inverted, u32 raw_x, u32 raw_y, s32 *x, s32 *y)
++{
++	*x = 0;
++	*y = 0;
++
++	if (!connected)
++	{
++		stick->steps = 0;
++		return false;
++	}
++
++	if (stick->steps < NAV_STICK_STEPS)
++	{
++		if (raw_x > 0x400 && raw_y > 0x400 && raw_x < 0xC00 && raw_y < 0xC00)
++		{
++			stick->steps++;
++			stick->cx = raw_x;
++			stick->cy = raw_y;
++		}
++		return false;
++	}
++
++	s32 dx = (s32)raw_x - stick->cx;
++	s32 dy = stick->cy - (s32)raw_y;
++	if (inverted) // Hoag has inverted Y axis.
++		dy = -dy;
++
++	*x = abs(dx) <= NAV_STICK_DEAD ? 0 : dx - (dx > 0 ? NAV_STICK_DEAD : -NAV_STICK_DEAD);
++	*y = abs(dy) <= NAV_STICK_DEAD ? 0 : dy - (dy > 0 ? NAV_STICK_DEAD : -NAV_STICK_DEAD);
++
++	return true;
++}
++
++static u32 _direction(const jc_gamepad_rpt_t *pad, s32 x, s32 y)
++{
++	if (pad->conn_l && pad->up)
++		return DIR_UP;
++	if (pad->conn_l && pad->down)
++		return DIR_DOWN;
++	if (pad->conn_l && pad->left)
++		return DIR_LEFT;
++	if (pad->conn_l && pad->right)
++		return DIR_RIGHT;
++
++	if (MAX(abs(x), abs(y)) < NAV_STICK_JUMP)
++		return DIR_NONE;
++	if (abs(x) > abs(y))
++		return x > 0 ? DIR_RIGHT : DIR_LEFT;
++	return y > 0 ? DIR_DOWN : DIR_UP;
++}
++
++void nav_init(lv_indev_t *indev, lv_obj_t *cursor, lv_obj_t *tabs)
++{
++	nav.indev  = indev;
++	nav.cursor = cursor;
++	nav.tabs   = tabs;
++	nav.x = LV_HOR_RES / 2;
++	nav.y = LV_VER_RES / 2;
++}
++
++void nav_touched()
++{
++	_hide_frame();
++	_hide_cursor();
++}
++
++void nav_read(jc_gamepad_rpt_t *pad, lv_indev_data_t *data)
++{
++	u32 now = get_tmr_ms();
++
++	data->state = LV_INDEV_STATE_REL;
++	data->point.x = nav.x;
++	data->point.y = nav.y;
++
++	if (!nav.cursor)
++		return;
++
++	s32 lx, ly, rx, ry;
++	bool has_left = _read_stick(&nav.left, pad->conn_l, pad->sio_mode, pad->lstick_x, pad->lstick_y, &lx, &ly);
++	bool has_right = _read_stick(&nav.right, pad->conn_r, pad->sio_mode, pad->rstick_x, pad->rstick_y, &rx, &ry);
++
++	// The right stick takes over if there is no left one or if the user wants it that way.
++	bool only_right = n_cfg.jc_force_right || !has_left;
++	u32 dir = only_right ? _direction(pad, rx, ry) : _direction(pad, lx, ly);
++
++	u32 pressed = pad->buttons & ~nav.buttons;
++	jc_gamepad_rpt_t down;
++	down.buttons = pressed;
++	nav.buttons = pad->buttons;
++	bool click = pad->a || pad->zl || pad->zr;
++	bool click_down = down.a || down.zl || down.zr;
++
++	// Finish a click before anything else, the finger must not move in between.
++	if (nav.hold)
++	{
++		nav.hold = click;
++		data->state = click ? LV_INDEV_STATE_PR : LV_INDEV_STATE_REL;
++		nav.check = now + 60;
++		return;
++	}
++
++	if (down.b)
++	{
++		_back();
++		return;
++	}
++	if (down.l || down.r)
++	{
++		_switch_tab(down.l ? -1 : 1);
++		return;
++	}
++
++	// Free cursor.
++	if (!only_right && has_right && (rx || ry))
++	{
++		_hide_frame();
++		if (!nav.pointer)
++		{
++			nav.pointer = true;
++			lv_indev_set_cursor(nav.indev, nav.cursor);
++			lv_obj_set_opa_scale_enable(nav.cursor, false);
++		}
++		nav.x = MIN(MAX(nav.x + rx / 30, 0), LV_HOR_RES - 1);
++		nav.y = MIN(MAX(nav.y + ry / 30, 0), LV_VER_RES - 1);
++		nav.moved = now;
++	}
++
++	// Jump to the next button, again and again while held.
++	bool step = false;
++	if (dir != nav.dir)
++	{
++		nav.dir = dir;
++		nav.repeat = now + NAV_REPEAT_FIRST;
++		step = dir != DIR_NONE;
++	}
++	else if (dir != DIR_NONE && (s32)(now - nav.repeat) >= 0)
++	{
++		nav.repeat = now + NAV_REPEAT_NEXT;
++		step = true;
++	}
++
++	if (step || (click_down && !nav.focused && !nav.pointer))
++	{
++		bool before = nav.focused;
++		_hide_cursor();
++		_refresh_focus();
++		// The first press only shows where the frame is.
++		if (before && nav.focused && step)
++			_move(dir);
++		nav.check = now + NAV_CHECK;
++		data->point.x = nav.x;
++		data->point.y = nav.y;
++		return;
++	}
++
++	if (nav.focused && !nav.pointer && (s32)(now - nav.check) >= 0)
++	{
++		nav.check = now + NAV_CHECK;
++		_refresh_focus();
++	}
++
++	if (nav.pointer && now - nav.moved > NAV_CURSOR_HIDE && !click)
++		_hide_cursor();
++
++	data->point.x = nav.x;
++	data->point.y = nav.y;
++	if (click_down && (nav.focused || nav.pointer))
++	{
++		// The cursor may drag, the frame clicks on the spot.
++		nav.hold = nav.focused;
++		data->state = LV_INDEV_STATE_PR;
++	}
++	else if (click && nav.pointer)
++	{
++		nav.moved = now;
++		data->state = LV_INDEV_STATE_PR;
++	}
++}
+diff --git a/nyx/nyx_gui/frontend/nav.h b/nyx/nyx_gui/frontend/nav.h
+new file mode 100644
+index 0000000..4fc0588
+--- /dev/null
++++ b/nyx/nyx_gui/frontend/nav.h
+@@ -0,0 +1,19 @@
++/*
++ * Copyright (c) 2026 Labtoso
++ *
++ * This program is free software; you can redistribute it and/or modify it
++ * under the terms and conditions of the GNU General Public License,
++ * version 2, as published by the Free Software Foundation.
++ */
++
++#ifndef _NAV_H_
++#define _NAV_H_
++
++#include <bdk.h>
++#include <libs/lvgl/lvgl.h>
++
++void nav_init(lv_indev_t *indev, lv_obj_t *cursor, lv_obj_t *tabs);
++void nav_touched();                                          // The screen is in use, hide the frame.
++void nav_read(jc_gamepad_rpt_t *pad, lv_indev_data_t *data);
++
++#endif
+diff --git a/nyx/nyx_gui/frontend/rescue.c b/nyx/nyx_gui/frontend/rescue.c
+new file mode 100644
+index 0000000..ffe79e2
+--- /dev/null
++++ b/nyx/nyx_gui/frontend/rescue.c
+@@ -0,0 +1,83 @@
++/*
++ * Way out when the home menu does not survive its theme, for example after a system update.
++ * Atmosphere leaves a crash report. If it is newer than the theme, the theme is set aside.
++ *
++ * Copyright (c) 2026 Labtoso
++ *
++ * This program is free software; you can redistribute it and/or modify it
++ * under the terms and conditions of the GNU General Public License,
++ * version 2, as published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope it will be useful, but WITHOUT
++ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
++ * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
++ * more details.
++ */
++
++#include "rescue.h"
++#include "gui.h"
++#include "../config.h"
++#include <libs/fatfs/ff.h>
++
++#define HOME_THEME   "atmosphere/contents/0100000000001000/romfs"
++#define HOME_LAYOUT  HOME_THEME "/lyt/ResidentMenu.szs"
++#define HOME_REPORTS "*_0100000000001000.log"
++
++static u32 _changed(const FILINFO *info)
++{
++	return info->fdate << 16 | info->ftime;
++}
++
++static bool _set_aside()
++{
++	char name[] = HOME_THEME "_aus0";
++
++	for (char i = '0'; i <= '9'; i++)
++	{
++		name[sizeof(name) - 2] = i;
++		if (f_stat(name, NULL) != FR_OK)
++			return f_rename(HOME_THEME, name) == FR_OK;
++	}
++
++	return false;
++}
++
++void rescue_home_menu(void *param)
++{
++	DIR dir;
++	FILINFO theme, report;
++	bool crashed = false;
++
++	if (f_stat(HOME_LAYOUT, &theme) != FR_OK)
++		return;
++
++	if (f_findfirst(&dir, &report, "atmosphere/crash_reports", HOME_REPORTS) != FR_OK)
++		return;
++	while (report.fname[0] && !crashed)
++	{
++		crashed = _changed(&report) > _changed(&theme);
++		if (f_findnext(&dir, &report) != FR_OK)
++			break;
++	}
++	f_closedir(&dir);
++
++	if (!crashed || !_set_aside())
++		return;
++
++	lv_obj_t *dark_bg = lv_obj_create(lv_scr_act(), NULL);
++	lv_obj_set_style(dark_bg, &mbox_darken);
++	lv_obj_set_size(dark_bg, LV_HOR_RES, LV_VER_RES);
++
++	static const char *mbox_btn_map[] = { "\251", "\222OK", "\251", "" };
++	lv_obj_t *mbox = lv_mbox_create(dark_bg, NULL);
++	lv_mbox_set_recolor_text(mbox, true);
++	lv_mbox_set_text(mbox,
++		"#FF8000 Home menu#\n\n"
++		"The home menu crashed with its theme.\n"
++		"The theme is switched off there now,\n"
++		"the system starts normally again.");
++	lv_mbox_add_btns(mbox, mbox_btn_map, nyx_mbox_action);
++	lv_obj_set_width(mbox, LV_HOR_RES / 9 * 5);
++	lv_obj_align(mbox, NULL, LV_ALIGN_CENTER, 0, 0);
++	lv_obj_set_top(mbox, true);
++}
+diff --git a/nyx/nyx_gui/frontend/rescue.h b/nyx/nyx_gui/frontend/rescue.h
+new file mode 100644
+index 0000000..6bbc155
+--- /dev/null
++++ b/nyx/nyx_gui/frontend/rescue.h
+@@ -0,0 +1,6 @@
++#ifndef _RESCUE_H_
++#define _RESCUE_H_
++
++void rescue_home_menu(void *param);
++
++#endif
+diff --git a/nyx/nyx_gui/nyx.c b/nyx/nyx_gui/nyx.c
+index 9b7df26..725acc6 100644
+--- a/nyx/nyx_gui/nyx.c
++++ b/nyx/nyx_gui/nyx.c
+@@ -29,6 +29,7 @@
+ 
+ #include "frontend/fe_emmc_tools.h"
+ #include "frontend/gui.h"
++#include "frontend/look.h"
+ 
+ nyx_config n_cfg;
+ hekate_config h_cfg;
+@@ -302,6 +303,9 @@ static void nyx_load_bg_icons()
+ 
+ 	// Load background resource if any.
+ 	hekate_bg = bmp_to_lvimg_obj("bootloader/res/background.bmp");
++
++	// Load the complete look if any.
++	look_load();
+ }
+ 
+ #define EXCP_EN_ADDR   0x4003FF1C

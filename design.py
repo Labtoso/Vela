@@ -135,9 +135,10 @@ def _glyphs(face, stroke, start):
     return struct.pack("<HH", len(letters), 0) + table + pixels
 
 
-def installer_assets(back=NIGHT, text=BONE, soft=ASH, accent=EMBER, track=(42, 38, 35), on_accent=NIGHT, colors=(CORE, EMBER, CLAY, WIRE)):
+def installer_assets(back=NIGHT, text=BONE, soft=ASH, accent=EMBER, track=(42, 38, 35), on_accent=NIGHT, colors=(CORE, EMBER, CLAY, WIRE),
+                     emblem=None, faces=None, motion=None):
     """Alles, was update/quelle/oberflaeche.c zum Zeichnen braucht: Farben, Logo, Schriften und Formen."""
-    out = bytearray(72)
+    out = bytearray(76)
 
     def add(data):
         out.extend(b"\0" * (-len(out) % 4))
@@ -150,22 +151,22 @@ def installer_assets(back=NIGHT, text=BONE, soft=ASH, accent=EMBER, track=(42, 3
 
     # Der Ausschnitt mit dem Logo. Jeder Bildpunkt weiß, ab wie viel Prozent er leuchtet.
     area, center, radius = (20, 90, 600, 540), (300, 270), 270
-    logo = galaxy(*area[2:], radius, background=back, colors=colors, center=center).convert("RGB")
+    logo = (emblem or galaxy(*area[2:], radius, background=back, colors=colors, center=center)).convert("RGB")
     order = bytearray()
     pixels = logo.tobytes()
     for i in range(area[2] * area[3]):
         y, x = divmod(i, area[2])
-        lit = pixels[i * 3:i * 3 + 3] != bytes(back)
+        lit = motion or pixels[i * 3:i * 3 + 3] != bytes(back)
         order.append(min(1 + int(math.hypot(x - center[0], y - center[1]) / radius * 97), 100) if lit else 255)
     r, g, b = logo.split()
     logo_at = add(Image.merge("RGBA", (b, g, r, Image.new("L", logo.size, 255))).tobytes())
     order_at = add(bytes(order))
 
     fonts = []
-    for path, size, weight, stroke in ((FONT, 66, None, 1.6), (TEXT_FONT, 132, 400, 0), (TEXT_FONT, 31, 600, 0), (TEXT_FONT, 24, 600, 0)):
+    for path, size, weight, stroke in faces or ((FONT, 66, None, 1.6), (TEXT_FONT, 132, 400, 0), (TEXT_FONT, 31, 600, 0), (TEXT_FONT, 24, 600, 0)):
         face = ImageFont.truetype(str(path), size)
         if weight:
-            face.set_variation_by_axes([weight])
+            face.set_variation_by_axes(weight if isinstance(weight, list) else [weight])
         out.extend(b"\0" * (-len(out) % 4))
         fonts.append(add(_glyphs(face, stroke, len(out))))
 
@@ -176,8 +177,9 @@ def installer_assets(back=NIGHT, text=BONE, soft=ASH, accent=EMBER, track=(42, 3
                                                 outline=255, width=line * SCALE)
         shapes.append(add(struct.pack("<HH", *size) + image.resize(size, Image.BOX).tobytes()))
 
-    out[:72] = struct.pack("<4s6I4H9I", b"VUI1", *map(argb, (back, text, soft, accent, track, on_accent)), *area,
-                           logo_at, order_at, *fonts, *shapes)
+    motion_at = add(motion) if motion else 0
+    out[:76] = struct.pack("<4s6I4H10I", b"VUI1", *map(argb, (back, text, soft, accent, track, on_accent)), *area,
+                           logo_at, order_at, *fonts, *shapes, motion_at)
     return bytes(out)
 
 
@@ -193,12 +195,14 @@ def splash(package3):
     return package3[:0x400000] + data + package3[0x7C0000:]
 
 
-def system_logo_patches(offsets):
+def system_logo_patches(offsets, logo=None):
     """IPS-Patches, die das Logo beim Systemstart ersetzen (308 x 350, RGBA).
 
     Deckend auf Schwarz: Durchsichtige Kanten zeigt die Konsole als bunte Ränder.
     """
-    pixels = galaxy(308, 350, 148, weight=1.3).tobytes()
+    pixels = (logo.convert("RGBA") if logo else galaxy(308, 350, 148, weight=1.3)).tobytes()
+    if len(pixels) != 308 * 350 * 4:
+        raise ValueError("Das System-Logo muss 308 x 350 groß sein")
     for build_id, offset in offsets.items():
         out = io.BytesIO()
         out.write(b"PATCH")

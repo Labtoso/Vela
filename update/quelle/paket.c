@@ -15,7 +15,17 @@
 #define MENU_FOLDER "bootloader/ini/"
 #define OWN_ENTRIES "config/vela/eigene_eintraege" // Boot entries were changed by the user.
 
+#define PIECE 0x20000
+
+void (*package_work)() = NULL;
+
 static u32 _crc_table[4][256];
+
+static void _pause()
+{
+	if (package_work)
+		package_work();
+}
 
 static u32 _u16(const u8 *p) { return p[0] | p[1] << 8; }
 static u32 _u32(const u8 *p) { return _u16(p) | _u16(p + 2) << 16; }
@@ -143,6 +153,28 @@ bool package_find(const package_t *package, const char *name, entry_t *entry)
 	return false;
 }
 
+static bool _unpack(const entry_t *entry, u8 *buffer)
+{
+	static tinfl_decompressor state;
+	u32 used = 0, done = 0;
+	tinfl_status status;
+
+	tinfl_init(&state);
+	do
+	{
+		size_t in = MIN(entry->packed - used, PIECE), out = entry->size - done;
+		u32 more = used + in < entry->packed ? TINFL_FLAG_HAS_MORE_INPUT : 0;
+		status = tinfl_decompress(&state, entry->data + used, &in, buffer, buffer + done, &out,
+			TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF | more);
+		used += in;
+		done += out;
+		_pause();
+	}
+	while (status == TINFL_STATUS_NEEDS_MORE_INPUT && used < entry->packed);
+
+	return status == TINFL_STATUS_DONE && done == entry->size;
+}
+
 // Returns the unpacked file, in the buffer or straight in the package if it is stored. NULL if damaged.
 u8 *package_extract(const entry_t *entry, u8 *buffer, u32 capacity)
 {
@@ -153,7 +185,7 @@ u8 *package_extract(const entry_t *entry, u8 *buffer, u32 capacity)
 	{
 		memcpy(buffer, entry->data, entry->size);
 	}
-	else if (entry->method != 8 || tinfl_decompress_mem_to_mem(buffer, entry->size, entry->data, entry->packed, 0) != entry->size)
+	else if (entry->method != 8 || !_unpack(entry, buffer))
 		return NULL;
 	return _crc(result, entry->size) == entry->crc ? buffer : NULL;
 }
@@ -202,7 +234,13 @@ bool file_store(const char *path, const void *data, u32 size)
 	UINT written = 0;
 	if (f_open(&file, part, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
 		return false;
-	bool ok = !size || (f_write(&file, data, size, &written) == FR_OK && written == size);
+	bool ok = true;
+	for (u32 done = 0; ok && done < size; done += written)
+	{
+		u32 piece = MIN(size - done, PIECE);
+		ok = f_write(&file, (const u8 *)data + done, piece, &written) == FR_OK && written == piece;
+		_pause();
+	}
 	ok = f_close(&file) == FR_OK && ok;
 	if (!ok)
 	{
@@ -219,8 +257,14 @@ static bool _same_file(const entry_t *entry, u8 *buffer)
 	UINT got = 0;
 	if (f_open(&file, entry->name, FA_READ) != FR_OK)
 		return false;
-	bool same = f_size(&file) == entry->size && f_read(&file, buffer, entry->size, &got) == FR_OK
-		&& got == entry->size && _crc(buffer, got) == entry->crc;
+	bool same = f_size(&file) == entry->size;
+	for (u32 done = 0; same && done < entry->size; done += got)
+	{
+		u32 piece = MIN(entry->size - done, PIECE);
+		same = f_read(&file, buffer + done, piece, &got) == FR_OK && got == piece;
+		_pause();
+	}
+	same = same && _crc(buffer, entry->size) == entry->crc;
 	f_close(&file);
 	return same;
 }
@@ -459,10 +503,22 @@ void restore_settings()
 		_copy_over(folder, strlen(folder) + 1);
 	if (theme_folder("hekate", HEKATE_THEMES, folder)) // Only for hekate, on top of the theme.
 		_copy_over(folder, strlen(folder) + 1);
+	else if (theme_folder("hekate", THEMES, folder)) // hekate can also look like another theme.
+	{
+		u32 root = strlen(folder) + 1;
+		strcat(folder, "/bootloader");
+		_copy_over(folder, root);
+	}
 
-	// New colors only apply as long as the Vela theme is selected.
+	// The selected theme of Ultrahand can have new colors. Foreign themes stay as they are.
 	char *config = (char *)file_load("config/ultrahand/config.ini", NULL);
-	if (ini_get(config, "ultrahand", "current_theme", value, sizeof(value)) && !strcmp(value, "vela"))
-		_copy_file("config/ultrahand/themes/vela.ini", "config/ultrahand/theme.ini");
+	if (ini_get(config, "ultrahand", "current_theme", value, sizeof(value)) && !strchr(value, '/'))
+	{
+		strcpy(folder, "config/ultrahand/themes/");
+		strcat(folder, value);
+		strcat(folder, ".ini");
+		if (file_exists(folder))
+			_copy_file(folder, "config/ultrahand/theme.ini");
+	}
 	free(config);
 }

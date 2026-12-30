@@ -1,9 +1,12 @@
 """Prüft den Installer an nachgebauten SD-Karten. Aufruf: pruefen.py <testprogramm> <arbeitsordner>"""
-import io, os, random, subprocess, sys, zipfile
+import io, math, os, random, subprocess, sys, zipfile
 from pathlib import Path
+
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).parents[2]
 sys.path.insert(0, str(ROOT))
+import bewegung
 import build
 import design
 
@@ -62,6 +65,18 @@ def package(files):
         for path, data in files.items():
             archive.writestr(path, data)
     return build.seal(buffer.getvalue())
+
+
+def moving_assets():
+    """Aussehen mit bewegtem Logo: Ein Punkt läuft im Kreis."""
+    def draw(n):
+        image = Image.new("RGB", (600, 540))
+        x, y = 300 + 200 * math.cos(n * math.pi / 4), 270 + 200 * math.sin(n * math.pi / 4)
+        ImageDraw.Draw(image).ellipse((x - 40, y - 40, x + 40, y + 40), fill=(90, 160, 210))
+        return image
+
+    logo, motion = bewegung.pack(draw, 8, [(0, 0, 0), (90, 160, 210)], 16, 60)
+    return design.installer_assets(accent=(90, 160, 210), emblem=logo, motion=motion)
 
 
 rng = random.Random(5)
@@ -128,11 +143,19 @@ for exfat in (0, 1):
     themed = {**start, "config/vela/einstellungen.ini": old["config/vela/einstellungen.ini"] + "theme=nacht\nhekate=rot\n",
               "config/vela/themes/nacht/bootloader/res/background.bmp": "BILD",
               "config/vela/themes/nacht/bootloader/res/zwei.bmp": "A", "config/vela/hekate/rot/bootloader/res/zwei.bmp": "B",
-              "config/vela/themes/nacht/config/vela/installer.bin": design.installer_assets(accent=(90, 160, 210))}
+              "config/vela/themes/nacht/config/vela/installer.bin": moving_assets()}
     card(themed, exfat)
     call("run", "a-", -1, WORK / f"thema{exfat}")
     found = content()
     assert found["bootloader/res/background.bmp"] == (4, digest(b"BILD")) and found["bootloader/res/zwei.bmp"] == (1, digest(b"B"))
+    # hekate kann auch wie ein anderes der kompletten Themes aussehen, der Rest bleibt dann beim gewählten.
+    themed["config/vela/einstellungen.ini"] = old["config/vela/einstellungen.ini"] + "theme=nacht\nhekate=tag\n"
+    themed |= {"config/vela/themes/tag/bootloader/res/zwei.bmp": "TAG", "config/vela/themes/tag/config/nur.ini": "X"}
+    card(themed, exfat)
+    call("run", "a-")
+    found = content()
+    assert found["bootloader/res/background.bmp"] == (4, digest(b"BILD")) and found["bootloader/res/zwei.bmp"] == (3, digest(b"TAG"))
+    assert "config/nur.ini" not in found
     print("Theme ok", flush=True)
 
     own = MENU.replace("[CFW-EmuMMC]", "[Mein Name]")

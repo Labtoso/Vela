@@ -23,6 +23,7 @@ import zlib
 from pathlib import Path, PurePosixPath
 
 import design
+import themen
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
@@ -32,7 +33,7 @@ HOC_VERSION = "https://raw.githubusercontent.com/Horizon-OC/Horizon-OC/{}/ams_ve
 # Persönliche Einstellungen. Sie liegen im Vollpack, aber nicht im Update.
 PERSONAL = {"config/ultrahand/config.ini", "config/ultrahand/packages.ini", "switch/.packages/package.ini", "config/ultrahand/theme.ini", "config/sphaira/config.ini",
             "bootloader/nyx.ini", "atmosphere/config/override_config.ini", "config/vela/stand_1.2.1", "config/vela/stand_1.3",
-            "config/vela/stand_1.4", "config/ultrahand/overlays.ini",
+            "config/vela/stand_1.4", "config/vela/stand_1.8", "config/ultrahand/overlays.ini", "config/ultrahand/wallpaper.ini",
             "config/vela/einstellungen.ini"}
 # Genau diese Pakete zeigt Ultrahand, in dieser Reihenfolge.
 PACKAGES = ("Vela-Downloader", "RebootNX", "HOC Toolkit", "Cool Curves", "Alchemist")
@@ -199,38 +200,19 @@ def replace_romfs_file(nro, name, content):
     return bytes(out)
 
 
-def ultrahand_theme():
-    """Leitet das Ultrahand-Theme aus dem mitgelieferten ab, damit neue Schlüssel nie fehlen."""
-    base = fetch("https://raw.githubusercontent.com/ppkantorski/Ultrahand-Overlay/main/themes/classic.ini").decode()
-    ember, text, muted, line, night = "F27A1A", "F2EDE8", "A39B93", "3A3531", "000000"
-    rules = (
-        (r"(invalid|bad_ram|battery_low|warning).*color", "E0452F"),
-        (r"(bg|backdrop)_color$", night),
-        (r"(separator|border|wall|empty|radio_ring|toggle_off)\w*color", line),
-        (r"(version|off_text|unfocused|time)\w*color", muted),
-        (r"(highlight|logo|click_color|progress_color|^on_text|star|trackbar_full|scrollbar_color|selection_text"
-         r"|selection_value|inprogress|radio_selected|toggle_on|table_info|table_section|ult_)\w*", ember),
-        (r"\w*text_color$|^(clock|temperature|battery|bottom_button|default_\w+)_color$", text),
-    )
-    lines = []
-    for row in base.splitlines():
-        match = re.match(r"^(\w+)=([0-9A-Fa-f]{6})$", row)
-        if match:
-            color = next((value for rule, value in rules if re.search(rule, match[1])), match[2])
-            row = f"{match[1]}={color}"
-        lines.append(row)
-    theme = ("\n".join(lines) + "\n").encode()
-    put("config/ultrahand/themes/vela.ini", theme)
-    put("config/ultrahand/theme.ini", theme)
-    put("config/ultrahand/config.ini", b"[ultrahand]\ndefault_lang=de\ncurrent_theme=vela\n"
+def ultrahand_settings():
+    """Ultrahand ab Werk: deutsch, Theme von Vela, die eigenen Pakete vorn."""
+    put("config/ultrahand/config.ini", b"[ultrahand]\ndefault_lang=de\ncurrent_theme=vela\ncurrent_wallpaper=vela.uaw\n"
         b"page_swap=true\nhide_hidden=true\ntouch_haptics=false\nbutton_haptics=false\nhaptic_feedback=false\n")
+    put("config/ultrahand/wallpaper.ini", b"[wallpaper]\nanimated=/config/ultrahand/wallpapers/vela.uaw\n")
     order = "\n".join(f"[{folder}]\npriority={place}\nmain=true\n" for place, folder in enumerate(PACKAGES, 1))
     put("config/ultrahand/packages.ini", order.encode())
     put("config/vela/stand_1.2.1", b"")
     put("config/vela/stand_1.3", b"")
     put("config/vela/stand_1.4", b"")
+    put("config/vela/stand_1.8", b"")
     put("config/ultrahand/overlays.ini", b"[Vela-Cheats.ovl]\npriority=1\n")
-    put("config/vela/einstellungen.ini", b"[vela]\nautoboot=0\nautoboot_list=0\nusb30=u8!0x0\ncheats=u8!0x0\n")
+    put("config/vela/einstellungen.ini", b"[vela]\nautoboot=0\nautoboot_list=0\nusb30=u8!0x0\ncheats=u8!0x0\ntheme=vela\nhekate=komplett\n")
 
 
 def built(name, required=True):
@@ -293,7 +275,6 @@ def finish(name, version, repo):
         shutil.copyfile(DIST / "update.bin", DIST / "Vela-Installer.bin")
         aio = SD / "switch/aio-switch-updater/aio-switch-updater.nro"
         aio.write_bytes(replace_romfs_file(aio.read_bytes(), "aio_rcm.bin", updater))
-    put("config/vela/installer.bin", design.installer_assets())
     put("config/vela/update.bmp", design.update_screen("Update wird abgeschlossen", "Bitte nicht ausschalten"))
     put("config/vela/update_fehler.bmp", design.update_screen("Update nicht komplett", "Bitte noch einmal starten"))
 
@@ -329,16 +310,25 @@ def finish(name, version, repo):
 
     package3 = SD / "atmosphere/package3"
     package3.write_bytes(design.splash(package3.read_bytes()))
-    put("bootloader/bootlogo.bmp", design.hekate_logo(name, version))
-    put("bootloader/res/background.bmp", design.bmp32(design.nyx_background()))
-    for icon, image in design.icons():
-        put(f"bootloader/res/{icon}.bmp", design.bmp32(image))
 
     offsets = {m[1]: int(m[2]) for m in re.finditer(r'"([0-9A-F]{40})":\s*(\d+)', fetch(LOGO_OFFSETS).decode())}
     if not offsets:
         raise BuildError("Keine Adressen für das System-Logo gefunden")
-    for build_id, patch in design.system_logo_patches(offsets):
-        put(f"atmosphere/exefs_patches/bootlogo/{build_id}.ips", patch)
+    ultrahand = fetch("https://raw.githubusercontent.com/ppkantorski/Ultrahand-Overlay/main/themes/classic.ini").decode()
+    switch_icon = (SD / "bootloader/res/icon_switch.bmp").read_bytes()
+    looks = themen.pack_files(version, offsets, ultrahand, switch_icon)
+    menus = {path: data for path, data in looks.items() if path.startswith("switch/")}
+    for path, data in looks.items():
+        if path not in menus:
+            put(path, data)
+    put("config/ultrahand/theme.ini", looks["config/ultrahand/themes/vela.ini"])
+
+    # Die App stellt die Dateien für das HOME-Menü auf der Konsole her, gebaut von themenapp/bauen.sh.
+    app = built("Vela-Themes.nro")
+    if app:
+        if app[0x10:0x14] != b"NRO0" or b"Vela Themes" not in app:
+            raise BuildError("dist/Vela-Themes.nro ist unvollständig")
+        put("switch/Vela-Themes/Vela-Themes.nro", app)
 
     # Schaltet ein Theme beim Start ab, das nicht mehr zur Firmware passt.
     installer = (SD / "switch/NXThemesInstaller/NXThemesInstaller.nro").read_bytes()
@@ -349,10 +339,12 @@ def finish(name, version, repo):
 
     lists = SD / "switch/.packages/Vela-Downloader/listen"
     shutil.copytree(ROOT / "downloader", lists, ignore=shutil.ignore_patterns("*.json", "*.bmp"))
+    for path, data in menus.items():
+        put(path, data)
     (lists / "stand.ini").write_text(f"[vela]\nversion={version}\n")
     put("config/vela/version.ini", f"[vela]\nversion={version}\n".encode())
 
-    ultrahand_theme()
+    ultrahand_settings()
     link = f"https://github.com/{repo}/releases/latest/download/{name}.zip"
     packs = {"ams": {f"[PACK] {name}": link}, "misc": {}}
     put("config/aio-switch-updater/custom_packs.json", json.dumps(packs, indent=4).encode())
@@ -377,6 +369,28 @@ def verify_downloader():
     icon = ROOT / "downloader/installer.bmp"
     if icon.read_bytes() != (SD / "bootloader/res/update_nobox.bmp").read_bytes():
         raise BuildError("downloader/installer.bmp passt nicht zum Symbol aus design.py")
+
+
+def verify_themes():
+    """Jedes Theme muss vollständig sein, und die Seiten in Ultrahand dürfen nur auf vorhandene Dateien zeigen."""
+    whole, single = [t.name for t in themen.KOMPLETT], [t.name for t in themen.HEKATE]
+    look = {"bootlogo.bmp", *(f"res/{file}" for file in ("theme.ini", "home.bmp", "home.anim", "background.bmp", "font20.bin", "font30.bin", "fontmono.bin"))}
+    icons = {f"res/{icon}.bmp" for icon, _ in design.icons()}
+    for folder in (*(f"themes/{name}" for name in whole), *(f"hekate/{name}" for name in single)):
+        found = {path.relative_to(SD / "config/vela" / folder / "bootloader").as_posix() for path in (SD / "config/vela" / folder / "bootloader").rglob("*") if path.is_file()}
+        if found != look | icons:
+            raise BuildError(f"Theme {folder}: {sorted(found ^ (look | icons))}")
+    for path in sorted(look | icons):
+        if (SD / "bootloader" / path).read_bytes() != (SD / "config/vela/themes/vela/bootloader" / path).read_bytes():
+            raise BuildError(f"bootloader/{path} gehört nicht zum Theme Vela")
+    if list((SD / "config/vela/themes").rglob("package3")):
+        raise BuildError("package3 darf nicht in einem Theme liegen")
+    own = re.compile(r"/config/vela/home/|/wallpaper\.(?:rgba|ini)$|/einstellungen\.ini$|/atmosphere/contents/")
+    for menu in ("themes", "hekate"):
+        text = (SD / f"switch/.packages/Vela-Downloader/listen/{menu}.ini").read_text(encoding="utf-8")
+        for path in re.findall(r"^copy (\S+) ", text, re.M) + re.findall(r" (/config/(?:ultrahand/wallpapers|sphaira/themes)/\S+)$", text, re.M):
+            if not own.search(path) and not (SD / path.lstrip("/")).exists():
+                raise BuildError(f"Seite {menu}: {path} fehlt")
 
 
 def verify():
@@ -479,6 +493,7 @@ def main():
         finish(name, version, args.repo)
         verify()
         verify_downloader()
+        verify_themes()
     except (BuildError, ValueError) as error:
         sys.exit(f"Fehler: {error}")
     archive = DIST / f"{name}.zip"

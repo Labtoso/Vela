@@ -21,6 +21,8 @@ typedef enum { INSTALL_OK, INSTALL_DAMAGED, INSTALL_WRITE } install_result_t;
 
 typedef void (*progress_t)(u32 percent, const char *path);
 
+extern void (*package_work)(); // Called again and again while something takes long.
+
 bool package_open(package_t *package, const u8 *data, u32 size);
 bool package_find(const package_t *package, const char *name, entry_t *entry);
 u8  *package_extract(const entry_t *entry, u8 *buffer, u32 capacity);
