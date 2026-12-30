@@ -21,6 +21,10 @@ cp "$root"/themenapp/quelle/* "$app/source/Pages/"
 rm -rf "$app/romfs/preview"
 cp "$work"/patches/systemPatches/*.ips "$app/romfs/patches/"
 cp "$root/assets/themes/Voltaire.ttf" "$app/romfs/"
+# Fehlt eine Schrift, stürzt die App schon beim Start ab.
+grep -o 'ASSET("[^"]*\.ttf")' "$app/source/UI/UIManagement.cpp" | cut -d'"' -f2 | sort -u | while read -r font; do
+    [ -f "$app/romfs/$font" ] || { echo "Schrift fehlt in der App: $font" >&2; exit 1; }
+done
 python3 "$root/themen.py" --app "$app/romfs/vela"
 mv "$app/romfs/vela/symbol.jpg" "$app/SwitchThemesNX.jpg"
 

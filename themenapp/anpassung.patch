@@ -58,7 +58,7 @@ index ddfb679..7651fe7 100644
  	{
  		fs::theme::CreateStructure(ContentID);
 diff --git a/SwitchThemesNX/source/UI/UIManagement.cpp b/SwitchThemesNX/source/UI/UIManagement.cpp
-index 8092d3f..5c7446b 100644
+index 8092d3f..448c630 100644
 --- a/SwitchThemesNX/source/UI/UIManagement.cpp
 +++ b/SwitchThemesNX/source/UI/UIManagement.cpp
 @@ -32,9 +32,9 @@ static bool ImguiInit()
@@ -68,9 +68,9 @@ index 8092d3f..5c7446b 100644
 -	font25 = io.Fonts->AddFontFromFileTTF(ASSET("opensans.ttf"), 30.0f);
 -	font30 = io.Fonts->AddFontFromFileTTF(ASSET("opensans.ttf"), 35.0f);
 -	font40 = io.Fonts->AddFontFromFileTTF(ASSET("opensans.ttf"), 40.0f);
-+	font25 = io.Fonts->AddFontFromFileTTF(ASSET("Jura.ttf"), 30.0f);
-+	font30 = io.Fonts->AddFontFromFileTTF(ASSET("Jura.ttf"), 35.0f);
-+	font40 = io.Fonts->AddFontFromFileTTF(ASSET("Jura.ttf"), 40.0f);
++	font25 = io.Fonts->AddFontFromFileTTF(ASSET("Voltaire.ttf"), 30.0f);
++	font30 = io.Fonts->AddFontFromFileTTF(ASSET("Voltaire.ttf"), 35.0f);
++	font40 = io.Fonts->AddFontFromFileTTF(ASSET("Voltaire.ttf"), 40.0f);
  
  	io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
  	io.ConfigFlags |= ImGuiConfigFlags_IsTouchScreen;
