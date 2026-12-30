@@ -253,9 +253,9 @@
   ]
  ],
  "DumpNX": [
-  "v0.1.1",
+  "v0.2.0",
   [
-   "download 'https://git.niklascfw.de/OmniNX/DumpNX/releases/download/v0.1.1/DumpNX.bin' '/bootloader/payloads/DumpNX.bin'"
+   "download 'https://git.niklascfw.de/OmniNX/DumpNX/releases/download/v0.2.0/DumpNX.bin' '/bootloader/payloads/DumpNX.bin'"
   ]
  ],
  "Android Tablet": [
