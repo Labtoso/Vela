@@ -17,6 +17,7 @@ from build import DIST, HOC_VERSION, ROOT, BuildError, api, fetch, latest_releas
 OUT = ROOT / "downloader"
 REPO = "Labtoso/Vela"
 TEMP = "/config/vela/laden.zip"
+ENTRY = "/config/vela/eintrag.ini"
 STAGE = "/config/vela/entpackt/"
 ROOTS = {"switch", "atmosphere", "config", "retroarch", "bootloader", "switchroot", "lakka", "SaltySD", "themes", "emuiibo"}
 # Diese Dateien gehören dem Pack und dürfen von keiner App ersetzt werden.
@@ -143,6 +144,13 @@ def from_store(entry):
     steps = []
     for number in sorted(done[key]):
         steps += [f"download {done[key][number]['browser_download_url']} {TEMP}", f"unzip {TEMP} /", f"delete {TEMP}"]
+    if "eintrag" in entry:
+        # Das Archiv bringt seinen eigenen Eintrag mit, deshalb kommt der umbenannte erst danach an seinen Platz.
+        file = OUT / "ini" / f"{entry['name']}.ini"
+        text = re.sub(r"^\[.+\]$", f"[{entry['eintrag'].format(re.split('[-.]', version)[0])}]", file.read_text(encoding="utf-8"), count=1, flags=re.M)
+        file.write_text(text, encoding="utf-8")
+        target = text.split("\n", 1)[0][2:]
+        steps = [f"download {RAW}downloader/ini/{entry['name']}.ini {ENTRY}", *steps, f"copy {ENTRY} /bootloader/ini/{target}", f"delete {ENTRY}"]
     return version, steps
 
 
@@ -352,7 +360,7 @@ def updater_page(known):
                                       "Niemals Reset to factory settings. Das löscht Spiele und Spielstände.")]
     if tuned < limit:
         text += text_box("Übertaktung", f"Horizon OC kennt erst Firmware {'.'.join(map(str, tuned))}.",
-                         "Startet die CFW danach nicht: in hekate More Configs, emuMMC ohne OC.")
+                         "Startet die CFW danach nicht: in hekate More Configs, CFW-EmuMMC (Kein OC).")
     text += ["[@Erweitert]", "[Vela-Downloader]", f"exec selbst_aktualisieren {BOOT}", "", *GAP,
              "[*Firmware Archiv]", ""]
     for version in sorted((v for v in releases if (18, 0, 0) <= v <= limit), reverse=True):

@@ -43,7 +43,7 @@ Das aktualisiert nur das emuMMC, das Original-System bleibt unverändert.
 5. *Install (FAT32 + exFAT)*, *Continue*, am Ende *Reboot*.
 6. Danach lässt sich der Ordner unter *Mehr → Speicher freigeben → Firmware-Dateien* löschen.
 
-Angeboten wird nur, was Atmosphère im Pack kennt. Ältere Versionen liegen unter *Erweitert → Firmware Archiv*. Ein Wechsel nach unten kann das emuMMC unbrauchbar machen, vorher sichern. Startet die CFW nach dem Update nicht, in hekate *More Configs → emuMMC ohne OC* nehmen.
+Angeboten wird nur, was Atmosphère im Pack kennt. Ältere Versionen liegen unter *Erweitert → Firmware Archiv*. Ein Wechsel nach unten kann das emuMMC unbrauchbar machen, vorher sichern. Startet die CFW nach dem Update nicht, in hekate *More Configs → CFW-EmuMMC (Kein OC)* nehmen.
 
 ## Wenn ein Download nicht klappt
 
@@ -94,7 +94,7 @@ Der Downloader legt nur die Installationsdateien ab. Die Partition und das Schre
 2. Im Vela-Downloader *Systeme & Payloads → Android* laden.
 3. In hekate *Tools → Partition SD Card → Flash Android*. Die Frage nach dem Neustart in das Recovery ablehnen.
 4. *Nyx Settings → Dump Joy-Con BT*.
-5. *More Configs*, **VOL+ halten** und *LineageOS* wählen, bis das Recovery startet.
+5. *More Configs*, **VOL+ halten** und *Android LineageOS* wählen, bis das Recovery startet.
 6. *Factory reset → Format data*, dann *Apply update* und auf der SD-Karte `switchroot/install/lineage-….zip` auswählen.
 7. Neu starten.
 
@@ -118,7 +118,7 @@ Der Downloader legt nur die Installationsdateien ab. Die Partition und das Schre
 
 ### Lakka
 
-Braucht keine eigene Partition. Laden, in hekate *Nyx Settings → Dump Joy-Con BT*, dann *More Configs → Lakka*.
+Braucht keine eigene Partition. Laden, in hekate *Nyx Settings → Dump Joy-Con BT*, dann *More Configs → Lakka-Switch*.
 
 ## Herkunft der Dateien
 

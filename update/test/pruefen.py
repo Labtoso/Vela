@@ -135,7 +135,7 @@ for exfat in (0, 1):
     assert found["bootloader/res/background.bmp"] == (4, digest(b"BILD")) and found["bootloader/res/zwei.bmp"] == (1, digest(b"B"))
     print("Theme ok", flush=True)
 
-    own = MENU.replace("[CFW emuMMC]", "[Mein Name]")
+    own = MENU.replace("[CFW-EmuMMC]", "[Mein Name]")
     card({**start, "bootloader/hekate_ipl.ini": own + ENTRY + "\n[Danach]\npayload=x.bin\n", "config/vela/eigene_eintraege": ""}, exfat)
     call("run", "a-")
     text = own + "\n[Danach]\npayload=x.bin\n"

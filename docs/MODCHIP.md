@@ -73,7 +73,7 @@ Hat ein Umbauer den Chip eingebaut, frage ihn nach einem Backup von vor dem Einb
 
 ## 6. CFW starten
 
-*Launch → CFW emuMMC*. Beim nächsten Einschalten erscheint wieder das Menü. Einen Autostart gibt es im Vela-Downloader unter *Mehr → Start der Konsole*. In den Systemeinstellungen steht hinter der Version ein **E**.
+*Launch → CFW-EmuMMC*. Beim nächsten Einschalten erscheint wieder das Menü. Einen Autostart gibt es im Vela-Downloader unter *Mehr → Start der Konsole*. In den Systemeinstellungen steht hinter der Version ein **E**.
 
 ## Original-System starten
 
@@ -97,6 +97,6 @@ Aktualisiere nur bei einem konkreten Problem. Ein Abbruch oder eine Datei für d
 | Meldung, dass `payload.bin` fehlt | Dateien liegen in einem Unterordner. Alles eine Ebene nach oben verschieben. |
 | Schwarzer Bildschirm | Power zwölf Sekunden halten, erneut einschalten. Bei leerem Akku zuerst 30 Minuten laden. |
 | Startet immer ins Original-System | Beim Einschalten keine Lautstärketaste halten. Sonst greift der Chip nicht, siehe Schritt 1. |
-| „CFW emuMMC“ startet nicht | *More Configs → emuMMC ohne OC* versuchen. Kommt eine Meldung zur emuMMC, ist noch keine aktiv: Schritt 5 wiederholen. |
+| „CFW-EmuMMC“ startet nicht | *More Configs → CFW-EmuMMC (Kein OC)* versuchen. Kommt eine Meldung zur emuMMC, ist noch keine aktiv: Schritt 5 wiederholen. |
 
 Quelle für das Startverhalten: [switch.hacks.guide](https://switch.hacks.guide/user_guide/modchip/), [modchip_toolbox](https://github.com/DefenderOfHyrule/modchip-toolbox).

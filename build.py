@@ -382,8 +382,8 @@ def verify_downloader():
 def verify():
     """Bricht den Build ab, wenn eine Sicherheitsvorgabe verletzt ist."""
     main = SD / "bootloader/hekate_ipl.ini"
-    if re.findall(r"^\[(.+)\]$", main.read_text(), re.M) != ["config", "CFW emuMMC", "OFW"]:
-        raise BuildError("Launch soll genau CFW emuMMC und OFW enthalten")
+    if re.findall(r"^\[(.+)\]$", main.read_text(), re.M) != ["config", "CFW-EmuMMC", "OFW"]:
+        raise BuildError("Launch soll genau CFW-EmuMMC und OFW enthalten")
     ofw = re.findall(r"^(\w+)=", main.read_text().split("[OFW]\n")[1], re.M)
     if ofw != ["payload", "icon"]:
         raise BuildError("OFW darf nichts außer seinem Startprogramm laden")
@@ -488,8 +488,8 @@ def main():
     needed = fetch(HOC_VERSION.format(versions["Horizon OC"])).decode().strip()
     if needed != versions["Atmosphère"]:
         hint += (f"**Übertaktung:** Horizon OC {versions['Horizon OC']} ist für Atmosphère {needed} gebaut, im Pack ist "
-                 f"{versions['Atmosphère']}. Bleibt der Start mit *CFW emuMMC* hängen, in hekate *More Configs → "
-                 "emuMMC ohne OC* benutzen.\n\n")
+                 f"{versions['Atmosphère']}. Bleibt der Start mit *CFW-EmuMMC* hängen, in hekate *More Configs → "
+                 "CFW-EmuMMC (Kein OC)* benutzen.\n\n")
     rows = "\n".join(f"| {key} | {value} |" for key, value in versions.items())
     (DIST / "notes.md").write_text(hint + f"| Bestandteil | Version |\n| --- | --- |\n{rows}\n", encoding="utf-8")
     print(f"\n{archive.relative_to(ROOT)}  {archive.stat().st_size / 2**20:.1f} MiB  Version {version}")

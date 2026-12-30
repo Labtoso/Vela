@@ -15,7 +15,7 @@ Das Pack stellt die Prüfung auf *Full*: hekate liest alles erneut und vergleich
 
 ## 2. Schlüssel und PRODINFO sichern
 
-1. Auf der Startseite *Tools* neben *Nyx Settings* öffnen und *Lockpick* starten.
+1. Auf der Startseite *Tools* neben *Nyx Settings* öffnen und *Lockpick RCM Pro* starten.
 2. **Dump from SysMMC** wählen.
 3. Mit *Reboot to hekate* zurück.
 

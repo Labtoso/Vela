@@ -12,6 +12,7 @@
 # teile   Bestandteile aus pack.toml, zum erneuten Laden
 # neustart  Hinweis, dass erst ein Neustart das Programm aktiviert
 # lager   Archiv aus mirror.toml, das hier als ZIP bereitliegt
+# eintrag Name in hekate, wenn das Archiv einen anderen mitbringt ({} = Hauptversion)
 # l4t     GitHub-Repo mit einem Linux in Teilen, wie hekate es schreibt
 
 [[apps]]
@@ -272,6 +273,7 @@ dateien = "armada-switch-sd-files.zip"
 menue = "Linux"
 name = "Fedora"
 lager = "fedora"
+eintrag = "L4T Fedora {}"
 
 [[systeme]]
 menue = "Linux"
@@ -298,6 +300,7 @@ asset = '^vanilla-nintendoswitch-image\.zip$'
 gruppe = "Emulatoren"
 name = "Lakka"
 lager = "lakka"
+eintrag = "Lakka-Switch"
 
 [[emulatoren]]
 gruppe = "Emulatoren"

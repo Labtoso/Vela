@@ -209,7 +209,7 @@ def system_logo_patches(offsets):
         yield build_id, out.getvalue()
 
 
-def _icon(paint):
+def _icon(paint, color):
     size = 192 * SCALE
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
@@ -219,36 +219,24 @@ def _icon(paint):
         pts = [(x * SCALE, y * SCALE) for x, y in points]
         if closed:
             pts.append(pts[0])
-        draw.line(pts, fill=EMBER, width=width)
+        draw.line(pts, fill=color, width=width)
         for x, y in pts:
-            draw.ellipse((x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=EMBER)
+            draw.ellipse((x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=color)
 
     def ring(x, y, r):
         r += 4.5
-        draw.ellipse([v * SCALE for v in (x - r, y - r, x + r, y + r)], outline=EMBER, width=width)
+        draw.ellipse([v * SCALE for v in (x - r, y - r, x + r, y + r)], outline=color, width=width)
 
     def box(x0, y0, x1, y1, r):
-        draw.rounded_rectangle([v * SCALE for v in (x0, y0, x1, y1)], r * SCALE, outline=EMBER, width=width)
+        draw.rounded_rectangle([v * SCALE for v in (x0, y0, x1, y1)], r * SCALE, outline=color, width=width)
 
     paint(line, ring, box)
-    return shrink(image, EMBER)
-
-
-def _repair(line, ring, box):
-    ring(96, 96, 52)
-    line((96, 70), (96, 122))
-    line((70, 96), (122, 96))
+    return shrink(image, color)
 
 
 def _files(line, ring, box):
     line((40, 142), (40, 54), (80, 54), (94, 72), (152, 72), (152, 142), closed=True)
     line((68, 106), (124, 106))
-
-
-def _key(line, ring, box):
-    ring(66, 96, 26)
-    line((96, 96), (156, 96), (156, 118))
-    line((130, 96), (130, 112))
 
 
 def _chip(line, ring, box):
@@ -264,22 +252,65 @@ def _pulse(line, ring, box):
     line((32, 100), (64, 100), (80, 58), (106, 138), (122, 100), (160, 100))
 
 
-def _update(line, ring, box):
-    line((96, 40), (96, 112))
-    line((66, 84), (96, 114), (126, 84))
-    line((44, 118), (44, 150), (148, 150), (148, 118))
+def _hekate(name, color):
+    """Symbole aus hekate (nyx/resources), eingefärbt. In assets/hekate liegt nur ihre Deckkraft."""
+    image = Image.new("RGBA", (192, 192), (*color, 0))
+    image.putalpha(Image.open(Path(__file__).parent / "assets/hekate" / f"{name}.png").convert("L"))
+    return image
 
 
-def _console(line, ring, box):
-    box(30, 58, 162, 134, 18)
-    line((64, 62), (64, 130))
-    line((128, 62), (128, 130))
+def _picks(color):
+    """Ein Fächer aus Dietrichen für Lockpick."""
+    size = 192 * SCALE
+    image = Image.new("L", (size, size), 0)
+    draw = ImageDraw.Draw(image)
+    foot = (38, 162)
+    tips = ("ball", "snake", "hook", "curve", "wave", "saw", "flat")
+
+    def at(angle, along, side=0.0):
+        a = math.radians(angle)
+        return ((foot[0] + along * math.sin(a) + side * math.cos(a)) * SCALE, (foot[1] - along * math.cos(a) + side * math.sin(a)) * SCALE)
+
+    def dot(x, y, r):
+        draw.ellipse([x - r * SCALE, y - r * SCALE, x + r * SCALE, y + r * SCALE], fill=255)
+
+    draw.polygon([at(0, 0, -5), at(0, 62, -5), *(at(a, 62) for a in range(0, 61, 5)), at(60, 62, 5), at(60, 0, 5)], fill=255)
+    dot(*at(0, 0), 5)
+    for number, tip in enumerate(tips):
+        angle = number * 10
+        draw.polygon([at(angle, 40, -4.6), at(angle, 88, -4.6), at(angle, 88, 4.6), at(angle, 40, 4.6)], fill=255)
+        dot(*at(angle, 88), 4.6)
+        draw.polygon([at(angle, 88, -2.4), at(angle, 140, -1.3), at(angle, 140, 1.3), at(angle, 88, 2.4)], fill=255)
+        if tip == "ball":
+            dot(*at(angle, 141), 3.4)
+        elif tip == "snake":
+            dot(*at(angle, 137), 3.6)
+            dot(*at(angle, 144), 2.8)
+        elif tip == "hook":
+            draw.polygon([at(angle, 134, -1.3), at(angle, 145, -5), at(angle, 143, 1.3)], fill=255)
+        elif tip == "curve":
+            draw.line([at(angle, 138 + 12 * math.sin(t / 10), -8 * (1 - math.cos(t / 10))) for t in range(16)], fill=255, width=round(2.6 * SCALE), joint="curve")
+        elif tip == "wave":
+            draw.line([at(angle, 126 + t, 1.8 * math.sin(t / 2.2)) for t in range(21)], fill=255, width=round(2.8 * SCALE), joint="curve")
+        elif tip == "saw":
+            for t in range(4):
+                draw.polygon([at(angle, 118 + t * 6, 0), at(angle, 122 + t * 6, -4.4), at(angle, 124 + t * 6, 0)], fill=255)
+            dot(*at(angle, 141), 1.6)
+        else:
+            draw.polygon([at(angle, 128, -1.3), at(angle, 146, -3.2), at(angle, 146, 1.3)], fill=255)
+    result = Image.new("RGBA", (192, 192), (*color, 0))
+    result.putalpha(image.resize((192, 192), Image.BOX))
+    return result
 
 
-def icons():
-    yield "emummc_nobox", galaxy(192, 192, 92, background=None, weight=1.6)
-    for name, paint in (("repair", _repair), ("files", _files), ("key", _key), ("chip", _chip), ("pulse", _pulse), ("update", _update), ("ofw", _console)):
-        yield f"{name}_nobox", _icon(paint)
+def icons(color=EMBER, colors=(CORE, EMBER, CLAY, WIRE)):
+    yield "emummc_nobox", galaxy(192, 192, 92, background=None, weight=1.6, colors=colors)
+    yield "ofw_nobox", _hekate("icon_switch", color)
+    for name in ("repair", "update"):
+        yield f"{name}_nobox", _hekate("icon_payload", color)
+    yield "key_nobox", _picks(color)
+    for name, paint in (("files", _files), ("chip", _chip), ("pulse", _pulse)):
+        yield f"{name}_nobox", _icon(paint, color)
 
 
 def nyx_background():
