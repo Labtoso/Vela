@@ -166,6 +166,11 @@ bool VelaPage::Fits(size_t tab) const
 
 void VelaPage::Select(size_t index)
 {
+	if (index != Selected || !Moving)
+	{
+		Moving.reset();
+		MoveAt = ImGui::GetTime() + 0.25;
+	}
 	Selected = index;
 	Done = false;
 	Message.clear();
@@ -305,7 +310,7 @@ void VelaPage::Render(int X, int Y)
 		if (Shown == Home)
 			DrawHome(look, from, to);
 		else
-			draw->AddImage(look.Boot->TextureId, from, to);
+			draw->AddImage(Moving ? Moving->Bild(ImGui::GetTime()) : look.Boot->TextureId, from, to);
 		draw->AddRect(from, to, look.Soft);
 	}
 
@@ -350,6 +355,20 @@ void VelaPage::Update()
 {
 	const int tapped = std::exchange(Tapped, -1);
 	const auto& look = Looks[Selected];
+
+	if (Shown == Hekate && !Moving && MoveAt && ImGui::GetTime() >= MoveAt)
+	{
+		MoveAt = 0;
+		// Without it the page simply shows the still picture.
+		try
+		{
+			Moving = std::make_unique<Bewegung>(fs::OpenFile(ASSET("vela/") + look.Name + "_hekate.zip"));
+		}
+		catch (const std::exception& error)
+		{
+			LOGf("Preview: %s\n", error.what());
+		}
+	}
 
 	if (NAV_DOWN)
 		Select((Selected + 1) % Looks.size());

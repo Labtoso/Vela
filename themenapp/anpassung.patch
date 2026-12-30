@@ -150,7 +150,7 @@ index 82dbe2e..fda9dd9 100644
  	catch (const std::exception&)
  	{
 diff --git a/SwitchThemesNX/source/main.cpp b/SwitchThemesNX/source/main.cpp
-index 7a1e613..e97adc7 100644
+index 7a1e613..6ee0fdd 100644
 --- a/SwitchThemesNX/source/main.cpp
 +++ b/SwitchThemesNX/source/main.cpp
 @@ -10,18 +10,10 @@
@@ -180,6 +180,15 @@ index 7a1e613..e97adc7 100644
 -	DialogBlocking("Fatal error: " + message + "\n\nThe application will close");
 +	DialogBlocking("" + message + "\n\nDas Programm wird beendet.");
  	exit(-1);
+ }
+ 
+@@ -215,7 +207,7 @@ static inline void MainLoop(bool BreakOnPop = false)
+ 				break;
+ 		}
+ 
+-		PlatformSleep(1 / 30.0f * 1000);
++		PlatformSleep(1); // The display already sets the pace.
+ 	}
  }
  
 @@ -235,22 +227,6 @@ void DialogBlocking(const std::string& msg)

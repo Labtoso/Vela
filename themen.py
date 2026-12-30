@@ -1598,15 +1598,26 @@ def about(t, original=False):
             "Außerdem", "hekate, Startbilder, Update-Programm, Ultrahand mit bewegtem Hintergrund und Sphaira."]
 
 
-def _hekate_picture(name):
+PREVIEW = (860, 484)  # so groß zeigt die App die Startseite von hekate
+
+
+def _hekate_preview(name):
+    """Erstes Bild und Bewegung der Startseite für die App, verkleinert und mit weniger Farben."""
     t = next(t for t in KOMPLETT + HEKATE if t.name == name)
-    c = Canvas(back=t.bg)
-    c.k = 0.13
-    t.home(c, t)
-    return name, encoded(c.finish().convert("RGB").resize((960, 540), Image.LANCZOS), "JPEG", quality=88, subsampling=0)
+    seconds, rate, colors = MOTION[name]
+    count = seconds * rate
+    first, moving = bewegung.pack(lambda n: _moment((name, n / count)).convert("RGB").resize(PREVIEW, Image.LANCZOS), count,
+                                  [rgb(t.bg), rgb(t.text), rgb(t.accent)], min(colors, 64), 1000 // rate)
+    box = io.BytesIO()
+    with zipfile.ZipFile(box, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for path, data in (("bild.png", encoded(first, "PNG")), ("home.anim", moving)):
+            info = zipfile.ZipInfo(path, (2026, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, data)
+    return name, encoded(first, "JPEG", quality=92, subsampling=0), box.getvalue()
 
 
-def app_files():
+def app_files(previews=True):
     """Bilder, Töne und Themes, die die App Vela Themes mitbringt."""
     nothing = (1, 0, 0, 0, 1, 0, 0)
     rows = [(t.name, t.title, "komplett", t.bg, t.text, t.hint, t.accent, t.on_accent, DRIFT[t.name]) for t in KOMPLETT]
@@ -1630,9 +1641,10 @@ def app_files():
     for t in KOMPLETT + HEKATE:
         files[f"{t.name}.txt"] = "\n".join(about(t)).encode()
     files[f"{ORIGINAL}.txt"] = "\n".join(about(None, original=True)).encode()
-    with ProcessPoolExecutor(min(4, os.cpu_count())) as workers:
-        for name, data in workers.map(_hekate_picture, [t.name for t in KOMPLETT + HEKATE]):
-            files[f"{name}_hekate.jpg"] = data
+    if previews:
+        with ProcessPoolExecutor(min(4, os.cpu_count())) as workers:
+            for name, still, moving in workers.map(_hekate_preview, [t.name for t in KOMPLETT + HEKATE]):
+                files[f"{name}_hekate.jpg"], files[f"{name}_hekate.zip"] = still, moving
     c = Canvas(256, 256, back=0)
     for i, t in enumerate(KOMPLETT[1:]):
         c.rect(i % 2 * 128, i // 2 * 128, 128, 128, fill=t.bg)
@@ -1721,7 +1733,7 @@ def _build(job):
 
 def home_source(name):
     """Woraus der Dienst vela-home das HOME-Menü eines Themes herstellt, dieselben Dateien wie in der App."""
-    return {path: data for path, data in app_files().items()
+    return {path: data for path, data in app_files(previews=False).items()
             if path == "stand" or path.startswith(f"klang/{name}/") or path.startswith(f"{name}_") and path.endswith(".nxtheme")}
 
 

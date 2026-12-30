@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../UI/UI.hpp"
+#include "Bewegung.hpp"
 #include "Leben.hpp"
 
 // Shows the themes of the package, explains them and switches all of their parts at once: home menu, hekate,
@@ -36,6 +37,8 @@ class VelaPage : public IPage
 		};
 
 		std::vector<Look> Looks;
+		std::unique_ptr<Bewegung> Moving; // hekate's home page of the selected theme.
+		double MoveAt = 0; // When to load it, so that nobody waits while scrolling through the list.
 		size_t Selected = 0, Shown = Home;
 		int Kind = 0; // Which of the three home menus.
 		bool Sounds = true, Done = false, Loaded = false;
