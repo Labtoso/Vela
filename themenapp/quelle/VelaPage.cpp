@@ -484,6 +484,8 @@ void VelaPage::Apply()
 			const auto tried = std::format("{} {} {} {} fertig", Firmware(), look.Name, Kinds[Kind], Stand);
 			fs::CreateDirectory(Root + "home");
 			fs::WriteFile(Root + "home/versuch", { reinterpret_cast<const u8*>(tried.data()), tried.size() });
+			const std::string state = original ? "fremd" : "eigen " + Firmware();
+			fs::WriteFile(Root + "home/zustand", { reinterpret_cast<const u8*>(state.data()), state.size() });
 
 			// Ultrahand and Sphaira.
 			const std::string own = SD_PREFIX "/config/ultrahand/";

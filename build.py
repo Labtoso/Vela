@@ -489,7 +489,7 @@ def seal(data):
     return data[:-2] + len(note).to_bytes(2, "little") + note
 
 
-def pack(path, skip=()):
+def pack(path, skip=(), extra=()):
     path.unlink(missing_ok=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for file in sorted(SD.rglob("*")):
@@ -505,6 +505,8 @@ def pack(path, skip=()):
             info = zipfile.ZipInfo(file.relative_to(SD).as_posix(), ZIP_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, file.read_bytes())
+        for name in extra:
+            archive.writestr(zipfile.ZipInfo(name, ZIP_TIME), b"")
     path.write_bytes(seal(path.read_bytes()))
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     path.with_suffix(".zip.sha256").write_text(f"{digest}  {path.name}\n")
@@ -549,8 +551,9 @@ def main():
     except (BuildError, ValueError) as error:
         sys.exit(f"Fehler: {error}")
     archive = DIST / f"{name}.zip"
+    # An der letzten Datei erkennt der Dienst vela-home, dass es keine erste Installation ist.
     with ThreadPoolExecutor() as workers:
-        list(workers.map(pack, (archive, DIST / f"{name}-Update.zip"), ((), PERSONAL)))
+        list(workers.map(pack, (archive, DIST / f"{name}-Update.zip"), ((), PERSONAL), ((), ("config/vela/home/update",))))
     hint = HINT
     needed = fetch(HOC_VERSION.format(versions["Horizon OC"])).decode().strip()
     if needed != versions["Atmosphère"]:

@@ -159,6 +159,32 @@ for exfat in [n for n, form in enumerate(("fat32", "exfat")) if not ONLY or form
     assert "config/nur.ini" not in found
     print("Theme ok", flush=True)
 
+    # Was der Nutzer in hekate selbst ausgetauscht oder entfernt hat, bleibt. Der Rest kommt neu, auch nach einem Stromausfall.
+    look = {f"bootloader/res/{n}": rng.randbytes(9000) for n in ("background.bmp", "theme.ini", "home.anim", "icon.bmp")} | {"bootloader/bootlogo.bmp": rng.randbytes(9000)}
+    fresh = {k: rng.randbytes(9100) for k in look} | {"bootloader/res/ganz_neu.bmp": b"N"}
+    for name in ("vela", "rot"):
+        place = "config/vela/hekate/rot/" if name == "rot" else "config/vela/themes/vela/"
+        chosen = {k: v[::-1] for k, v in look.items()} if name == "rot" else look
+        before = {**start, **look, **chosen, "config/vela/einstellungen.ini": old["config/vela/einstellungen.ini"] + f"theme=vela\nhekate={'rot' if name == 'rot' else 'komplett'}\n",
+                  **{f"config/vela/themes/vela/{k}": v for k, v in look.items()}, **{place + k: v for k, v in chosen.items()},
+                  "config/vela/update.zip": package({**new, **fresh, **{f"config/vela/themes/vela/{k}": v for k, v in fresh.items()}})}
+        after = {**fresh, **(chosen if name == "rot" else {})}
+        for mine in ({}, {"bootloader/res/background.bmp": b"MEIN BILD", "bootloader/res/theme.ini": None}):
+            files = {k: v for k, v in {**before, **mine}.items() if v is not None}
+            want = {**after, **mine}
+            card(files, exfat)
+            original = IMAGE.read_bytes()
+            for attempt in range(12):
+                IMAGE.write_bytes(original)
+                if attempt:
+                    subprocess.run([TEST, IMAGE, "run", "a-", str(rng.randint(1, 6500))], capture_output=True)
+                if "config/vela/update.zip" in content():
+                    call("run", "a-")
+                found = content()
+                for path, data in want.items():
+                    assert found.get(path) == (None if data is None else (len(data), digest(data))), (name, mine.keys(), attempt, path)
+    print("Eigenes Aussehen von hekate bleibt", flush=True)
+
     own = MENU.replace("[CFW-EmuMMC]", "[Mein Name]")
     card({**start, "bootloader/hekate_ipl.ini": own + ENTRY + "\n[Danach]\npayload=x.bin\n", "config/vela/eigene_eintraege": ""}, exfat)
     call("run", "a-")

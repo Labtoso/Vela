@@ -30,7 +30,7 @@ static void _pause()
 static u32 _u16(const u8 *p) { return p[0] | p[1] << 8; }
 static u32 _u32(const u8 *p) { return _u16(p) | _u16(p + 2) << 16; }
 
-static u32 _crc(const u8 *data, u32 size)
+static u32 _crc_add(u32 crc, const u8 *data, u32 size)
 {
 	if (!_crc_table[0][1])
 	{
@@ -46,7 +46,6 @@ static u32 _crc(const u8 *data, u32 size)
 				_crc_table[t][i] = _crc_table[t - 1][i] >> 8 ^ _crc_table[0][_crc_table[t - 1][i] & 0xFF];
 	}
 
-	u32 crc = ~0u;
 	for (; size && ((size_t)data & 3); size--)
 		crc = crc >> 8 ^ _crc_table[0][(crc ^ *data++) & 0xFF];
 	for (; size >= 4; size -= 4, data += 4)
@@ -56,7 +55,12 @@ static u32 _crc(const u8 *data, u32 size)
 	}
 	while (size--)
 		crc = crc >> 8 ^ _crc_table[0][(crc ^ *data++) & 0xFF];
-	return ~crc;
+	return crc;
+}
+
+static u32 _crc(const u8 *data, u32 size)
+{
+	return ~_crc_add(~0u, data, size);
 }
 
 static bool _parse_hex(const char *text, u32 *value)
@@ -269,6 +273,125 @@ static bool _same_file(const entry_t *entry, u8 *buffer)
 	return same;
 }
 
+static bool _file_crc(const char *path, u32 *size, u32 *crc)
+{
+	FIL file;
+	UINT got = 0;
+	if (f_open(&file, path, FA_READ) != FR_OK)
+		return false;
+	u8 *buffer = malloc(PIECE);
+	bool ok = true;
+	*size = f_size(&file);
+	*crc = ~0u;
+	for (u32 done = 0; ok && done < *size; done += got)
+	{
+		u32 piece = MIN(*size - done, PIECE);
+		ok = f_read(&file, buffer, piece, &got) == FR_OK && got == piece;
+		if (ok)
+			*crc = _crc_add(*crc, buffer, piece);
+		_pause();
+	}
+	*crc = ~*crc;
+	free(buffer);
+	f_close(&file);
+	return ok;
+}
+
+// Files of hekate's look that the user has replaced or taken away. They stay that way.
+static char _own_look[64][64];
+static u32 _own_count;
+
+static bool _is_own(const char *path)
+{
+	for (u32 i = 0; i < _own_count; i++)
+		if (!strcmp(_own_look[i], path))
+			return true;
+	return false;
+}
+
+// The themes on the card that hekate's look can come from, the one that counts first.
+static u32 _look_sources(char sources[3][270])
+{
+	u32 count = 0;
+	if (theme_folder("hekate", HEKATE_THEMES, sources[count]))
+		count++;
+	if (theme_folder("hekate", THEMES, sources[count]))
+		count++;
+	if (theme_folder("theme", THEMES, sources[count]))
+		count++;
+	return count;
+}
+
+// A file belongs to the user if it is neither the one of a selected theme nor the one of this package.
+// The latter is there if an earlier try was interrupted, and so is the file that was about to replace it.
+static void _check_look(const package_t *package, const char *path, char sources[3][270], u32 count, bool any)
+{
+	char other[270];
+	entry_t entry;
+	u32 size, crc, other_size, other_crc;
+
+	if (_is_own(path) || strlen(path) >= sizeof(_own_look[0]) || _own_count == ARRAY_SIZE(_own_look))
+		return;
+	strcpy(other, path);
+	strcat(other, ".neu");
+	if (file_exists(other))
+		return;
+	if (file_exists(path))
+	{
+		if (!_file_crc(path, &size, &crc))
+			return;
+		if (package_find(package, path, &entry) && entry.size == size && entry.crc == crc)
+			return;
+		for (u32 i = 0; i < count; i++)
+		{
+			strcpy(other, sources[i]);
+			strcat(other, "/");
+			strcat(other, path);
+			if (_file_crc(other, &other_size, &other_crc) && other_size == size && other_crc == crc)
+				return;
+		}
+	}
+	else if (!any)
+		return;
+	strcpy(_own_look[_own_count++], path);
+}
+
+static void _find_own_look(const package_t *package)
+{
+	static const char *folders[] = { "bootloader/res", "bootloader" };
+	char sources[3][270], folder[270], path[270];
+	u32 count = _look_sources(sources);
+	bool any = false;
+	DIR dir;
+	FILINFO info;
+
+	_own_count = 0;
+	// If nothing of the look is there at all, it is not a choice but a card that was cleared.
+	for (u32 check = 0; check < 2; check++)
+		for (u32 i = 0; i < count; i++)
+			for (u32 f = 0; f < ARRAY_SIZE(folders); f++)
+			{
+				strcpy(folder, sources[i]);
+				strcat(folder, "/");
+				strcat(folder, folders[f]);
+				if (f_opendir(&dir, folder) != FR_OK)
+					continue;
+				while (f_readdir(&dir, &info) == FR_OK && info.fname[0])
+				{
+					if (info.fattrib & AM_DIR || strlen(info.fname) > 64)
+						continue;
+					strcpy(path, folders[f]);
+					strcat(path, "/");
+					strcat(path, info.fname);
+					if (check)
+						_check_look(package, path, sources, count, any);
+					else
+						any |= file_exists(path);
+				}
+				f_closedir(&dir);
+			}
+}
+
 static void _make_folders(char *path)
 {
 	for (char *slash = strchr(path, '/'); slash; slash = strchr(slash + 1, '/'))
@@ -309,6 +432,7 @@ install_result_t package_install(const package_t *package, progress_t progress, 
 	}
 	u8 *buffer = malloc(capacity + 1);
 	bool own_entries = file_exists(OWN_ENTRIES);
+	_find_own_look(package);
 
 	install_result_t result = INSTALL_OK;
 	for (u32 last = 0; last < 2 && result == INSTALL_OK; last++)
@@ -323,7 +447,9 @@ install_result_t package_install(const package_t *package, progress_t progress, 
 			u32 percent = (u64)done * 100 / package->total;
 			if (percent != shown)
 				progress(shown = percent, entry.name);
-			if (!own_entries || !file_exists(entry.name) || (!last && strncmp(entry.name, MENU_FOLDER, strlen(MENU_FOLDER))))
+			if (_is_own(entry.name))
+				result = INSTALL_OK;
+			else if (!own_entries || !file_exists(entry.name) || (!last && strncmp(entry.name, MENU_FOLDER, strlen(MENU_FOLDER))))
 				result = _install_entry(&entry, buffer, capacity);
 			if (result != INSTALL_OK)
 				strcpy(failed, entry.name);
@@ -458,7 +584,7 @@ static void _copy_over(char *folder, u32 root)
 			f_mkdir(folder + root);
 			_copy_over(folder, root);
 		}
-		else
+		else if (!_is_own(folder + root))
 			_copy_file(folder, folder + root);
 		folder[length] = 0;
 	}

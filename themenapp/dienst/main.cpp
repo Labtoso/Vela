@@ -1,7 +1,8 @@
 // vela-home: puts the chosen theme on the home menu without anyone opening the app.
-// It runs once at every start of the system, looks whether something is missing and leaves. Only when the
-// home menu has no theme yet, for example after the installation or a firmware update, it makes the files
-// in the background. They show from the next start on. The home menu never waits for it.
+// It runs once at every start of the system, looks whether something is to be done and leaves. It makes the
+// files in the background after the first installation, and again after a firmware update if the theme from
+// Vela Themes was in use until then. They show from the next start on. The home menu never waits for it.
+// Whatever else the user puts on the home menu, or takes from it, stays that way.
 #include <switch.h>
 
 #include <ctime>
@@ -73,7 +74,15 @@ namespace
 {
 	const std::string Root = SD_PREFIX "/config/vela/";
 	const std::string Attempt = Root + "home/versuch";
-	const std::string Menu = SD_PREFIX "/atmosphere/contents/0100000000001000/romfs";
+	const std::string Menu = SD_PREFIX "/atmosphere/contents/0100000000001000/romfs/lyt/ResidentMenu.szs";
+	// What this service knows about the home menu:
+	//   (no file)      nothing yet, first start after the installation
+	//   neu            hekate has removed broken files of an earlier version, make them again
+	//   eigen <fw>     the theme from Vela Themes, made for this firmware
+	//   fremd          the user's own choice
+	const std::string State = Root + "home/zustand";
+	// Only an update brings this file.
+	const std::string Updated = Root + "home/update";
 	const std::vector<std::string> Titles = { "0100000000001000", "0100000000001007", "0100000000001013" };
 
 	std::string Log;
@@ -142,11 +151,44 @@ namespace
 		std::filesystem::rename(path + ".tmp", path + ".notify");
 	}
 
+	// Whether the home menu shows the files that were made from this theme.
+	bool Ours(const std::string& firmware, const std::string& name)
+	{
+		std::error_code error;
+		const auto own = std::filesystem::file_size(Root + "home/" + firmware + "/" + name + "/contents/0100000000001000/romfs/lyt/ResidentMenu.szs", error);
+		if (error)
+			return false;
+		return own == std::filesystem::file_size(Menu, error) && !error;
+	}
+
+	void Remember(const std::string& before, const std::string& now)
+	{
+		if (now != before)
+			WriteText(State, now);
+	}
+
 	void Work()
 	{
 		const auto settings = ReadText(Root + "einstellungen.ini");
 		const auto name = Setting(settings, "theme"), source = Root + "home/quelle/" + name + "/";
-		if (name.empty() || name == "original" || fs::Exists(Menu + "/lyt/ResidentMenu.szs") || !fs::Exists(source + "stand"))
+		const auto version = std::format("{}.{}.{}", hos::Version.major, hos::Version.minor, hos::Version.micro);
+		const auto state = ReadText(State), now = "eigen " + version;
+
+		if (name.empty() || name == "original")
+			return Remember(state, "fremd");
+		if (fs::Exists(Menu))
+		{
+			if (Ours(version, name))
+				Remember(state, now);
+			// After a firmware update another service takes the old files away, maybe only after this look.
+			else if (!state.starts_with("eigen ") || !Ours(state.substr(6), name))
+				Remember(state, "fremd");
+			return;
+		}
+		// The theme is gone although the firmware is the same: The user or hekate has switched it off.
+		if (state == "fremd" || state == now || (state.empty() && fs::Exists(Updated)))
+			return Remember(state, "fremd");
+		if (!fs::Exists(source + "stand"))
 			return;
 
 		HomeWahl wahl{ name, name, "treibend", ReadText(source + "stand") };
@@ -154,7 +196,6 @@ namespace
 
 		// The same try at most twice, and never again once it went through. A theme that hekate switched off
 		// after a crash therefore stays off.
-		const auto version = std::format("{}.{}.{}", hos::Version.major, hos::Version.minor, hos::Version.micro);
 		const auto key = std::format("{} {} {} {}", version, wahl.Name, wahl.Kind, wahl.Stand);
 		const auto before = ReadText(Attempt);
 		if (before == key + " fertig" || before == key + " 2")
@@ -187,6 +228,7 @@ namespace
 			std::filesystem::rename(to + "/romfs_neu", to + "/romfs");
 		}
 		WriteText(Attempt, key + " fertig");
+		WriteText(State, now);
 		// The themes are dark and need the light text of the dark system design.
 		setsysSetColorSetId(ColorSetId_Dark);
 		Note("fertig");

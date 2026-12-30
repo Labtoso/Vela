@@ -42,7 +42,13 @@ Die Fassungen *Wie in hekate* und *Ohne Online* aus 1.9.0 bis 1.9.3 sind vorerst
 
 Vela enthält keine Dateien von Nintendo. Die Dateien für das HOME-Menü entstehen auf der Konsole.
 
-Nach der Installation und nach jedem Firmware-Update macht das der Dienst *vela-home* von allein: Der erste Start zeigt noch das Menü von Nintendo. Im Hintergrund entsteht dabei das Theme, Ultrahand meldet, wenn es bereit ist, und ab dem nächsten Start ist es zu sehen. Er nimmt das zuletzt gewählte Theme. Bei *Original* macht er nichts, ein schon vorhandenes Theme fasst er nicht an. Klappt es zweimal nicht, lässt er es bleiben. Was er getan hat, steht in `config/vela/home/protokoll.txt`. Mit der App geht es jederzeit auch von Hand.
+Das Theme Vela schaltet sich nur einmal von allein ein, nach der ersten Installation. Das macht der Dienst *vela-home*: Der erste Start zeigt noch das Menü von Nintendo, im Hintergrund entsteht das Theme, Ultrahand meldet, wenn es bereit ist, und ab dem nächsten Start ist es zu sehen. Danach gilt, was du selbst wählst:
+
+- Ein Theme aus Vela Themes, von Themezer oder gar keines bleibt so, auch nach Updates von Vela.
+- Lief beim Firmware-Update ein Theme aus Vela Themes, stellt der Dienst dasselbe für die neue Firmware noch einmal her. Fremde Themes fasst er nicht an.
+- In hekate bleiben Hintergrund, Symbole, Startbild und andere Dateien in `bootloader/res`, die du ausgetauscht oder gelöscht hast. Ein Update erneuert nur, was noch zum gewählten Theme gehört. Schaltest du in Vela Themes ein Theme ein, ersetzt es deine Dateien wieder.
+
+Klappt es zweimal nicht, lässt der Dienst es bleiben. Was er getan hat, steht in `config/vela/home/protokoll.txt`.
 
 Stürzt das HOME-Menü oder eine seiner Seiten ab, die Konsole über hekate starten. hekate erkennt den Absturz, schaltet dort das Theme aus und meldet es.
 

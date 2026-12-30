@@ -2481,7 +2481,7 @@ new file mode 100644
 index 0000000..83dc498
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/rescue.c
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,183 @@
 +/*
 + * Way out when the home menu does not survive its theme, for example after a system update.
 + * Atmosphere leaves a crash report. If it is newer than the theme, the theme is set aside.
@@ -2555,29 +2555,82 @@ index 0000000..83dc498
 +}
 +
 +// The layouts of Vela 1.9.0 to 1.9.3 crashed the home menu. Their files stay on the card after an update,
-+// so they are set aside once. Only these versions left one of the two traces below.
++// so they are set aside once and the service vela-home makes new ones. The theme must be the one that was
++// made from Vela: The first letter of "fertig" is the version of the theme, the size tells whether it is in use.
++static bool _is_broken(const char *folder, u32 used)
++{
++	char path[256], version = 0;
++	DIR dir;
++	FILINFO theme, info;
++	FIL fp;
++	UINT size = 0;
++
++	if (f_findfirst(&dir, &theme, folder, "*") != FR_OK)
++		return false;
++
++	bool broken = false;
++	while (theme.fname[0] && !broken)
++	{
++		if (theme.fattrib & AM_DIR && strlen(folder) + strlen(theme.fname) < 160)
++		{
++			s_printf(path, "%s/%s/fertig", folder, theme.fname);
++			if (f_open(&fp, path, FA_READ) == FR_OK)
++			{
++				f_read(&fp, &version, 1, &size);
++				f_close(&fp);
++				s_printf(path, "%s/%s/contents/0100000000001000/romfs/lyt/ResidentMenu.szs", folder, theme.fname);
++				broken = size == 1 && version == '2' && f_stat(path, &info) == FR_OK && info.fsize == used;
++			}
++		}
++		if (f_findnext(&dir, &theme) != FR_OK)
++			break;
++	}
++	f_closedir(&dir);
++
++	return broken;
++}
++
 +static void _drop_broken()
 +{
 +	static const char done[] = "config/vela/home/ab194";
-+	char text[1024];
-+	FIL fp;
-+	UINT size = 0;
++	char path[128];
++	bool broken = false;
++	DIR dir;
++	FILINFO menu, firmware;
 +
 +	if (f_stat(done, NULL) == FR_OK || f_stat("config/vela/home", NULL) != FR_OK)
 +		return;
 +
-+	if (f_open(&fp, "config/vela/einstellungen.ini", FA_READ) == FR_OK)
++	// After a crash it can already be set aside.
++	bool found = f_stat(_themed[0].layout, &menu) == FR_OK;
++	for (u32 i = 0; i < 10 && !found; i++)
 +	{
-+		if (f_read(&fp, text, sizeof(text) - 1, &size) != FR_OK)
-+			size = 0;
-+		f_close(&fp);
++		s_printf(path, "%s_aus%d/lyt/ResidentMenu.szs", _themed[0].folder, i);
++		found = f_stat(path, &menu) == FR_OK;
 +	}
-+	text[size] = 0;
 +
-+	if (f_stat("config/vela/home/versuch", NULL) == FR_OK || strstr(text, "fassung="))
++	if (found && f_findfirst(&dir, &firmware, "config/vela/home", "*") == FR_OK)
++	{
++		while (firmware.fname[0] && !broken)
++		{
++			if (firmware.fattrib & AM_DIR && strlen(firmware.fname) < 64)
++			{
++				s_printf(path, "config/vela/home/%s", firmware.fname);
++				broken = _is_broken(path, menu.fsize);
++			}
++			if (f_findnext(&dir, &firmware) != FR_OK)
++				break;
++		}
++		f_closedir(&dir);
++	}
++
++	if (broken)
++	{
 +		for (u32 i = 0; i < ARRAY_SIZE(_themed); i++)
 +			if (f_stat(_themed[i].folder, NULL) == FR_OK)
 +				_set_aside(_themed[i].folder);
++		sd_save_to_file("neu", 3, "config/vela/home/zustand");
++	}
 +
 +	sd_save_to_file("1", 1, done);
 +}
