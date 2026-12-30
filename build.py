@@ -256,17 +256,22 @@ def finish(name, version, repo):
     for path in ("payload.bin", "bootloader/update.bin", "atmosphere/reboot_payload.bin"):
         put(path, payload)
 
-    # Nyx mit dem zusätzlichen Knopf Tools, gebaut von nyx/bauen.sh aus derselben hekate-Version.
+    # Vorlage für "Restore Originals" in hekate, falls jemand die Einträge von Vela löscht.
+    originals = SD / "config/vela/boot_defaults"
+    shutil.copytree(SD / "bootloader/ini", originals / "ini")
+    shutil.copyfile(SD / "bootloader/hekate_ipl.ini", originals / "hekate_ipl.ini")
+
+    # Nyx mit dem Knopf Tools und der Verwaltung der Boot-Einträge, gebaut von nyx/bauen.sh aus derselben hekate-Version.
     nyx = DIST / "nyx.bin"
     if nyx.exists():
         data = nyx.read_bytes()
-        if data[0x98:0x9C] != b"GCTC" or len(data) < 0x40000 or b" Tools\0" not in data:
+        if data[0x98:0x9C] != b"GCTC" or len(data) < 0x40000 or b" Tools\0" not in data or b"To More Configs\0" not in data:
             raise BuildError("dist/nyx.bin ist unvollständig")
         put("bootloader/sys/nyx.bin", data)
     elif os.environ.get("GITHUB_ACTIONS"):
         raise BuildError("dist/nyx.bin fehlt")
     else:
-        print("  Hinweis: dist/nyx.bin fehlt, das Pack enthält das Menü ohne den Knopf Tools.")
+        print("  Hinweis: dist/nyx.bin fehlt, das Pack enthält das unveränderte Menü von hekate.")
 
     # Der Installer spielt ein geladenes Update ein und startet hekate. Ultrahand und der
     # AIO-Switch-Updater bringen je ein eigenes Programm mit, das hier ersetzt wird.
