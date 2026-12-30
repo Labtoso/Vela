@@ -2,7 +2,7 @@ name: Pack bauen
 
 on:
   push:
-    branches: [main]
+    branches: [main, "bau/**"]    # bau/** baut nur, veröffentlicht wird allein von main
     paths-ignore:
       - "**.md"
       - versions.json
@@ -20,22 +20,29 @@ permissions:
   contents: write
 
 concurrency:
-  group: pack
+  group: pack-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  GITHUB_TOKEN: ${{ github.token }}
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
-  build:
+  stand:
+    name: Versionen prüfen
     runs-on: ubuntu-latest
-    env:
-      GITHUB_TOKEN: ${{ github.token }}
-      GH_TOKEN: ${{ github.token }}
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+      version: ${{ steps.nummer.outputs.version }}
+      hekate: ${{ steps.check.outputs.hekate }}
+      ultrahand: ${{ steps.check.outputs.ultrahand }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+          cache: pip
       - run: pip install -r requirements.txt
-
       - name: Auf neue Versionen prüfen
         id: check
         run: |
@@ -45,75 +52,222 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-
+          echo "hekate=$(jq -r '."hekate + Nyx"' dist/versions.json)" >> "$GITHUB_OUTPUT"
+          echo "ultrahand=$(jq -r .Ultrahand dist/versions.json)" >> "$GITHUB_OUTPUT"
       - name: Versionsnummer festlegen
-        if: steps.check.outputs.changed == 'true'
+        id: nummer
         run: |
           series=$(python -c 'import tomllib; print(tomllib.load(open("pack.toml", "rb"))["pack"]["version"])')
           last=$(git ls-remote --tags --refs origin "refs/tags/$series.*" | sed 's|.*/||' \
             | awk -F. 'NF == 3 && $3 ~ /^[0-9]+$/ { print $3 }' | sort -n | tail -1)
-          version=$series.$(( ${last:--1} + 1 ))
-          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "version=$series.$(( ${last:--1} + 1 ))" >> "$GITHUB_OUTPUT"
 
-      - name: Listen für den Downloader
-        if: steps.check.outputs.changed == 'true'
+  # Jedes Programm wird nur neu gebaut, wenn sich sein Ordner oder seine Version geändert hat.
+  # Neu erzwingen, etwa für ein neueres devkitPro: STUFE im Schlüssel hochzählen.
+  teile:
+    name: ${{ matrix.name }}
+    needs: stand
+    if: needs.stand.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false    # fertige Teile sollen auch dann in den Vorrat, wenn ein anderer scheitert
+      matrix:
+        include:
+          - name: Menü von hekate
+            teil: nyx
+            befehl: bash nyx/bauen.sh "$HEKATE"
+            quellen: nyx/**
+            ergebnis: |
+              dist/nyx.bin
+              dist/OFW.bin
+          - name: Installer
+            teil: update
+            befehl: bash update/bauen.sh
+            quellen: |
+              update/bauen.sh
+              update/bildschirm.patch
+              update/quelle/**
+            ergebnis: dist/update.bin
+          - name: Vela Repair
+            teil: repair
+            befehl: bash repair/bauen.sh
+            quellen: repair/**
+            ergebnis: dist/Vela-Repair.bin
+          - name: Ultrahand
+            teil: ultrahand
+            befehl: bash ultrahand/bauen.sh "$ULTRAHAND"
+            quellen: ultrahand/**
+            ergebnis: dist/ovlmenu.ovl
+          - name: Cheat-Menü
+            teil: cheatmenu
+            befehl: bash cheatmenu/bauen.sh "$ULTRAHAND"
+            quellen: |
+              cheatmenu/**
+              !cheatmenu/test/**
+            ergebnis: dist/Vela-Cheats.ovl
+          - name: Cheats Updater
+            teil: cheatsupdater
+            befehl: bash cheatsupdater/bauen.sh
+            quellen: cheatsupdater/**
+            ergebnis: dist/Cheats-Updater.nro
+          - name: App für die Themes
+            teil: themenapp
+            befehl: pip install -r requirements.txt && bash themenapp/bauen.sh
+            quellen: |
+              themenapp/**
+              assets/**
+              aufnahmen/**
+              requirements.txt
+              *.py
+              !build.py
+              !cheats.py
+              !downloader.py
+              !mirror.py
+            ergebnis: |
+              dist/Vela-Themes.nro
+              dist/vela-home.nsp
+          - name: Bilder der Themes
+            teil: vorrat
+            befehl: pip install -r requirements.txt && python themen.py --vorrat
+            quellen: |
+              assets/**
+              requirements.txt
+              *.py
+              !build.py
+              !cheats.py
+              !downloader.py
+              !mirror.py
+            ergebnis: dist/vorrat
+          - name: Installer prüfen (FAT32)
+            teil: probe-fat32
+            befehl: pip install -r requirements.txt && sudo apt-get install -y -q dosfstools exfatprogs && bash update/test/pruefen.sh fat32 && touch dist/probe-fat32
+            quellen: &probe |
+              update/**
+              assets/**
+              requirements.txt
+              build.py
+              bewegung.py
+              design.py
+              sd/bootloader/hekate_ipl.ini
+            ergebnis: dist/probe-fat32
+          - name: Installer prüfen (exFAT)
+            teil: probe-exfat
+            befehl: pip install -r requirements.txt && sudo apt-get install -y -q dosfstools exfatprogs && bash update/test/pruefen.sh exfat && touch dist/probe-exfat
+            quellen: *probe
+            ergebnis: dist/probe-exfat
+    env:
+      STUFE: 1
+      HEKATE: ${{ needs.stand.outputs.hekate }}
+      ULTRAHAND: ${{ needs.stand.outputs.ultrahand }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: vorrat
+        with:
+          path: ${{ matrix.ergebnis }}
+          key: ${{ matrix.teil }}-${{ env.STUFE }}-${{ matrix.teil == 'nyx' && env.HEKATE || '' }}${{ contains(fromJSON('["ultrahand", "cheatmenu"]'), matrix.teil) && env.ULTRAHAND || '' }}-${{ hashFiles(matrix.quellen) }}
+      - uses: actions/setup-python@v5
+        if: steps.vorrat.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Bauen
+        if: steps.vorrat.outputs.cache-hit != 'true'
+        run: mkdir -p dist && ${{ matrix.befehl }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teil-${{ matrix.teil }}
+          # Die zweite Zeile gibt es nie. Sie sorgt dafür, dass Pfade im Artefakt immer ab dist/ zählen.
+          path: |
+            ${{ matrix.ergebnis }}
+            dist/${{ matrix.teil }}.leer
+          if-no-files-found: warn    # passt der Patch für Ultrahand nicht, nimmt build.py das Original
+          compression-level: 1
+          retention-days: 3
+
+  cheats:
+    name: Cheats
+    needs: stand
+    if: needs.stand.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python cheats.py
+      - run: cheatmenu/test/pruefen.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teil-cheats
+          path: |
+            dist/cheats.vdb
+            dist/cheats.json
+          retention-days: 3
+
+  listen:
+    name: Listen für den Downloader
+    needs: stand
+    if: needs.stand.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.stand.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python downloader.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: listen
+          path: downloader
+          retention-days: 3
+
+  pack:
+    name: Pack
+    needs: [stand, teile, cheats, listen]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.stand.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: teil-*
+          path: teile
+      - uses: actions/download-artifact@v4
+        with:
+          name: listen
+          path: downloader
+      - name: Teile einsortieren
         run: |
-          python downloader.py
+          mkdir -p dist
+          cp -r teile/*/. dist/
+          rm -r teile
           cp downloader/{updater,changelog,stand}.ini dist/
-
-      - name: Menü von hekate bauen
-        if: steps.check.outputs.changed == 'true'
-        run: bash nyx/bauen.sh "$(python -c 'import json; print(json.load(open("dist/versions.json"))["hekate + Nyx"])')"
-
-      - name: Update-Bildschirm bauen
-        if: steps.check.outputs.changed == 'true'
-        run: bash update/bauen.sh
-
-      - name: Vela Repair bauen
-        if: steps.check.outputs.changed == 'true'
-        run: bash repair/bauen.sh
-
-      - name: Installer prüfen
-        if: steps.check.outputs.changed == 'true'
-        run: |
-          sudo apt-get install -y -q dosfstools exfatprogs
-          bash update/test/pruefen.sh
-
-      - name: Ultrahand bauen
-        if: steps.check.outputs.changed == 'true'
-        run: bash ultrahand/bauen.sh "$(python -c 'import json; print(json.load(open("dist/versions.json"))["Ultrahand"])')"
-
-      - name: Cheats zusammenstellen
-        if: steps.check.outputs.changed == 'true'
-        run: python cheats.py
-
-      - name: Cheat-Menü prüfen und bauen
-        if: steps.check.outputs.changed == 'true'
-        run: |
-          cheatmenu/test/pruefen.sh
-          bash cheatmenu/bauen.sh "$(python -c 'import json; print(json.load(open("dist/versions.json"))["Ultrahand"])')"
-
-      - name: Cheats Updater bauen
-        if: steps.check.outputs.changed == 'true'
-        run: bash cheatsupdater/bauen.sh
-
-      - name: App für die Themes bauen
-        if: steps.check.outputs.changed == 'true'
-        run: bash themenapp/bauen.sh
+          ls -l dist
 
       - name: Bauen
-        if: steps.check.outputs.changed == 'true'
         run: python build.py --version "$VERSION"
 
       - name: Inhalt auflisten
-        if: steps.check.outputs.changed == 'true'
         run: |
           cd dist/sd
           find . -maxdepth 4 -not -path './atmosphere/contents/0100*' | sort
           du -sh .
 
       - name: Versionsstand festhalten
-        if: steps.check.outputs.changed == 'true'
+        if: github.ref == 'refs/heads/main'
         run: |
           cp dist/versions.json versions.json
           git config user.name "github-actions[bot]"
@@ -122,7 +276,7 @@ jobs:
           git diff --cached --quiet || { git commit -m "Versionsstand $VERSION" && git checkout --quiet -- . && git pull --rebase && git push; }
 
       - name: Veröffentlichen
-        if: steps.check.outputs.changed == 'true'
+        if: github.ref == 'refs/heads/main'
         run: |
           gh release create "$VERSION" dist/*.zip dist/*.sha256 dist/Vela-Installer.bin dist/Cheats-Updater.nro dist/Vela-Themes.nro dist/{updater,changelog,stand}.ini \
             --target "$(git rev-parse HEAD)" --title "Vela $VERSION" --latest --notes-file dist/notes.md

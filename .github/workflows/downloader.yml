@@ -8,6 +8,7 @@ on:
     - cron: "47 5 * * *"
   workflow_run:
     workflows: ["Pack bauen", "Lager füllen"]
+    branches: [main]
     types: [completed]
   workflow_dispatch:
 

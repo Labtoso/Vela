@@ -1,4 +1,4 @@
-"""Prüft den Installer an nachgebauten SD-Karten. Aufruf: pruefen.py <testprogramm> <arbeitsordner>"""
+"""Prüft den Installer an nachgebauten SD-Karten. Aufruf: pruefen.py <testprogramm> <arbeitsordner> [fat32|exfat]"""
 import io, math, os, random, subprocess, sys, zipfile
 from pathlib import Path
 
@@ -97,7 +97,8 @@ wanted = {**new, "bootloader/nyx.ini": NYX, "config/vela/einstellungen.ini": old
           "bootloader/hekate_ipl.ini": MENU.replace("autoboot=0\n", "autoboot=1\n", 1),
           "atmosphere/config/system_settings.ini": new["atmosphere/config/system_settings.ini"].replace("0x0", "0x1")}
 
-for exfat in (0, 1):
+ONLY = sys.argv[3:]  # Ohne Angabe laufen beide Dateisysteme.
+for exfat in [n for n, form in enumerate(("fat32", "exfat")) if not ONLY or form in ONLY]:
     start = {**old, "config/vela/update.zip": zipped}
     card(start, exfat)
     call("run", "b")
@@ -178,6 +179,9 @@ for exfat in (0, 1):
         assert found[path] == (len(text.encode()), digest(text.encode())), path
     assert "bootloader/payloads/RepairNX.bin" not in found
     print("Vela Repair ok", flush=True)
+
+if ONLY == ["exfat"]:
+    sys.exit()
 
 # Volle Karte: Das Update bleibt liegen, die alten Dateien auch.
 full = {**old, "config/vela/update.zip": zipped, "fueller": bytes(56 << 20)}

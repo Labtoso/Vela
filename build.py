@@ -20,6 +20,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
 
 import design
@@ -216,6 +217,15 @@ def ultrahand_settings():
     put("config/vela/einstellungen.ini", b"[vela]\nautoboot=0\nautoboot_list=0\nusb30=u8!0x0\ncheats=u8!0x0\ntheme=vela\nhekate=komplett\n")
 
 
+def pack_theme(item):
+    theme, files = item
+    with zipfile.ZipFile(DIST / f"Theme-{theme}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for path, data in sorted(files.items()):
+            info = zipfile.ZipInfo(path, ZIP_TIME)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, data)
+
+
 def built(name, required=True):
     """Liest ein selbst gebautes Programm aus dist/. In der Action darf nur ein optionales fehlen."""
     path = DIST / name
@@ -328,12 +338,8 @@ def finish(name, version, repo):
     for path, data in looks.items():
         put(path, data)
     # Die App lädt jedes Theme für sich, sobald man es einschaltet.
-    for theme, files in single.items():
-        with zipfile.ZipFile(DIST / f"Theme-{theme}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-            for path, data in sorted(files.items()):
-                info = zipfile.ZipInfo(path, ZIP_TIME)
-                info.compress_type = zipfile.ZIP_DEFLATED
-                archive.writestr(info, data)
+    with ThreadPoolExecutor() as workers:
+        list(workers.map(pack_theme, single.items()))
     put("config/ultrahand/theme.ini", looks["config/ultrahand/themes/vela.ini"])
 
     # Die App stellt die Dateien für das HOME-Menü auf der Konsole her, gebaut von themenapp/bauen.sh.
@@ -543,8 +549,8 @@ def main():
     except (BuildError, ValueError) as error:
         sys.exit(f"Fehler: {error}")
     archive = DIST / f"{name}.zip"
-    pack(archive)
-    pack(DIST / f"{name}-Update.zip", PERSONAL)
+    with ThreadPoolExecutor() as workers:
+        list(workers.map(pack, (archive, DIST / f"{name}-Update.zip"), ((), PERSONAL)))
     hint = HINT
     needed = fetch(HOC_VERSION.format(versions["Horizon OC"])).decode().strip()
     if needed != versions["Atmosphère"]:
