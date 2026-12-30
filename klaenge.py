@@ -1,4 +1,4 @@
-"""Baut die Soundpacks: vier für Ultrahand und je eines für das HOME-Menü der fünf Komplett-Themes.
+"""Baut die Soundpacks: vier für Ultrahand und je eines für das HOME-Menü der Komplett-Themes.
 
 Grundlage sind die Aufnahmen in aufnahmen/, Herkunft und Lizenzen stehen in docs/SOUNDS.md. Hier werden sie
 nur gestimmt, abgedämpft und zusammengesetzt. "python klaenge.py" legt die Packs nach dist/klaenge/.
@@ -21,7 +21,11 @@ LOUDNESS = {"tick": -17, "hold": -22, "enter": -14, "exit": -15.5, "wall": -19, 
 # Dasselbe für das HOME-Menü: bewegen, Seite wechseln, wählen, zurück, Ende der Liste, Spiel starten,
 # Fenster öffnen, berühren, Taste, entsperren.
 HOME_LOUDNESS = {"fokus": -18, "seite": -18, "wahl": -15, "zurueck": -16, "rand": -18, "start": -14,
-                 "auf": -16, "tippen": -20, "taste": -16, "entsperrt": -14}
+                 "auf": -16, "tippen": -20, "taste": -16, "entsperrt": -14,
+                 # Symbole unten: erst der Wechsel auf ein Symbol, dann das Öffnen
+                 "symbol": -18, "neuigkeiten_kurz": -19, "album_kurz": -19, "shop_kurz": -19,
+                 "neuigkeiten": -15, "shop": -15, "album": -15, "controller": -15, "einstellungen": -15, "standby": -16,
+                 "online": -16, "karten": -15, "teilen": -16, "software": -16, "profil": -16}
 # Gemessene Tonhöhe der Aufnahmen in Hertz. note() nimmt die nächstgelegene und stimmt sie um.
 PITCH = {
     "marimba": {"F3": 349, "C4": 524, "G4": 783, "B4": 988, "C6": 2094},
@@ -142,9 +146,34 @@ PACKS = {
     },
 }
 
+
+def symbols(instrument, low, middle, high):
+    """Die Symbole unten im HOME-Menü: ein Geräusch, das zur Sache passt, dazu das Instrument des Themes."""
+    def tone(name, ms, at=0, gain=1.0):
+        return note(instrument, name, ms, at, gain)
+    return {
+        "symbol": [tone(middle, 60)],
+        "neuigkeiten_kurz": [hit("zeitung", 90)],
+        "album_kurz": [hit("kamera", 50)],
+        "shop_kurz": [hit("muenzen", 80)],
+        "neuigkeiten": [hit("zeitung", 190), tone(middle, 90, 70, 0.4), tone(high, 240, 140, 0.5)],
+        "shop": [hit("muenzen", 260), tone(middle, 70, 30, 0.45), tone(high, 300, 95, 0.6)],
+        "album": [hit("kamera", 190), tone(high, 200, 90, 0.3)],
+        "controller": [hit("schalter", 55), hit("schalter", 50, 80, 0.8, 1.25), tone(middle, 160, 80, 0.4)],
+        "einstellungen": [hit("ratsche", 220), tone(low, 200, 120, 0.4)],
+        "standby": [tone(high, 140), tone(middle, 180, 90, 0.8), tone(low, 420, 190, 0.7)],
+        "online": [tone(low, 90), tone(middle, 90, 60), tone(high, 260, 120)],
+        "karten": [hit("karte_zieht", 120), hit("karte_liegt", 130, 100), tone(high, 180, 110, 0.35)],
+        "teilen": [tone(middle, 80), tone(high, 110, 60), tone(middle, 80, 160), tone(high, 240, 220)],
+        "software": [hit("karten_faecher", 330), tone(middle, 220, 150, 0.4)],
+        "profil": [tone(middle, 120), tone(high, 260, 85)],
+    }
+
+
 THEMES = {
     # Vibraphon
     "vela": {
+        **symbols("vibraphon", "D5", "G5", "D6"),
         "fokus": [note("vibraphon", "C6", 60)],
         "seite": [note("vibraphon", "G5", 60), note("vibraphon", "C6", 80, 45)],
         "wahl": [note("vibraphon", "G5", 120), note("vibraphon", "D6", 300, 60)],
@@ -159,6 +188,7 @@ THEMES = {
     },
     # Elektrisches Klavier mit einem trockenen Klick davor
     "pulsar": {
+        **symbols("epiano", "E5", "B5", "E6"),
         "fokus": [hit("klick_3", 18)],
         "seite": [hit("klick_3", 18), hit("klick_2", 11, 50)],
         "wahl": [hit("klick_3", 18, 0, 0.6), note("epiano", "E5", 90), note("epiano", "B5", 220, 60)],
@@ -173,6 +203,7 @@ THEMES = {
     },
     # Holz und Kalimba
     "fjell": {
+        **symbols("kalimba", "D5", "G5", "B5"),
         "fokus": [hit("holzblock_leise", 45)],
         "seite": [hit("holzblock_leise", 45), hit("holzblock", 60, 60, 0.8)],
         "wahl": [hit("holzblock_leise", 40, 0, 0.4), note("kalimba", "G5", 320, 12)],
@@ -187,6 +218,7 @@ THEMES = {
     },
     # Harfe
     "iris": {
+        **symbols("harfe", "D5", "A5", "D6"),
         "fokus": [note("harfe", "E6", 65)],
         "seite": [note("harfe", "B5", 60), note("harfe", "E6", 80, 40)],
         "wahl": [note("harfe", "E5", 150), note("harfe", "B5", 350, 55)],
@@ -201,6 +233,7 @@ THEMES = {
     },
     # Balafon und Klanghölzer
     "mosaik": {
+        **symbols("balafon", "C5", "F5", "C6"),
         "fokus": [hit("klangholz", 40)],
         "seite": [hit("klangholz", 40), hit("klangholz_hoch", 50, 50)],
         "wahl": [note("balafon", "C5", 90), note("balafon", "F5", 220, 55)],
@@ -212,6 +245,21 @@ THEMES = {
         "tippen": [hit("klangholz_hoch", 28)],
         "taste": [hit("holzblock_hell", 60)],
         "entsperrt": [note("balafon", "F5", 110), note("balafon", "C6", 110, 80), note("balafon", "F6", 350, 160)],
+    },
+    # Runde Tropfen mit Marimba darunter, der Spielstart rastet ein wie ein Joy-Con
+    "zwei": {
+        **symbols("marimba", "E5", "A5", "E6"),
+        "fokus": [hit("tropfen_1", 45), note("marimba", "A5", 45, 0, 0.35)],
+        "seite": [hit("tropfen_4", 45), hit("tropfen_1", 50, 45)],
+        "wahl": [hit("tropfen_3", 60, 0, 0.7), note("marimba", "E5", 90), note("marimba", "B5", 200, 55)],
+        "zurueck": [hit("tropfen_4", 70, 0, 0.7, 0.85), note("marimba", "B5", 80), note("marimba", "E5", 180, 55)],
+        "rand": [hit("bong", 80)],
+        "start": [hit("schalter", 55), hit("leertaste", 63, 70, 0.8), note("marimba", "E5", 200, 75), note("marimba", "B5", 200, 150),
+                  note("marimba", "E6", 420, 225)],
+        "auf": [hit("tropfen_4", 60), hit("tropfen_3", 60, 45), note("marimba", "A5", 220, 60, 0.6)],
+        "tippen": [hit("tropfen_1", 28)],
+        "taste": [hit("tropfen_2", 80, ratio=1.15)],
+        "entsperrt": [hit("schalter", 50, 0, 0.7), note("marimba", "A5", 120, 60), note("marimba", "E6", 380, 140)],
     },
 }
 
@@ -266,7 +314,9 @@ def theme_files(theme):
     sounds = {sound: play(*hits) for sound, hits in THEMES[theme].items()}
     if set(sounds) != set(HOME_LOUDNESS):
         raise ValueError(f"Klänge für {theme}: {sorted(set(sounds) ^ set(HOME_LOUDNESS))}")
-    return {f"{sound}.wav": wav(finish(y, HOME_LOUDNESS[sound])) for sound, y in sorted(sounds.items())}
+    files = {f"{sound}.wav": wav(finish(y, HOME_LOUDNESS[sound])) for sound, y in sorted(sounds.items())}
+    # Die Lizenz der Kamera muss mit dabei sein.
+    return files | {"Kamera.txt": (RECORDINGS / "Kamera.txt").read_bytes()}
 
 
 if __name__ == "__main__":

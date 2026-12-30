@@ -9,6 +9,7 @@
 #include <cstring>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <vector>
@@ -215,6 +216,24 @@ namespace
 			std::string name(std::min<u32>(in.Get<u32>(text + 8), 96), '\0');
 			in.Read(u64(strings) + in.Get<u32>(text + 4), name.data(), name.size());
 			return name.substr(0, name.find('\0'));
+		}
+
+		// A sound that plays an entry of a wave file. Changing the entry makes it play another one.
+		struct Player
+		{
+			u32 File, Place, Entry, Tracks;
+		};
+
+		std::optional<Player> WavePlayer(u32 sound)
+		{
+			u32 at = Entry(in, sounds, sound);
+			if (!at)
+				return {};
+			auto detail = GetRef(in, at + 12);
+			if (detail.Id != 0x2202 || detail.Offset == None)
+				return {};
+			u32 place = at + detail.Offset;
+			return Player{ in.Get<u32>(at), place, in.Get<u32>(place), in.Get<u32>(place + 4) };
 		}
 
 		std::vector<WaveId> Waves(u32 sound)
@@ -766,10 +785,18 @@ namespace
 
 	// ---- which tone belongs to which sound ---------------------------------
 
-	// The first match wins, names are compared in lower case. Known so far from homebrew: SeBtnFocus,
-	// SeBtnDecide, SeNaviFocus, SeNaviDecide, SeFooterDecideFinish, SeKeyError, SeKeyErrorCursor,
-	// SeUnlockKeyZR, SeTouch, SeTouchUnfocus, SeSliderTickOver, SeSliderRelease.
+	// The first match wins, names are compared in lower case. The log lists all names of a firmware.
 	constexpr std::pair<const char*, const char*> Roles[] = {
+		// The icons at the bottom: moving onto them, then opening them (from the menu and the lock screen).
+		{ "newsbtnfocus", "neuigkeiten_kurz" }, { "albumbtnfocus", "album_kurz" }, { "shopbtnfocus", "shop_kurz" },
+		{ "nsobtnfocus", "symbol" }, { "appletbtnfocus", "symbol" }, { "appletgraybtnfocus", "symbol" },
+		{ "startupnews", "neuigkeiten" }, { "entnews", "neuigkeiten" }, { "startupshop", "shop" }, { "entshop", "shop" },
+		{ "startupalbum", "album" }, { "entalbum", "album" }, { "startupcontroller", "controller" }, { "entcontroller", "controller" },
+		{ "startupset", "einstellungen" }, { "entset", "einstellungen" }, { "startupsleep", "standby" },
+		{ "startupnso", "online" }, { "entnso", "online" }, { "startupvgc", "karten" }, { "entvgc", "karten" },
+		{ "startupsplay", "teilen" }, { "entsplay", "teilen" }, { "startupflc", "software" }, { "entflc", "software" },
+		{ "startupmypage", "profil" }, { "entmypage", "profil" },
+		{ "startupmenu", "auf" }, { "gameicondecide", "start" },
 		{ "error", "rand" }, { "limit", "rand" }, { "invalid", "rand" },
 		{ "unlockkey", "taste" }, { "unlock", "entsperrt" },
 		{ "finish", "zurueck" }, { "cancel", "zurueck" }, { "back", "zurueck" }, { "close", "zurueck" }, { "return", "zurueck" },
@@ -787,6 +814,82 @@ namespace
 			if (name.find(part) != std::string::npos)
 				return role;
 		return "";
+	}
+
+	// These share one wave with all other icons, so each needs a wave of its own. It comes from a sound
+	// that can play the same as its twin: the icon opened from the lock screen instead of the menu.
+	constexpr const char* OwnWave[] = { "SeNewsBtnFocus", "SeAlbumBtnFocus", "SeShopBtnFocus" };
+	constexpr std::pair<const char*, const char*> Twins[] = {
+		{ "EntShop", "StartupShop" }, { "EntAlbum", "StartupAlbum" }, { "EntSet", "StartupSet" },
+	};
+
+	struct Move
+	{
+		std::string Name, From;
+		WaveId Now, Next;
+		std::vector<std::pair<u32, u32>> Changes; // place and new entry
+	};
+
+	std::vector<Move> PlanMoves(Reader& in, Archive& archive)
+	{
+		std::map<std::string, u32> numbers;
+		std::map<u32, WaveId> single;
+		std::map<WaveId, u32> users;
+		for (u32 i = 0; i < archive.SoundCount; i++)
+			try
+			{
+				numbers.emplace(archive.Name(i), i);
+				auto waves = archive.Waves(i);
+				for (const auto& id : std::set<WaveId>(waves.begin(), waves.end()))
+					users[id]++;
+				if (waves.size() == 1)
+					single.emplace(i, waves[0]);
+			}
+			catch (const Broken&)
+			{
+				return {}; // A sound that can't be read might use any of the waves.
+			}
+
+		auto find = [&](const char* name) -> std::optional<u32> {
+			auto at = numbers.find(name);
+			return at != numbers.end() && single.count(at->second) ? std::optional(at->second) : std::nullopt;
+		};
+		auto fits = [&](const WaveId& id) {
+			auto places = archive.Find(id);
+			for (u32 at : places)
+			{
+				const Wave wave = GetWave(in, at);
+				const u32 ms = u64(wave.Samples) * 1000 / wave.Rate;
+				if (wave.Loops || ms < 40 || ms > LongestWave * 1000)
+					return false;
+			}
+			return !places.empty();
+		};
+
+		std::vector<Move> moves;
+		size_t next = 0;
+		for (const char* name : OwnWave)
+		{
+			auto sound = find(name);
+			if (!sound || users[single.at(*sound)] < 2)
+				continue;
+			auto player = archive.WavePlayer(*sound);
+			for (; player && next < std::size(Twins); next++)
+			{
+				auto from = find(Twins[next].first), twin = find(Twins[next].second);
+				if (!from || !twin)
+					continue;
+				auto free = archive.WavePlayer(*from), other = archive.WavePlayer(*twin);
+				const WaveId id = single.at(*from);
+				if (!free || !other || users[id] != 1 || !(id != single.at(*twin)) || free->File != player->File || other->File != player->File
+					|| free->Tracks != player->Tracks || other->Tracks != player->Tracks || !fits(id) || !fits(single.at(*twin)))
+					continue;
+				moves.push_back({ name, Twins[next].first, single.at(*sound), id, { { player->Place, free->Entry }, { free->Place, other->Entry } } });
+				next++;
+				break;
+			}
+		}
+		return moves;
 	}
 
 	void Copy(const std::string& from, const std::string& to)
@@ -820,7 +923,46 @@ bool KlangEinbauen(const std::string& source, const std::string& sounds, const s
 		std::set<WaveId> done;
 		std::set<u32> written;
 		u32 replaced = 0;
-		for (int round = 0; round < 2; round++)
+		std::set<std::string> moved;
+		std::vector<Move> moves;
+		try
+		{
+			moves = PlanMoves(in, archive);
+		}
+		catch (const Broken&)
+		{
+			// All icons share one tone then.
+		}
+		for (const auto& move : moves)
+		{
+			std::vector<float> tone;
+			try
+			{
+				tone = LoadTone(sounds + "/" + Role(move.Name) + ".wav");
+			}
+			catch (const Broken&)
+			{
+				continue; // a theme from before these tones existed
+			}
+			const auto before = archive.Find(move.Now);
+			const float loud = before.empty() ? 0 : Measure(in, GetWave(in, before[0]));
+			if (loud < 0.0005f)
+				continue;
+			for (u32 at : archive.Find(move.Next))
+			{
+				const Wave wave = GetWave(in, at);
+				Replace(out.get(), wave, Fit(tone, wave, loud));
+				written.insert(at);
+			}
+			for (auto [place, entry] : move.Changes)
+				Write(out.get(), place, &entry, 4);
+			done.insert(move.Next);
+			moved.insert(move.Name);
+			moved.insert(move.From);
+			replaced++;
+			note(move.Name, "own wave from " + move.From + ", " + Role(move.Name));
+		}
+		for (int round = 0; round < 3; round++)
 			for (u32 i = 0; i < archive.SoundCount; i++)
 			{
 				std::string name = "?";
@@ -828,7 +970,9 @@ bool KlangEinbauen(const std::string& source, const std::string& sounds, const s
 				{
 					name = archive.Name(i);
 					std::string role = Role(name);
-					if (role.empty() != (round == 1))
+					// Icons that still share their wave leave it to the tone for all icons.
+					const int turn = role.empty() ? 2 : role.ends_with("_kurz") ? 1 : 0;
+					if (turn != round || moved.count(name))
 						continue;
 					auto waves = archive.Waves(i);
 					if (waves.empty())

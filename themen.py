@@ -1657,7 +1657,7 @@ def original_files(offsets):
 
 
 # Steht in jedem Theme-Ordner. Die App lädt ein Theme neu, wenn ihre eigene Nummer eine andere ist.
-STAND = 5
+STAND = 6
 STAND_FILE = "config/vela/theme_stand"
 
 # Was ein Theme bewegt, für die Infoseite in der App.
@@ -1693,7 +1693,7 @@ def about(t, original=False):
             "Varianten", "Y wechselt: Standard. Ohne Online, da fehlen eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten. Wie in hekate, mit derselben Animation wie dort, eine halbe bis anderthalb Minuten am Stück, danach steht das Bild.",
             "Sperrbildschirm", "Eigenes Bild über die ganze Breite, ohne Neuigkeiten.",
             "Unterseiten", "Eigenes Bild, eigene Farben und Formen für Einstellungen, Benutzerauswahl, Profil, Neuigkeiten und Alle Programme. Controller und Album bleiben, wie sie sind.",
-            "Klänge", "Zehn eigene Töne für das HOME-Menü, ab Werk aus. Minus schaltet sie ein.",
+            "Klänge", "25 eigene Töne für das HOME-Menü, auch für jedes Symbol unten, ab Werk aus. Minus schaltet sie ein.",
             "Außerdem", "hekate, Startbilder, Update-Programm, Ultrahand mit bewegtem Hintergrund und Sphaira."]
 
 

@@ -10,9 +10,15 @@ g++ -std=c++20 -Wall -Wextra -O1 -g -fsanitize=address,undefined -fno-sanitize-r
     "$here/klang.cpp" "$here/../quelle/Klang.cpp" -o "$work/klang"
 python3 "$root/klaenge.py"
 python3 "$here/archiv.py" bauen "$work/alt.bfsar"
-for theme in vela pulsar fjell iris mosaik; do
-    "$work/klang" "$work/alt.bfsar" "$root/dist/klaenge/$theme" "$work/neu.bfsar" "$work/klang.txt"
-    python3 "$here/archiv.py" vergleichen "$work/alt.bfsar" "$work/neu.bfsar" "$root/dist/klaenge/$theme" | tail -n 1
+check() {
+    "$work/klang" "$work/alt.bfsar" "$root/dist/klaenge/$1" "$work/$1.bfsar" "$work/$1.txt"
+    python3 "$here/archiv.py" vergleichen "$work/alt.bfsar" "$work/$1.bfsar" "$root/dist/klaenge/$1" | tail -n 1
+}
+jobs=()
+for theme in vela pulsar fjell iris mosaik zwei; do
+    check "$theme" &
+    jobs+=($!)
 done
-cat "$work/klang.txt"
+for job in "${jobs[@]}"; do wait "$job"; done
+cat "$work/zwei.txt"
 python3 "$here/beschaedigt.py" "$work/klang" "$work/alt.bfsar" "$root/dist/klaenge/vela" "$work"

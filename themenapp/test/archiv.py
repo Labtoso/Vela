@@ -119,10 +119,16 @@ WAVES = [(2, 48000, tone(90, 48000), 1, 0), (1, 32000, tone(120, 32000), 2, 0), 
          (2, 32000, tone(400, 32000, 700, .1), 2, 0), (1, 48000, tone(300, 48000), 1, 1), (2, 48000, tone(3500, 48000), 1, 0),
          (2, 44100, tone(70, 44100), 1, 0), (2, 48000, tone(100, 48000), 1, 0), (1, 48000, tone(80, 48000), 1, 0), (2, 48000, tone(120, 48000) * 0, 1, 0)]
 NAMES = ["SeBtnFocus", "SeFooterDecideFinish", "SeKeyError", "SeBtnDecide", "BgmLoop", "SeUnlockLong", "SeSeqDirect", "SeSeqNaviFocus", "SeSeqDialogOpen", "SeSilentBtn"]
+# Die Symbole unten: Name, Welle, Ton danach. Beim Wechsel teilen sich alle Symbole eine Welle.
+ICON_WAVES = [(2, 48000, tone(ms, 48000, hz), 1, 0) for ms, hz in ((80, 700), (500, 600), (300, 500), (520, 650), (310, 550), (540, 620), (320, 520), (450, 480))]
+ICONS = [("SeNewsBtnFocus", 0, "neuigkeiten_kurz"), ("SeAppletBtnFocus", 0, "symbol"), ("SeAlbumBtnFocus", 0, "album_kurz"),
+         ("SeShopBtnFocus", 0, "shop_kurz"), ("SeNsoBtnFocus", 0, "symbol"), ("StartupShop", 1, "shop"), ("EntShop", 2, "shop"),
+         ("StartupAlbum", 3, "album"), ("EntAlbum", 4, "album"), ("StartupSet", 5, "einstellungen"), ("EntSet", 6, "einstellungen"),
+         ("StartupSleep", 7, "standby")]
 
 
 def build():
-    first, second = fwar([fwav(*w) for w in WAVES[:6] + WAVES[9:]]), fwar([fwav(*w) for w in WAVES[6:9]])
+    first, second = fwar([fwav(*w) for w in WAVES[:6] + WAVES[9:] + ICON_WAVES]), fwar([fwav(*w) for w in WAVES[6:9]])
     starts = [0, 6, 28]
     code = b"\x81\x00\x3c\x7f\x10\xff"                                       # Programm 0, eine Note
     code += b"\xfe\x00\x03\x88\x01\x00\x00\x12\x89\x00\x00\x19"               # zweite Spur ab 18, Sprung nach 25
@@ -132,15 +138,15 @@ def build():
     group = first
     row = struct.pack("<I", 0) + ref(0x1F00, 24) + struct.pack("<I", len(group))
     fgrp = container(b"FGRP", (0x7800, b"INFO", table(0x7900, [row])), (0x7801, b"FILE", bytes(24) + group))
-    files = [(first, True), (second, True), (fwsd([(0, i) for i in range(6)] + [(0, 6)]), True), (fbnk([(1, 0), (1, 1), (1, 2)]), True), (fseq, True), (fgrp, True)]
+    files = [(first, True), (second, True), (fwsd([(0, i) for i in range(7)] + [(0, 7 + w) for _, w, _ in ICONS]), True), (fbnk([(1, 0), (1, 1), (1, 2)]), True), (fseq, True), (fgrp, True)]
 
     def sound(i, kind, file, detail):
         return struct.pack("<IIBBxx", file, 4 << 24, 96, 0) + ref(kind, 28) + struct.pack("<II", 1, i) + detail
     wave_sound = lambda i, n: sound(i, 0x2202, 2, struct.pack("<III", n, 1, 0))
     seq_sound = lambda i, at: sound(i, 0x2203, 4, ref(0x100, 20) + struct.pack("<III", 1, 1, at) + struct.pack("<II", 1, 3 << 24))
-    sounds = [wave_sound(i, i) for i in range(6)] + [seq_sound(6 + i, at) for i, at in enumerate(starts)] + [wave_sound(9, 6)]
+    sounds = [wave_sound(i, i) for i in range(6)] + [seq_sound(6 + i, at) for i, at in enumerate(starts)] + [wave_sound(9 + i, 6 + i) for i in range(1 + len(ICONS))]
     plain = lambda file: struct.pack("<III", file, 0, 0)
-    return fsar(NAMES, sounds, [struct.pack("<I", 3) + ref(0, NONE) + bytes(4)], [plain(0), plain(1)], [struct.pack("<II", 5, 0)], files)
+    return fsar(NAMES + [name for name, _, _ in ICONS], sounds, [struct.pack("<I", 3) + ref(0, NONE) + bytes(4)], [plain(0), plain(1)], [struct.pack("<II", 5, 0)], files)
 
 
 def fwavs(data):
@@ -177,18 +183,40 @@ def decode(data, base):
     return out, rate, free
 
 
+def players(data):
+    """Je Klang des Archivs die Stelle, an der sein Eintrag steht, und die Welle, die er spielt."""
+    u32 = lambda at: struct.unpack_from("<I", data, at)[0]
+    info, files = u32(36) + 8, u32(48) + 8
+    list_, rows = info + u32(info + 4), info + u32(info + 52)
+    inside = lambda file: files + u32(rows + u32(rows + 8 + 8 * file) + 12 + 4)
+    wsd, war = inside(2), inside(0)
+    base = wsd + u32(wsd + 24) + 8
+    ids, entries, waves = base + u32(base + 4), base + u32(base + 12), war + u32(war + 24) + 8
+    out = {}
+    for number, (name, _, _) in enumerate(ICONS, len(NAMES)):
+        sound = list_ + u32(list_ + 8 + 8 * number)
+        place = sound + u32(sound + 16)
+        entry = entries + u32(entries + 8 + 8 * u32(place))
+        notes = entry + u32(entry + 20)
+        index = u32(ids + 8 + 8 * u32(notes + u32(notes + 8)))
+        out[name] = place, war + u32(war + 36) + 8 + u32(waves + 8 + 12 * index)
+    return out
+
+
 def compare(old, new, tones):
     """Welche Welle klingt jetzt wie welcher Ton? Außerhalb der Klangdaten darf sich kein Byte ändern."""
     assert len(old) == len(new)
     changed = np.frombuffer(old, "u1") != np.frombuffer(new, "u1")
-    result = []
+    for place, _ in players(old).values():
+        changed[place:place + 4] = False
+    result = {}
     for at in fwavs(old):
         before, rate, free = decode(old, at)
         after, _, _ = decode(new, at)
         for start, size in free:
             changed[start:start + size] = False
         if all(np.array_equal(a, b) for a, b in zip(before, after)):
-            result.append("-")
+            result[at] = "-"
             continue
         assert all(np.array_equal(after[0], other) for other in after)
         best = ("?", 0)
@@ -199,7 +227,7 @@ def compare(old, new, tones):
             want = np.interp(np.arange(count) * 48000 / rate, np.arange(len(source)), source, right=0)
             match = float(np.dot(want, after[0][:count]) / (np.linalg.norm(want) * np.linalg.norm(after[0][:count]) + 1e-9))
             best = max(best, (name, match), key=lambda x: x[1])
-        result.append(f"{best[0]} {best[1]:.3f}")
+        result[at] = f"{best[0]} {best[1]:.3f}"
     assert not changed.any(), f"{changed.sum()} fremde Bytes geändert"
     return result
 
@@ -212,11 +240,16 @@ if __name__ == "__main__":
         for path in sorted(Path(sys.argv[4]).glob("*.wav")):
             with wave.open(str(path)) as file:
                 tones[path.stem] = np.frombuffer(file.readframes(file.getnframes()), "<i2") / 32768
-        found = compare(Path(sys.argv[2]).read_bytes(), Path(sys.argv[3]).read_bytes(), tones)
+        old, new = (Path(path).read_bytes() for path in sys.argv[2:4])
+        found = compare(old, new, tones)
+        waves = list(found.values())
         first = ["fokus", "zurueck", "rand", "wahl", "-", "-", "-"]
-        expected = [*first, "fokus", "seite", "auf", *first]
-        print("\n".join(found))
-        for want, got in zip(expected, found, strict=True):
+        icons = len(ICON_WAVES)
+        assert waves[:7 + icons] == waves[10 + icons:], "die Kopie in der Gruppe klingt anders"
+        checks = [*zip(first, waves), *zip(["fokus", "seite", "auf"], waves[7 + icons:])]
+        checks += [(want, found[players(new)[name][1]]) for name, _, want in ICONS]
+        for want, got in checks:
+            print(want, "<-", got)
             name, _, match = got.partition(" ")
             assert name == want and (want == "-" or float(match) > 0.97), f"erwartet {want}, gefunden {got}"
         print("Klang.cpp: in Ordnung")
