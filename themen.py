@@ -24,6 +24,7 @@ import design
 import klaenge
 import leben
 import menue
+import vorrat
 from leinwand import Canvas, fit, font, icon, mix, rgb, width_of
 
 TOP, BOTTOM = 64, 656  # dazwischen gehört hekate die Startseite
@@ -1144,6 +1145,17 @@ def motion(t):
     return bewegung.pack(lambda n: _moment((t.name, n / count)), count, [rgb(t.bg), rgb(t.text), rgb(t.accent)], colors, 1000 // rate)
 
 
+def boot_picture(t, version):
+    c = Canvas(back=t.bg)
+    t.boot(c, t, "Vela", version)
+    return c.finish()
+
+
+def boot_logo(t, version):
+    """Startbild für hekate, dort liegt es quer."""
+    return design.bmp32(boot_picture(t, version).transpose(Image.ROTATE_90))
+
+
 def hekate_files(t, version, move=True):
     """Alles, was ein Theme in bootloader/ braucht. Schlüssel sind Pfade ab der SD-Karte."""
     pictures = {}
@@ -1159,9 +1171,7 @@ def hekate_files(t, version, move=True):
     c = Canvas(back=t.bg)
     t.back(c, t)
     pictures["background"] = c.finish()
-    c = Canvas(back=t.bg)
-    t.boot(c, t, "Vela", version)
-    boot = c.finish()
+    boot = boot_picture(t, version)
 
     files = {f"bootloader/res/{name}.bmp": design.bmp32(image) for name, image in pictures.items()}
     files["bootloader/bootlogo.bmp"] = design.bmp32(boot.transpose(Image.ROTATE_90))
@@ -1517,14 +1527,10 @@ def installer(t):
                                    emblem=logo, motion=moving, faces=faces)
 
 
-def complete_files(t, version, offsets):
-    """Alles, was ein Komplett-Theme auf der SD-Karte austauscht."""
-    files = hekate_files(t, version)[0]
+def system_logo(t, offsets):
+    """Das Zeichen des Themes beim Start der Konsole."""
     logo = None if t.name == "vela" else emblem(replace(t, bg=0), 290, 308, 350)
-    for build_id, patch in design.system_logo_patches(offsets, logo):
-        files[f"atmosphere/exefs_patches/bootlogo/{build_id}.ips"] = patch
-    files["config/vela/installer.bin"] = installer(t)
-    return files
+    return {f"atmosphere/exefs_patches/bootlogo/{build_id}.ips": patch for build_id, patch in design.system_logo_patches(offsets, logo)}
 
 
 ORIGINAL = "original"
@@ -1723,12 +1729,19 @@ HOME_TITLES = ("0100000000001000", "0100000000001007", "0100000000001013")
 
 
 def _build(job):
-    """Rechnet ein Theme, läuft für mehrere gleichzeitig."""
-    name, version, offsets = job
+    """Rechnet einen Teil eines Themes, läuft für mehrere gleichzeitig."""
+    name, part = job
     t = next(t for t in KOMPLETT + HEKATE if t.name == name)
-    if t in KOMPLETT:
-        return name, complete_files(t, version, offsets), ultrahand_wallpaper(t)
-    return name, hekate_files(t, version)[0], None
+    work = {"hekate": lambda: hekate_files(t, "")[0], "installer": lambda: installer(t), "wallpaper": lambda: ultrahand_wallpaper(t)}
+    return vorrat.remembered(f"{name}-{part}", work[part])
+
+
+def build_all():
+    """Die langen Rechnungen für alle Themes. Lange Teile zuerst, damit am Ende kein Kern auf den letzten wartet."""
+    jobs = [(t.name, part) for part in ("hekate", "installer", "wallpaper") for t in (KOMPLETT if part != "hekate" else KOMPLETT + HEKATE)]
+    jobs.sort(key=lambda job: job[0] != "fjell")
+    with ProcessPoolExecutor(min(4, os.cpu_count())) as workers:
+        return dict(zip(jobs, workers.map(_build, jobs)))
 
 
 def home_source(name):
@@ -1743,15 +1756,21 @@ def pack_files(version, offsets, ultrahand_base, switch_icon):
     Zurück kommen die Dateien für die SD-Karte und je Theme der Inhalt seines ZIP. Vela liegt auf der Karte
     zusätzlich schon an seinem Platz."""
     files, single = {}, {}
-    with ProcessPoolExecutor(min(4, os.cpu_count())) as workers:
-        for name, own, wallpaper in workers.map(_build, [(t.name, version if t.name == "vela" else "", offsets) for t in KOMPLETT + HEKATE]):
-            place = f"config/vela/{'themes' if wallpaper else 'hekate'}/{name}"
-            single[name] = {f"{place}/{path}": data for path, data in own.items()}
-            single[name][f"{place}/{STAND_FILE}"] = str(STAND).encode()
-            if wallpaper:
-                single[name][f"config/ultrahand/wallpapers/{name}.uaw"] = wallpaper
-            if name == "vela":
-                files.update(own)
+    parts = build_all()
+    for t in KOMPLETT + HEKATE:
+        name, own = t.name, parts[t.name, "hekate"]
+        place = f"config/vela/{'themes' if t in KOMPLETT else 'hekate'}/{name}"
+        if name == "vela":
+            own["bootloader/bootlogo.bmp"] = boot_logo(t, version)
+        if t in KOMPLETT:
+            own |= system_logo(t, offsets)
+            own["config/vela/installer.bin"] = parts[name, "installer"]
+        single[name] = {f"{place}/{path}": data for path, data in own.items()}
+        single[name][f"{place}/{STAND_FILE}"] = str(STAND).encode()
+        if t in KOMPLETT:
+            single[name][f"config/ultrahand/wallpapers/{name}.uaw"] = parts[name, "wallpaper"]
+        if name == "vela":
+            files.update(own)
     for t in KOMPLETT:
         single[t.name][f"config/ultrahand/themes/{t.name}.ini"] = ultrahand_ini(t, ultrahand_base)
         single[t.name][f"config/sphaira/themes/{t.name}.ini"] = sphaira_ini(t)
@@ -1776,6 +1795,9 @@ def _preview(name):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--vorrat"]:
+        build_all()
+        sys.exit()
     if sys.argv[1:2] == ["--app"]:
         target = Path(sys.argv[2])
         target.mkdir(parents=True, exist_ok=True)

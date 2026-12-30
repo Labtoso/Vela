@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Baut den Installer für den Rechner und lässt ihn an nachgebauten SD-Karten laufen.
-# Braucht dosfstools und exfatprogs.
+# Aufruf: pruefen.sh [fat32|exfat], ohne Angabe beide. Braucht dosfstools und exfatprogs.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
@@ -21,4 +21,4 @@ printf '#pragma once\n#include <utils/types.h>\nu32 get_tmr_ms();\nu32 get_tmr_u
 flags=(-std=gnu17 -fpermissive -w -I. -Ibdk '-DFFCFG_INC="ffconf.h"')
 gcc -c -O2 "${flags[@]}" bdk/libs/fatfs/ff.c bdk/libs/fatfs/ffunicode.c miniz_tinfl.c
 gcc -g -O1 -fsanitize=address,undefined "${flags[@]}" -o test test.c paket.c installer.c oberflaeche.c ff.o ffunicode.o miniz_tinfl.o
-python3 "$here/pruefen.py" "$work/test" "$work/karten"
+python3 "$here/pruefen.py" "$work/test" "$work/karten" "$@"
