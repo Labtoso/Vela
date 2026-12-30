@@ -1,13 +1,13 @@
 diff --git a/source/main.cpp b/source/main.cpp
-index b15cc1c..cc2ddb6 100644
+index 572da0b..983aee7 100644
 --- a/source/main.cpp
 +++ b/source/main.cpp
-@@ -8341,2 +8341,4 @@ public:
+@@ -8316,2 +8316,4 @@ public:
      // memory tell the overlays' from the packages' (both on one page with Inline Packages)
 +    inline static bool s_otherPackages = false;   // the last packages list had some on the page to the left
 +
      static std::string hiddenTabName(bool overlays) {
-@@ -8380,2 +8382,9 @@ public:
+@@ -8355,2 +8357,9 @@ public:
          text += DIVIDER_SYMBOL;
 +        if (!overlays && usePageSwap && s_otherPackages) {
 +            // The way to the other packages and back
@@ -17,7 +17,7 @@ index b15cc1c..cc2ddb6 100644
 +            return;
 +        }
          text += " \uE0E3 ";
-@@ -8758,2 +8767,19 @@ public:
+@@ -8733,2 +8742,19 @@ public:
  
 +    // Packages with main=true in packages.ini make up the first page. As soon as there is one, all
 +    // others that aren't favorites are listed with the hidden ones, one page to the left.
@@ -37,18 +37,18 @@ index b15cc1c..cc2ddb6 100644
 +    }
 +
      // The packages list (packages.ini order, the hidden tab): the packages page, or the overlays
-@@ -8773,2 +8799,4 @@ public:
+@@ -8760,2 +8786,4 @@ public:
      
 +                const bool mainPackages = hasMainPackages(packagesIniData);
 +                s_otherPackages = false;
                  bool packagesNeedsUpdate = false;
-@@ -8788,2 +8816,5 @@ public:
+@@ -8775,2 +8803,5 @@ public:
                          packagesNeedsUpdate = true;
 +
 +                        if (mainPackages) s_otherPackages = true;
 +                        if (mainPackages != inHiddenMode.load(std::memory_order_acquire)) continue;
                  
-@@ -8800,4 +8831,5 @@ public:
+@@ -8787,4 +8818,5 @@ public:
                      } else {
 -                        const std::string hide = (packageIt->second.find(HIDE_STR) != packageIt->second.end()) ? packageIt->second[HIDE_STR] : FALSE_STR;
 -                        if (hide == TRUE_STR) drawHiddenTab = true;
@@ -56,13 +56,13 @@ index b15cc1c..cc2ddb6 100644
 +                        if (mainPackages && isOtherPackage(packageIt->second)) hide = TRUE_STR;
 +                        if (hide == TRUE_STR) drawHiddenTab = s_otherPackages = true;
                          
-@@ -8972,3 +9004,4 @@ public:
+@@ -8960,3 +8992,4 @@ public:
              
 -            if (drawHiddenTab && !inHiddenMode.load(std::memory_order_acquire) && !hideHidden) {
 +            // With the page to the left, the Hidden item would only lead to the same place
 +            if (drawHiddenTab && !inHiddenMode.load(std::memory_order_acquire) && !hideHidden && !(usePageSwap && s_otherPackages)) {
                  if (!anyPackage) addListHeader(list, false);   // only hidden packages: the header above it
-@@ -9126,2 +9159,13 @@ public:
+@@ -9114,2 +9147,13 @@ public:
                  
 +                // Left from the packages: the other packages
 +                if (onLeftPage && usePageSwap && !useSinglePage && !isTouching && s_otherPackages &&
@@ -76,7 +76,7 @@ index b15cc1c..cc2ddb6 100644
 +                }
 +
                  {
-@@ -9212,4 +9256,8 @@ public:
+@@ -9200,4 +9244,8 @@ public:
              simulatedNextPage.exchange(false, std::memory_order_acq_rel);
 +
 +            // Right from the other packages: back to the packages
@@ -86,3 +86,12 @@ index b15cc1c..cc2ddb6 100644
 -            if (backKeyPressed) {
 +            if (backKeyPressed || toMainPackages) {
                  // Check if we're in hidden mode with no underlying menu to go back to
+diff --git a/source/utils.hpp b/source/utils.hpp
+index 4e0b5ca..7939ed8 100644
+--- a/source/utils.hpp
++++ b/source/utils.hpp
+@@ -1737,3 +1737,3 @@ void drawTable(
+         },
+-        hideTableBackground,
++        true,   // no box: it is drawn taller than its item, so the next one cuts into the last line
+         endGap,

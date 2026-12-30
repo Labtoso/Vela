@@ -259,15 +259,25 @@ def firmware_url(limit, known):
     return ".".join(map(str, newest)), hits[0]
 
 
-TABLE = [";mode=table", ";alignment=left", ";spacing=4", ";wrapping_mode=word", ";section_text_color=text"]
+# Ohne Kasten: Ultrahand zeichnet ihn höher als seinen Platz, der nächste schneidet dann in die Schrift.
+TABLE = [";mode=table", ";background=false", ";alignment=left", ";spacing=5", ";gap=16", ";wrapping_mode=word", ";section_text_color=text"]
 GAP = ["[gap]", ";mode=table", ";background=false", ";gap=30", ""]
 UPDATE = "/config/vela/update.zip"
 BOOT = "/switch/.packages/Vela-Downloader/boot_package.ini"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
 
 
+def heading(title, value="", *source):
+    """Überschrift mit Wert am rechten Rand. Anders als [Titel] allein beendet sie kein Untermenü."""
+    return [f"[{title}]", ";mode=table", ";background=false", ";header_indent=true", ";section_text_color=header", *source, f"{quote(title)} = {quote(value)}", ""]
+
+
+def paragraphs(*lines):
+    return [row for line in lines for row in ("[Text]", *TABLE, f"{quote(line)} = ''", "")]
+
+
 def text_box(title, *lines):
-    return [f"[{title}]", *TABLE, *(f"{quote(line)} = ''" for line in lines), ""]
+    return [*heading(title), *paragraphs(*lines), *GAP]
 
 
 def firmware_steps(version, url):
@@ -289,8 +299,8 @@ def changelog():
         lines = [c["commit"]["message"].splitlines()[0].replace("'", "’") for c in commits
                  if before < c["commit"]["committer"]["date"] <= release["created_at"]]
         lines = [line for line in lines if not re.match(r"Listen aktualisiert|Versionsstand|Merge ", line)]
-        if lines and shown < 6:
-            text += text_box(f"Vela {release['tag_name']}", *lines)
+        if lines and shown < 5:
+            text += [f"[Vela {release['tag_name']}]", "", *paragraphs(*lines)]
             shown += 1
     return text
 
@@ -314,24 +324,19 @@ def updater_page(known):
     hoc = fetch(HOC_VERSION.format(versions["Horizon OC"])).decode().strip()
     tuned = supported_firmware(hoc)
     pack = api("github.com", f"{REPO}/releases/latest")["tag_name"]
-    version_table = [";mode=table", ";background=true", ";gap=20"]
-
-    text = [";title=Vela Updater", "", "[@CFW Pack]", "[Version]", *version_table, "ini_file /config/vela/version.ini",
-            "'Installierte Version' = '{ini_file(vela,version)}'", "",
+    text = [";title=Vela Updater", "", "[@CFW Pack]", *heading("Installiert", "{ini_file(vela,version)}", "ini_file /config/vela/version.ini"),
             f"[Vela - {pack}]", *update_steps(), "",
             "[In hekate fortfahren]", f";visibility_condition=path_exists {UPDATE}", "reboot HEKATE", "", *GAP,
-            "[Version]", *version_table, "'Installierte Firmware Version' = '{hos_version}'", "",
+            *heading("Firmware", "{hos_version}"),
             f"[Switch Firmware - {newest}]", f";ams_version=>={ams}", f";hos_version=<{newest}", *firmware_steps(newest, url),
             "[Switch Firmware - warten]", f";ams_version=<{ams}",
             "notify 'Bitte zuerst Vela aktualisieren und neu starten. Diese Firmware braucht das neue Atmosphère.' 22 left word 9000", "force_failure", "",
             "[Switch Firmware - aktuell]", f";hos_version=>={newest}", f";ams_version=>={ams}",
             "notify 'Die Firmware ist aktuell. Neuere Versionen kann das Pack noch nicht.' 22 left word 6000", ""]
-    text += [*GAP, "[Cheats]", *version_table, "'Datenbank für Vela Cheats' = ''", "",
-             "[Neue Cheats laden]", "try:", f"download https://github.com/{REPO}/releases/download/lager/cheats.vdb /config/vela/cheats.vdb",
+    text += ["[Cheats]", "", "[Neue Cheats laden]", "try:", f"download https://github.com/{REPO}/releases/download/lager/cheats.vdb /config/vela/cheats.vdb",
              "notify 'Die Cheats sind auf dem neuesten Stand.'",
              "try:", "notify 'Nicht geladen. Bitte WLAN prüfen.'", "force_failure", ""]
-    text += [*GAP, "[Changelog]", *version_table, "'Changelog' = ''", "",
-             "[*Neueste Änderungen]", ";mode=forwarder", "package_source /switch/.packages/Vela-Downloader/listen/changelog.ini",
+    text += ["[Infos]", "", "[*Neueste Änderungen]", ";mode=forwarder", "package_source /switch/.packages/Vela-Downloader/listen/changelog.ini",
              f"download-no-retry {RAW}downloader/changelog.ini /switch/.packages/Vela-Downloader/listen/changelog.ini", ""]
     # Ein Untermenü reicht bis zur nächsten Seite, deshalb steht es am Ende.
     text += ["[*Anleitung]", *text_box("Danach in Daybreak", "1. In Sphaira Daybreak öffnen, Install", "2. Ordner Vela-Firmware, Continue",
