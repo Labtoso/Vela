@@ -325,6 +325,7 @@
  "Fedora": [
   "42-2026-05-26",
   [
+   "download https://raw.githubusercontent.com/Labtoso/Vela/main/downloader/ini/Fedora.ini /config/vela/eintrag.ini",
    "download https://github.com/Labtoso/Vela/releases/download/lager/fedora_42-2026-05-26_1von4.zip /config/vela/laden.zip",
    "unzip /config/vela/laden.zip /",
    "delete /config/vela/laden.zip",
@@ -336,7 +337,9 @@
    "delete /config/vela/laden.zip",
    "download https://github.com/Labtoso/Vela/releases/download/lager/fedora_42-2026-05-26_4von4.zip /config/vela/laden.zip",
    "unzip /config/vela/laden.zip /",
-   "delete /config/vela/laden.zip"
+   "delete /config/vela/laden.zip",
+   "copy /config/vela/eintrag.ini /bootloader/ini/L4T-fedora.ini",
+   "delete /config/vela/eintrag.ini"
   ]
  ],
  "Ubuntu Bionic": [
@@ -394,12 +397,15 @@
  "Lakka": [
   "6.1",
   [
+   "download https://raw.githubusercontent.com/Labtoso/Vela/main/downloader/ini/Lakka.ini /config/vela/eintrag.ini",
    "download https://github.com/Labtoso/Vela/releases/download/lager/lakka_6.1_1von2.zip /config/vela/laden.zip",
    "unzip /config/vela/laden.zip /",
    "delete /config/vela/laden.zip",
    "download https://github.com/Labtoso/Vela/releases/download/lager/lakka_6.1_2von2.zip /config/vela/laden.zip",
    "unzip /config/vela/laden.zip /",
-   "delete /config/vela/laden.zip"
+   "delete /config/vela/laden.zip",
+   "copy /config/vela/eintrag.ini /bootloader/ini/Lakka.ini",
+   "delete /config/vela/eintrag.ini"
   ]
  ],
  "melonDS": [
