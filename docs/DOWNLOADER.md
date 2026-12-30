@@ -58,7 +58,9 @@ Die rechte Seite (*Mehr*) erreichst du mit dem Steuerkreuz nach rechts.
 | Menü | Optionen |
 | --- | --- |
 | OmniNX entfernen | Alles, nur Pack-Dateien, nur Apps, Signatur-Patches |
-| Speicher freigeben | Absturzberichte, Reste von Downloads, Firmware-Dateien, Installationsdateien von Android |
+| Speicher freigeben | Absturzberichte, Reste von Downloads, Firmware-Dateien |
+| Installationsdateien löschen → Linux | Armada OS, Fedora und Ubuntu, auch halbe Downloads. Ein installiertes Linux bleibt. |
+| Installationsdateien löschen → Android | LineageOS und crDroid samt ZIP-Dateien in `switchroot/install`. Ein installiertes Android bleibt. |
 | Theme | ausschalten, einschalten |
 | Start der Konsole | Autostart der CFW (ab Werk aus), Autostart ohne Übertaktung |
 | Ultrahand | öffnet bei Pakete, Verborgene zeigen, Vibration bei Touch und Tasten |
