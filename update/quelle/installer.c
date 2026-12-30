@@ -221,7 +221,7 @@ void installer_run(u32 *framebuffer, void (*show)(), void (*hide)())
 	if (!valid)
 	{
 		_input_ready = touch_power_on();
-		_screen(loaded ? "Download defekt" : "Kein Update", 0);
+		_screen(loaded ? "Download defekt" : "Kein Update", 100);
 		_line(0, loaded ? "Die Datei kam nicht vollständig an." : "Es liegt kein Update auf der Karte.");
 		_line(1, "Bitte in Ultrahand neu laden:");
 		_line(2, "Vela-Downloader, Vela Updater, Vela");
@@ -248,7 +248,7 @@ void installer_run(u32 *framebuffer, void (*show)(), void (*hide)())
 	}
 
 	_input_ready = touch_power_on();
-	_screen("Update bereit", 0);
+	_screen("Update bereit", 100);
 	ui_text(COLUMN,       300, FONT_TEXT, COLOR_SOFT,   COLOR_BACK, ALIGN_LEFT, "Installiert");
 	ui_text(COLUMN + 200, 300, FONT_TEXT, COLOR_TEXT,   COLOR_BACK, ALIGN_LEFT, now);
 	ui_text(COLUMN,       344, FONT_TEXT, COLOR_SOFT,   COLOR_BACK, ALIGN_LEFT, "Neu");
@@ -279,7 +279,7 @@ void installer_run(u32 *framebuffer, void (*show)(), void (*hide)())
 			break;
 		}
 
-		_screen("Nicht fertig", 0);
+		_screen("Nicht fertig", 100);
 		_line(0, result == INSTALL_WRITE ? "Diese Datei passt nicht auf die Karte:" : "Diese Datei ist beschädigt:");
 		if (strlen(failed) > 44)
 			strcpy(failed + 41, "...");

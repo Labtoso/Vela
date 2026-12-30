@@ -119,5 +119,5 @@ void ui_logo(u32 percent)
 	for (u32 j = 0; j < _header->logo_height; j++)
 		for (u32 i = 0; i < _header->logo_width; i++, pixel++, order++)
 			if (*order != 0xFF)
-				_pixel(_header->logo_x + i, _header->logo_y + j, *order <= percent ? *pixel : _mix(back, *pixel, 60));
+				_pixel(_header->logo_x + i, _header->logo_y + j, *order <= percent ? *pixel : _mix(back, *pixel, 120));
 }
