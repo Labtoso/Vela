@@ -23,6 +23,8 @@ Stürzt das HOME-Menü ab, die Konsole über hekate starten. hekate erkennt den 
 
 ## hekate mit Joy-Con
 
+Der gewählte Knopf bekommt die Farbe des Themes, sie wandert beim Drücken mit. Wie das je Theme aussieht, steht unter `[select]` in `theme.ini`.
+
 | Taste | Wirkung |
 | --- | --- |
 | Steuerkreuz, linker Stick | zum nächsten Knopf |

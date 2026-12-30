@@ -85,10 +85,21 @@ def rows(c, t, entries, spec, size, x, y, step, width, color=None, icons=0):
     return areas
 
 
+def choose(c, t, areas, keys=None, inset=4, radius=None, back=None, ink=None, to_back=None, to_ink=None, box=None):
+    """Legt fest, wie Knöpfe aussehen, wenn sie gewählt sind: Grund und Zeichnung bekommen in der Fläche andere Farben."""
+    for key in keys or areas:
+        x, y, w, h = box or (areas[key][0] + inset, areas[key][1] + inset, areas[key][2] - 2 * inset, areas[key][3] - 2 * inset)
+        r = min(t.radius if radius is None else radius, w // 2, h // 2)
+        tones = (t.bg if back is None else back, t.text if ink is None else ink,
+                 t.accent if to_back is None else to_back, t.on_accent if to_ink is None else to_ink)
+        c.picks[key] = (*(round(v) for v in (x, y, w, h, r)), *tones)
+    return areas
+
+
 FOOT = (("settings", "Nyx Settings"), ("tools", "Tools"), ("reload", "Reload"), ("reboot", "Reboot"), ("off", "Power Off"))
 
 
-def foot(c, t, spec, size=23, y=628, left=56, right=1224, keys=FOOT, color=None, icons=20, split=2, height=60):
+def foot(c, t, spec, size=23, y=628, left=56, right=1224, keys=FOOT, color=None, icons=20, split=2, height=60, back=None, to_back=None, to_ink=None):
     """Die kleinen Knöpfe am unteren Rand, split Stück links, der Rest rechts."""
     areas, gap, pad = {}, 38, 11
     widths = [width_of(label, spec, size) + (icons + pad if icons else 0) for _, label in keys]
@@ -101,7 +112,7 @@ def foot(c, t, spec, size=23, y=628, left=56, right=1224, keys=FOOT, color=None,
         c.text(x + (icons + pad if icons else 0), y, label, spec, size, color or t.text)
         areas[key] = (round(x - 16), round(y - size * 0.34 - height / 2), round(widths[i] + 32), height)
         x += widths[i] + gap
-    return areas
+    return choose(c, t, areas, inset=8, back=back, ink=color, to_back=to_back, to_ink=to_ink)
 
 
 # ---------------------------------------------------------------- Vela
@@ -158,16 +169,17 @@ def living_galaxy(c, k, x, y, radius, weight=1.0, light=1.0):
 def vela_home(c, t):
     living_galaxy(c, c.k, 846, 272, 370)
     c.text(54, 196, "Vela", MEGRIM, 104, t.text, space=6, stroke=1.7)
-    c.circle(82, 322, 27, fill=t.accent)
+    c.circle(82, 322, 27, fill=t.text)
     icon(c, "launch", 83, 322, 22, t.on_accent)
     c.text(128, 346, "Launch", VOLTAIRE, 74, t.text)
-    areas = {"launch": (40, 262, 380, 120)}
+    areas = choose(c, t, {"launch": (40, 262, 380, 120)}, to_back=t.bg, to_ink=t.accent)
     for i, (key, label) in enumerate((("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC"))):
         x = 56 + i * 396
         c.line([(x, 470), (x + 376, 470)], t.line, 1.5)
         icon(c, key, x + 15, 516, 30, t.accent, 2.6)
         c.text(x + 48, 529, label, VOLTAIRE, 39, t.text)
         areas[key] = (x, 471, 376, 92)
+        choose(c, t, areas, (key,), box=(x - 14, 478, 384, 78), radius=14)
     return areas | foot(c, t, VOLTAIRE, 27, 629)
 
 
@@ -209,13 +221,14 @@ def pulsar_home(c, t):
     # Die vier Trennlinien der Liste laufen rechts als Messkurven weiter.
     steps = 27
     lines = {i: 56 for i in (5, 9, 13, 17)}
-    pulses(c, t, 560, 1224, 116, 18, steps, 892, 250, 74, mix(t.bg, t.text, 0.78), accents=(5,), longer=lines)
+    pulses(c, t, 560, 1224, 116, 18, steps, 892, 250, 74, mix(t.bg, t.text, 0.78), longer=lines)
     areas = {}
     entries = (("launch", "Launch"), ("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC"))
     for i, (key, label) in enumerate(entries):
         y = 116 + (5 + 4 * i) * steps
-        c.text(56, y - 26, label, SOMETYPE_BOLD if not i else SOMETYPE, 50 if not i else 40, t.accent if not i else t.text)
+        c.text(56, y - 26, label, SOMETYPE_BOLD if not i else SOMETYPE, 50 if not i else 40, t.text)
         areas[key] = (42, y - 104, 500, 102)
+        choose(c, t, areas, (key,), box=(42, y - 90, 514, 94), radius=0, to_back=t.bg, to_ink=t.accent)
     return areas | foot(c, t, SOMETYPE, 21)
 
 
@@ -309,18 +322,16 @@ def fjell_home(c, t):
         w = width_of(label, FAMILJEN_BOLD, size) + size * 1.5
         h = size * 1.75
         top = y + 22
-        c.rect(x - w / 2, top, w, h, fill=t.accent if key == "launch" else t.panel, radius=h / 2,
-               line=None if key == "launch" else t.accent, width=2)
-        c.text(x, top + h / 2 + size * 0.31, label, FAMILJEN_BOLD, size, t.on_accent if key == "launch" else t.text, "ms")
         if key == "launch":
             for ring in (0, 0.5):
                 f = (c.k * 4 + ring) % 1
                 c.circle(x, y, 14 + 40 * f, line=mix(t.accent, t.bg, f), width=2)
-            c.rect(x - w / 2, top, w, h, fill=t.accent, radius=h / 2)
-            c.text(x, top + h / 2 + size * 0.31, label, FAMILJEN_BOLD, size, t.on_accent, "ms")
+        c.rect(x - w / 2, top, w, h, fill=t.panel, radius=h / 2, line=t.accent, width=2)
+        c.text(x, top + h / 2 + size * 0.31, label, FAMILJEN_BOLD, size, t.text, "ms")
         c.poly([(x - 14, y + 10), (x + 14, y + 10), (x, y - 14)] if key == "launch" else
                [(x - 9, y), (x, y - 9), (x + 9, y), (x, y + 9)], t.text)
         areas[key] = (round(x - w / 2 - 8), round(y - 26), round(w + 16), round(h + 56))
+        choose(c, t, areas, (key,), box=(x - w / 2 + 2, top + 2, w - 4, h - 4), radius=99, back=t.panel)
     c.rect(0, 588, 1280, 132, fill=t.bg)
     c.line([(0, 588), (1280, 588)], mix(t.bg, t.accent, 0.42), 1.5)
     return areas | foot(c, t, FAMILJEN, 25, 631)
@@ -381,9 +392,9 @@ def iris_home(c, t):
     # Die Blende dreht sich halb und atmet dabei zweimal.
     hole = 132 + 34 * (0.5 - 0.5 * math.cos(4 * math.pi * c.k)) ** 1.5
     aperture(c, x, y, 236, hole, [mix(t.bg, t.accent, v) for v in (0.26, 0.40, 0.32, 0.46)], t.bg, turn=11 + 180 * c.k, width=4)
-    c.circle(x, y, 114, fill=t.accent)
-    c.text(x, y + 13, "Launch", KRONA, 34, t.on_accent, "ms")
-    areas = {"launch": (x - 122, y - 122, 244, 244)}
+    c.circle(x, y, 114, fill=t.panel, line=t.accent, width=3)
+    c.text(x, y + 13, "Launch", KRONA, 34, t.text, "ms")
+    areas = choose(c, t, {"launch": (x - 122, y - 122, 244, 244)}, box=(x - 114, y - 114, 228, 228), radius=114, back=t.panel)
     for key, label, side, line in (("more", "More Configs", -1, 246), ("payloads", "Payloads", -1, 430),
                                    ("emummc", "emuMMC", 1, 246), ("tools", "Tools", 1, 430)):
         edge = 56 if side < 0 else 1224
@@ -392,6 +403,8 @@ def iris_home(c, t):
         c.circle(near, line, 5, fill=t.accent)
         c.text(edge, line - 20, label, KRONA, 26, t.text, "ls" if side < 0 else "rs")
         areas[key] = (42 if side < 0 else 918, line - 78, 320, 96)
+        wide = width_of(label, KRONA, 26) + 32
+        choose(c, t, areas, (key,), box=(edge - 16 if side < 0 else edge + 16 - wide, line - 58, wide, 50))
     keys = [k for k in FOOT if k[0] != "tools"]
     return areas | foot(c, t, SCHIBSTED, 23, 632, keys=keys, split=1)
 
@@ -453,14 +466,14 @@ def turning_tiles(c, x0, y0, size, pattern, colors):
 
 
 def mosaik_colors(t):
-    return {"g": t.bg, "y": t.accent, "w": t.text, "s": 0x565C66, "d": t.panel}
+    return {"g": t.bg, "y": t.accent, "w": t.text, "s": 0x565C66, "d": t.panel, "p": t.button}
 
 
 def mosaik_home(c, t):
     s = 148
     k = mosaik_colors(t)
     turning_tiles(c, 1280 - 3 * s, TOP, s, "gyc dwd gsa/ywb gyo syc/gsd wyb dwv/syh gwa ysd", k)
-    fields = (("launch", "Launch", 0, 0, 396, 2, "y"), ("more", "More Configs", 0, 2, 396, 1, "w"),
+    fields = (("launch", "Launch", 0, 0, 396, 2, "p"), ("more", "More Configs", 0, 2, 396, 1, "w"),
               ("payloads", "Payloads", 396, 0, 440, 1, "d"), ("emummc", "emuMMC", 396, 1, 440, 1, "s"),
               ("tools", "Tools", 396, 2, 440, 1, "d"))
     areas = {}
@@ -471,9 +484,10 @@ def mosaik_home(c, t):
         size = 88 if key == "launch" else 38
         c.text(x + 40 if x else 48, y + h - (48 if key == "launch" else 34), label, JOST_BOLD, size, t.on_accent if dark else t.text)
         if key == "launch":
-            c.circle(84, y + 78, 36, fill=t.on_accent)
-            icon(c, "launch", 87, y + 78, 30, t.accent)
+            c.circle(84, y + 78, 36, fill=t.text)
+            icon(c, "launch", 87, y + 78, 30, k[tone])
         areas[key] = (x, y, w, h)
+        choose(c, t, areas, (key,), 0, back=k[tone], ink=t.on_accent if dark else t.text)
     y, x = TOP + 3 * s, 0
     for key, label, w in (("settings", "Nyx Settings", 236), ("reload", "Reload", 192), ("reboot", "Reboot", 192), ("off", "Power Off", 216)):
         c.rect(x, y, w, s, fill=t.bg, line=None)
@@ -482,6 +496,7 @@ def mosaik_home(c, t):
         if x:
             c.line([(x, y + 24), (x, y + s - 24)], t.line, 1.5)
         areas[key] = (x, y, w, s)
+        choose(c, t, areas, (key,), 0)
         x += w
     return areas
 
@@ -576,10 +591,9 @@ def matrix_home(c, t):
     areas = {}
     for i, (key, label) in enumerate((("launch", "Launch"), ("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC"), ("tools", "Tools"))):
         y = 160 + i * 72
-        if not i:
-            c.rect(42, y, 540, 72, fill=t.accent)
-        c.text(56, y + 51, label, TECH, 50, t.on_accent if not i else t.accent)
+        c.text(56, y + 51, label, TECH, 50, t.accent)
         areas[key] = (42, y, 540, 72)
+        choose(c, t, areas, (key,), 0, ink=t.accent)
     c.text(56, 573, ":~$", TECH, 30, t.hint)
     x = 56 + width_of(":~$ ", TECH, 30)
     keys = (("settings", "settings"), ("reload", "reload"), ("reboot", "reboot"), ("off", "poweroff"))
@@ -589,6 +603,7 @@ def matrix_home(c, t):
         w = width_of(label, TECH, 26)
         c.text(x, 630, label, TECH, 26, t.text)
         areas[key] = (round(x - 14), 594, round(w + 28), 58)
+        choose(c, t, areas, (key,), 8)
         x += w + 40
     flight(c, t)
     return areas
@@ -665,7 +680,7 @@ def blaupause_home(c, t):
     c.text(640, y + h / 2 + 20, "Launch", B612_BOLD, 56, t.text, "ms")
     reach = w / 2 * (1 - 0.30 * (0.5 - 0.5 * math.cos(4 * math.pi * c.k)))
     measure(c, 640 - reach, 640 + reach, y - 34, "", soft)
-    areas = {"launch": (x + 100, y + 14, w - 200, h - 28)}
+    areas = choose(c, t, {"launch": (x + 100, y + 14, w - 200, h - 28)}, box=(x + 118, y + 64, w - 236, h - 128))
     for key, label, bx, by, points in (
             ("more", "More Configs", 56, 118, [(296, 148), (330, 148), (413, 246)]),
             ("payloads", "Payloads", 56, 482, [(296, 512), (330, 512), (413, 392)]),
@@ -685,6 +700,7 @@ def blaupause_home(c, t):
         c.rect(bx, by, 240, 60, fill=t.bg, line=t.text, width=2)
         c.text(bx + 120, by + 40, label, B612, 27, t.text, "ms")
         areas[key] = (bx - 6, by - 16, 252, 92)
+        choose(c, t, areas, (key,), box=(bx, by, 240, 60))
     # Schriftfeld wie auf einer technischen Zeichnung.
     top, high = 584, 58
     cells = (("settings", "Nyx Settings", 292), ("reload", "Reload", 292), ("reboot", "Reboot", 292), ("off", "Power Off", 292))
@@ -695,6 +711,7 @@ def blaupause_home(c, t):
             c.line([(left, top), (left, top + high)], t.text, 2)
         c.text(left + wide / 2, top + 37, label, B612, 22, t.text, "ms")
         areas[key] = (left, top, wide, high)
+        choose(c, t, areas, (key,), 0)
         left += wide
     return areas
 
@@ -731,7 +748,7 @@ def halftone(c, t, text, x, y, size):
     band = np.exp(-(((u + (v - y) * 0.5) - at) / 105) ** 2)
     keep = np.clip((dots - band * 0.80) * 9 + 0.9, 0, 1)
     paper = Image.fromarray(np.rint(ink * keep * 255).astype(np.uint8), "L")
-    c.image.paste(rgb(t.accent), box[:2], paper)
+    c.image.paste(rgb(t.text), box[:2], paper)
 
 
 def papier_home(c, t):
@@ -742,6 +759,7 @@ def papier_home(c, t):
     size = fit("Launch", ROZHA, 560)
     halftone(c, t, "Launch", 50, 196 + size * 0.78, size)
     areas["launch"] = (42, 200, 598, 370)
+    choose(c, t, areas, box=(42, 200, 612, 196), to_back=t.bg, to_ink=t.accent)
     c.line([(56, 548), (640, 548)], t.text, 1.5)
     c.line([(664, 208), (664, 560)], t.text, 1.5)
     # Angedeuteter Artikel unter der Schlagzeile.
@@ -764,8 +782,9 @@ def papier_home(c, t):
         if i:
             c.line([(690, y - 6), (1224, y - 6)], t.text, 1.5)
         areas[key] = (676, y - 4, 562, 116)
+        choose(c, t, areas, (key,), box=(680, y + 4, 552, 104), to_back=t.bg, to_ink=t.accent)
     c.line([(56, 574), (1224, 574)], t.text, 5)
-    return areas | foot(c, t, ("themes/Newsreader.ttf", 600, 24), 27, 626, icons=0)
+    return areas | foot(c, t, ("themes/Newsreader.ttf", 600, 24), 27, 626, icons=0, to_back=t.bg, to_ink=t.accent)
 
 
 def papier_back(c, t):
@@ -878,13 +897,14 @@ def handheld_home(c, t):
     for i, (key, label) in enumerate((("launch", "Launch"), ("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC"), ("tools", "Tools"))):
         top = y + 22 + i * 76
         pixel_text(c, x + 88, top + 58, label, 4, t.text)
-        if not i:
-            sprite(c, "arrow", x + 46 + 4 * (int(c.k * 20) % 2), top + 18, 4, t.text)
+        sprite(c, "arrow", x + 46, top + 18, 4, t.text)
         areas[key] = (x + 20, top, w - 40, 76)
+        choose(c, t, areas, (key,), 4)
     frame(c, 56, 524, 1168, 116, t)
     for (key, label), left, wide in zip((k for k in FOOT if k[0] != "tools"), (76, 410, 660, 910), (334, 250, 250, 294)):
         pixel_text(c, left + wide / 2, 597, label, 3, t.text, "m")
         areas[key] = (left, 544, wide, 76)
+        choose(c, t, areas, (key,), 4)
     return areas
 
 
@@ -936,7 +956,7 @@ def plakat_home(c, t):
     size = fit(word, ARCHIVO_WIDE, 1176)
     base = 96 + size * 0.72
     kinetic(c, t, word, 60, 1220, base, size)
-    areas = {"launch": (42, 76, 1196, round(base - 76) + 24)}
+    areas = choose(c, t, {"launch": (42, 76, 1196, round(base - 76) + 24)}, inset=0)
     y = round(base) + 46
     x = 56
     for key, label in (("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC")):
@@ -944,9 +964,10 @@ def plakat_home(c, t):
         c.rect(x, y, w, 10, fill=t.text)
         c.text(x - 3, y + 82, label, ARCHIVO_WIDE, 51, t.text)
         areas[key] = (x - 8, y, w + 16, 124)
+        choose(c, t, areas, (key,), box=(x - 8, y + 20, w + 16, 92))
         x += w + 24
     c.rect(0, 568, 1280, 88, fill=t.text)
-    return areas | foot(c, t, ARCHIVO, 25, 620, color=t.bg, height=84)
+    return areas | foot(c, t, ARCHIVO, 25, 620, color=t.bg, height=84, back=t.text, to_back=t.bg, to_ink=t.text)
 
 
 def plakat_back(c, t):
@@ -1075,7 +1096,7 @@ def nyx_font(spec, height, letter_space, target=None, cell=None, size=None):
     return struct.pack("<4sBBHI95I", b"VFNT", height, 0, 95, len(data), *table) + data
 
 
-def theme_ini(t, areas):
+def theme_ini(t, areas, picks):
     out = ["[look]"]
     for key, value in (("bg", t.bg), ("panel", t.panel), ("button", t.button), ("press", t.press), ("line", t.line),
                        ("text", t.text), ("hint", t.hint), ("accent", t.accent), ("onaccent", t.on_accent)):
@@ -1083,6 +1104,7 @@ def theme_ini(t, areas):
     for key in ("recolor", "radius", "border", "opa", "tab", "bars"):
         out.append(f"{key}={getattr(t, key)}")
     out += ["", "[home]"] + [f"{key}={','.join(map(str, area))}" for key, area in areas.items()]
+    out += ["", "[select]"] + [f"{key}={','.join(map(str, pick[:5]))}," + ",".join(f"{v:06X}" for v in pick[5:]) for key, pick in picks.items()]
     return "\n".join(out) + "\n"
 
 
@@ -1124,7 +1146,9 @@ def hekate_files(t, version, move=True):
     pictures = {}
     c = Canvas(back=t.bg)
     areas = t.home(c, t)
+    picks = c.picks
     check_areas(t, areas)
+    assert set(picks) == set(areas) - {"cursor"}, (t.name, set(picks) ^ set(areas))
     if move:
         pictures["home"], moving = motion(t)
     else:
@@ -1138,7 +1162,7 @@ def hekate_files(t, version, move=True):
 
     files = {f"bootloader/res/{name}.bmp": design.bmp32(image) for name, image in pictures.items()}
     files["bootloader/bootlogo.bmp"] = design.bmp32(boot.transpose(Image.ROTATE_90))
-    files["bootloader/res/theme.ini"] = theme_ini(t, areas).encode()
+    files["bootloader/res/theme.ini"] = theme_ini(t, areas, picks).encode()
     files["bootloader/res/font30.bin"] = nyx_font(t.ui, 30, 3, target=WIDTH30, size=2 * JERSEY_GRID if t.ui is JERSEY else None)
     files["bootloader/res/font20.bin"] = nyx_font(t.ui, 20, 1, target=WIDTH20 * 0.97)
     files["bootloader/res/fontmono.bin"] = nyx_font(t.mono, 20, 0, cell=10)

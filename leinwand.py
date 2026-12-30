@@ -33,6 +33,7 @@ class Canvas:
         self.image = Image.new("RGB", (width * zoom, height * zoom), rgb(back))
         self.draw = ImageDraw.Draw(self.image)
         self.k = 0  # Stelle im Ablauf einer bewegten Startseite, 0 bis 1
+        self.picks = {}  # Farben der gewählten Knöpfe, siehe themen.choose
 
     def _p(self, points):
         return [(x * self.z, y * self.z) for x, y in points]

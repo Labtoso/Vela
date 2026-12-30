@@ -521,10 +521,10 @@ index 7022c3c..eb8a45c 100644
  
 diff --git a/nyx/nyx_gui/frontend/look.c b/nyx/nyx_gui/frontend/look.c
 new file mode 100644
-index 0000000..8b1cba5
+index 0000000..cd8b41b
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/look.c
-@@ -0,0 +1,477 @@
+@@ -0,0 +1,530 @@
 +/*
 + * Reads bootloader/res/theme.ini and applies it to Nyx.
 + *
@@ -559,6 +559,9 @@ index 0000000..8b1cba5
 +// Where the content of the home tab starts: below the tabs, with the padding of the page.
 +#define HOME_LEFT 8
 +#define HOME_TOP  (64 + 8)
++
++static look_pick_t picks[9];
++static lv_obj_t *pick_buttons[9];
 +
 +static u32 home_moves; // ms between two looks at the clock.
 +
@@ -631,6 +634,25 @@ index 0000000..8b1cba5
 +		memset(area, 0, sizeof(look_area_t));
 +}
 +
++static void _parse_pick(look_pick_t *pick, const char *val)
++{
++	u32 *num = (u32 *)pick;
++	u32 found = 0;
++
++	for (; found < 9 && *val; found++)
++	{
++		num[found] = strtol(val, NULL, found < 5 ? 10 : 16);
++		while (*val && *val != ',')
++			val++;
++		if (*val)
++			val++;
++	}
++
++	if (found < 9 || pick->x < 0 || pick->y < 0 || pick->w <= 0 || pick->h <= 0 || pick->r < 0 ||
++		pick->r * 2 > MIN(pick->w, pick->h) || pick->x + pick->w > LV_HOR_RES || pick->y + pick->h > LV_VER_RES)
++		memset(pick, 0, sizeof(look_pick_t));
++}
++
 +void look_load()
 +{
 +	static const struct { const char *key; u32 *val; bool hex; } values[] = {
@@ -682,6 +704,14 @@ index 0000000..8b1cba5
 +						_parse_area(areas[i].val, kv->val);
 +				}
 +			}
++			else if (!strcmp(sec->name, "select"))
++			{
++				for (u32 i = 0; i < ARRAY_SIZE(picks); i++)
++				{
++					if (!strcmp(areas[i].key, kv->key))
++						_parse_pick(&picks[i], kv->val);
++				}
++			}
 +		}
 +	}
 +	ini_free(&sections);
@@ -706,6 +736,8 @@ index 0000000..8b1cba5
 +		look.launch.w = 0;
 +
 +	home_moves = home_bg ? motion_load(home_bg) : 0;
++	if (home_bg && picks[0].w)
++		motion_pick(&picks[0]);
 +}
 +
 +/* Styles */
@@ -926,6 +958,12 @@ index 0000000..8b1cba5
 +	pr.body.opa = 50;
 +	pr.body.border.width = 3;
 +
++	const look_area_t *order[] = { &look.launch, &look.more, &look.payloads, &look.emummc, &look.tools,
++								   &look.settings, &look.reload, &look.reboot, &look.off };
++	for (u32 i = 0; i < ARRAY_SIZE(order); i++)
++		if (order[i] == area)
++			pick_buttons[i] = btn;
++
 +	motion_button(btn);
 +	lv_btn_set_style(btn, LV_BTN_STYLE_REL, &rel);
 +	lv_btn_set_style(btn, LV_BTN_STYLE_PR, &pr);
@@ -938,6 +976,21 @@ index 0000000..8b1cba5
 +	lv_obj_t *label = NULL;
 +	while ((label = lv_obj_get_child(btn, label)))
 +		lv_obj_set_hidden(label, true);
++}
++
++bool look_pick(lv_obj_t *btn)
++{
++	for (u32 i = 0; i < ARRAY_SIZE(picks); i++)
++	{
++		if (pick_buttons[i] != btn || !picks[i].w)
++			continue;
++		motion_pick(&picks[i]);
++		return true;
++	}
++
++	// Something else is selected.
++	motion_pick(NULL);
++	return false;
 +}
 +
 +/* Effects */
@@ -1004,10 +1057,10 @@ index 0000000..8b1cba5
 +}
 diff --git a/nyx/nyx_gui/frontend/look.h b/nyx/nyx_gui/frontend/look.h
 new file mode 100644
-index 0000000..14566a6
+index 0000000..825b76a
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/look.h
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,64 @@
 +/*
 + * Copyright (c) 2026 Labtoso
 + *
@@ -1053,6 +1106,14 @@ index 0000000..14566a6
 +	look_area_t cursor;
 +} look_t;
 +
++// Where the home page changes its colors if a button is selected, and how.
++typedef struct _look_pick_t
++{
++	s32 x, y, w, h, r;
++	u32 back, ink;       // Colors in the picture.
++	u32 to_back, to_ink; // Colors of the selection.
++} look_pick_t;
++
 +extern look_t look;
 +
 +void look_load();                                    // SD must be mounted.
@@ -1060,15 +1121,16 @@ index 0000000..14566a6
 +void look_styles();                                  // After Nyx set its own styles.
 +void look_background(lv_obj_t *img, bool home);      // Home has its own picture.
 +void look_home_button(lv_obj_t *btn, const look_area_t *area);
++bool look_pick(lv_obj_t *btn);                       // Selects a button of the home page, false if it is none.
 +void look_effects(lv_obj_t *parent, lv_obj_t *tabs);
 +
 +#endif
 diff --git a/nyx/nyx_gui/frontend/motion.c b/nyx/nyx_gui/frontend/motion.c
 new file mode 100644
-index 0000000..88eabab
+index 0000000..ee9e397
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/motion.c
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,345 @@
 +/*
 + * Moving home page of a theme: every frame only stores the pixels that change.
 + * They go straight to the frame buffer, the display engine rotates it.
@@ -1085,7 +1147,10 @@ index 0000000..88eabab
 + * more details.
 + */
 +
++#include <stdlib.h>
++
 +#include "motion.h"
++#include "look.h"
 +#include <memory_map.h>
 +#include <display/vic.h>
 +#include "../config.h"
@@ -1119,12 +1184,23 @@ index 0000000..88eabab
 +static lv_obj_t *buttons[16];
 +static u32 button_count = 0;
 +
++// The selected button of the home page. "under" keeps what the picture shows without it.
++static struct
++{
++	look_pick_t area;
++	u32 *under;
++	u8  *cover;
++	bool on;
++} pick;
++
 +u32 motion_load(lv_img_dsc_t *picture)
 +{
 +	u32 size;
 +
 +	if (!picture || picture->header.w != MOTION_WIDTH || picture->header.h != MOTION_LINES)
 +		return 0;
++
++	picture_data = (u32 *)picture->data;
 +
 +	motion_file_t *data = (motion_file_t *)sd_file_read(MOTION_FILE, &size);
 +	if (!data)
@@ -1138,7 +1214,6 @@ index 0000000..88eabab
 +	}
 +
 +	file = data;
-+	picture_data = (u32 *)picture->data;
 +
 +	return 8;
 +}
@@ -1147,6 +1222,100 @@ index 0000000..88eabab
 +{
 +	if (button_count < ARRAY_SIZE(buttons))
 +		buttons[button_count++] = btn;
++}
++
++static u32 _blend(u32 a, u32 b, u32 weight)
++{
++	u32 out = 0xFF000000;
++	for (u32 i = 0; i < 24; i += 8)
++	{
++		s32 from = (a >> i) & 0xFF, to = (b >> i) & 0xFF;
++		out |= (u32)(from + (to - from) * (s32)weight / 255) << i;
++	}
++
++	return out;
++}
++
++static u32 _distance(u32 a, u32 b)
++{
++	u32 far = 0;
++	for (u32 i = 0; i < 24; i += 8)
++		far = MAX(far, (u32)abs((s32)((a >> i) & 0xFF) - (s32)((b >> i) & 0xFF)));
++
++	return far;
++}
++
++// Ground and drawing of the picture get the colors of the selection, everything in between follows.
++static u32 _tint(u32 color, u32 cover)
++{
++	if (!cover)
++		return color;
++
++	u32 ink = _distance(color, pick.area.back) * 255 / MAX(_distance(pick.area.ink, pick.area.back), 1);
++
++	return _blend(color, _blend(pick.area.to_back, pick.area.to_ink, MIN(ink, 255)), cover);
++}
++
++// How much of a pixel lies inside of the rounded corners.
++static u32 _cover(s32 x, s32 y)
++{
++	s32 r = pick.area.r;
++	x = MIN(x, pick.area.w - 1 - x);
++	y = MIN(y, pick.area.h - 1 - y);
++	if (x >= r || y >= r)
++		return 255;
++
++	u32 inside = 0;
++	for (u32 i = 0; i < 16; i++)
++	{
++		s32 dx = r * 8 - x * 8 - 1 - (i & 3) * 2, dy = r * 8 - y * 8 - 1 - (i >> 2) * 2;
++		inside += dx * dx + dy * dy <= r * r * 64;
++	}
++
++	return inside * 255 / 16;
++}
++
++static void _invalidate_pick()
++{
++	lv_area_t area;
++	lv_area_set(&area, pick.area.x, pick.area.y, pick.area.x + pick.area.w - 1, pick.area.y + pick.area.h - 1);
++	lv_inv_area(&area);
++}
++
++void motion_pick(const look_pick_t *area)
++{
++	if (!picture_data || (!area && !pick.on) || (area && pick.on && !memcmp(&pick.area, area, sizeof(look_pick_t))))
++		return;
++
++	if (pick.on)
++	{
++		for (s32 y = 0; y < pick.area.h; y++)
++			memcpy(picture_data + (pick.area.y + y) * MOTION_WIDTH + pick.area.x, pick.under + y * pick.area.w, pick.area.w * sizeof(u32));
++		_invalidate_pick();
++		free(pick.under);
++		free(pick.cover);
++		pick.on = false;
++	}
++	if (!area)
++		return;
++
++	pick.area  = *area;
++	pick.under = malloc(area->w * area->h * sizeof(u32));
++	pick.cover = malloc(area->w * area->h);
++	pick.on    = true;
++
++	for (s32 y = 0; y < area->h; y++)
++	{
++		u32 *line = picture_data + (area->y + y) * MOTION_WIDTH + area->x;
++		for (s32 x = 0; x < area->w; x++)
++		{
++			u32 i = y * area->w + x;
++			pick.under[i] = line[x];
++			pick.cover[i] = _cover(x, y);
++			line[x] = _tint(line[x], pick.cover[i]);
++		}
++	}
++	_invalidate_pick();
 +}
 +
 +static bool _apply(u32 number)
@@ -1186,6 +1355,24 @@ index 0000000..88eabab
 +
 +			u32 *a = to_picture + x;
 +			u32 *b = to_screen + x;
++			if (pick.on && (s32)line >= pick.area.y && (s32)line < pick.area.y + pick.area.h &&
++				(s32)x < pick.area.x + pick.area.w && (s32)(x + length) > pick.area.x)
++			{
++				u32 row = (line - pick.area.y) * pick.area.w;
++				for (s32 at = (s32)x - pick.area.x; length--; at++)
++				{
++					u32 color = colors[*pixels++];
++					if (at >= 0 && at < pick.area.w)
++					{
++						pick.under[row + at] = color;
++						color = _tint(color, pick.cover[row + at]);
++					}
++					*a++ = color;
++					*b++ = color;
++				}
++				continue;
++			}
++
 +			while (length--)
 +			{
 +				u32 color = colors[*pixels++];
@@ -1291,10 +1478,10 @@ index 0000000..88eabab
 +}
 diff --git a/nyx/nyx_gui/frontend/motion.h b/nyx/nyx_gui/frontend/motion.h
 new file mode 100644
-index 0000000..a2e9ca5
+index 0000000..6f7219b
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/motion.h
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,23 @@
 +/*
 + * Copyright (c) 2026 Labtoso
 + *
@@ -1308,19 +1495,22 @@ index 0000000..a2e9ca5
 +
 +#include <libs/lvgl/lvgl.h>
 +
++typedef struct _look_pick_t look_pick_t;
++
 +extern bool motion_hold;                             // The display driver must not show unfinished frames.
 +
 +u32  motion_load(lv_img_dsc_t *picture);             // SD must be mounted. Returns ms per frame, 0 if nothing moves.
 +void motion_button(lv_obj_t *btn);                   // Is drawn on top of the picture.
 +void motion_play();                                  // Shows the next frame. Only while the picture is visible.
++void motion_pick(const look_pick_t *area);           // Moves the selection to another button.
 +
 +#endif
 diff --git a/nyx/nyx_gui/frontend/nav.c b/nyx/nyx_gui/frontend/nav.c
 new file mode 100644
-index 0000000..81471fb
+index 0000000..8d4033d
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/nav.c
-@@ -0,0 +1,822 @@
+@@ -0,0 +1,939 @@
 +/*
 + * Joy-Con control: D-Pad and stick jump from button to button, the other
 + * stick moves a free cursor.
@@ -1349,14 +1539,14 @@ index 0000000..81471fb
 +#define NAV_REPEAT_FIRST 380
 +#define NAV_REPEAT_NEXT  110
 +#define NAV_LAST         8    // Remembered items, to return to them after a window.
-+#define NAV_CHECK        200  // How often the frame looks for a new target, in ms.
++#define NAV_CHECK        200  // How often the selection looks for a new target, in ms.
 +#define NAV_CURSOR_HIDE  3000
 +#define NAV_STICK_DEAD   0x96
 +#define NAV_STICK_JUMP   0x2C0
 +#define NAV_STICK_STEPS  8    // Samples until the center counts as known.
 +
 +enum { DIR_NONE, DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT };
-+enum { KIND_BUTTON, KIND_CELL, KIND_LIST, KIND_ROLLER, KIND_SLIDER };
++enum { KIND_BUTTON, KIND_SWITCH, KIND_CELL, KIND_LIST, KIND_ROLLER, KIND_SLIDER };
 +
 +typedef struct _nav_item_t
 +{
@@ -1382,6 +1572,12 @@ index 0000000..81471fb
 +	lv_obj_t *cursor;
 +	lv_obj_t *tabs;
 +	lv_obj_t *frame;
++	lv_style_t area_style;
++
++	lv_obj_t *marked;          // Shows that it is selected with one of its own styles.
++	s32 marked_cell;
++	lv_btn_style_t marked_style;
++	lv_style_t *own_style;
 +	lv_style_t style;
 +
 +	nav_item_t items[NAV_MAX];
@@ -1394,7 +1590,7 @@ index 0000000..81471fb
 +		s16 cell;
 +	} last[NAV_LAST];
 +	u32 last_pos;
-+	bool focused;       // The frame is in use.
++	bool focused;       // Something is selected.
 +	bool pointer;       // The free cursor is in use.
 +	bool hold;          // A went down on the focused item.
 +
@@ -1527,7 +1723,7 @@ index 0000000..81471fb
 +		}
 +		else if (!strcmp(name, "lv_sw") || !strcmp(name, "lv_cb"))
 +		{
-+			_add(obj, page, KIND_BUTTON, -1, &obj->coords, NULL, mbox);
++			_add(obj, page, KIND_SWITCH, -1, &obj->coords, NULL, mbox);
 +			children = false;
 +		}
 +		else if (!strcmp(name, "lv_btn"))
@@ -1645,57 +1841,160 @@ index 0000000..81471fb
 +	return item->text && (strstr(item->text, "Cancel") || strstr(item->text, "Close") || strstr(item->text, "Do not"));
 +}
 +
-+/* Frame */
++/* Selection */
 +
-+static void _show_frame()
++static bool _alive(lv_obj_t *obj, lv_obj_t *from)
 +{
++	if (obj == from)
++		return true;
++
++	lv_obj_t *child = NULL;
++	while ((child = lv_obj_get_child(from, child)))
++		if (_alive(obj, child))
++			return true;
++
++	return false;
++}
++
++static lv_color_t _fill()
++{
++	// The color of the theme, dark enough for the text on it.
++	lv_color_t accent = look.on ? LV_COLOR_HEX(look.accent) : COLOR_HOS_TURQUOISE_EX(n_cfg.theme_color);
++	return lv_color_mix(accent, LV_COLOR_HEX(look.on ? look.bg : theme_bg_color), 100);
++}
++
++// Which of its styles a button shows while nothing touches it.
++static lv_btn_style_t _idle_style(lv_obj_t *btn)
++{
++	lv_btn_state_t state = lv_btn_get_state(btn);
++	return state == LV_BTN_STATE_TGL_REL || state == LV_BTN_STATE_TGL_PR ? LV_BTN_STYLE_TGL_REL : LV_BTN_STYLE_REL;
++}
++
++// Gives the last item its own look back.
++static void _unmark()
++{
++	if (nav.frame && !lv_obj_get_hidden(nav.frame))
++		lv_obj_set_hidden(nav.frame, true);
++
++	lv_obj_t *obj = nav.marked;
++	nav.marked = NULL;
++	if (!obj || !(_alive(obj, lv_scr_act()) || _alive(obj, lv_layer_top())))
++		return;
++
++	// The address can belong to something new by now.
++	lv_obj_type_t type;
++	_type(obj, &type);
++	if (nav.marked_cell >= 0)
++	{
++		if (strcmp(type.type[0], "lv_btnm"))
++			return;
++		lv_btnm_ext_t *ext = lv_obj_get_ext_attr(obj);
++		if (ext->btn_id_pr == nav.marked_cell)
++		{
++			ext->btn_id_pr = LV_BTNM_PR_NONE;
++			lv_obj_invalidate(obj);
++		}
++	}
++	else if (!strcmp(type.type[0], "lv_btn") && lv_btn_get_style(obj, nav.marked_style) == &nav.style)
++		lv_btn_set_style(obj, nav.marked_style, nav.own_style);
++}
++
++static void _mark_button(lv_obj_t *btn)
++{
++	lv_btn_style_t which = _idle_style(btn);
++	if (nav.marked == btn && nav.marked_cell < 0 && nav.marked_style == which && lv_btn_get_style(btn, which) == &nav.style)
++		return;
++
++	_unmark();
++	nav.own_style = lv_btn_get_style(btn, which);
++	lv_style_copy(&nav.style, nav.own_style);
++	nav.style.body.main_color   = _fill();
++	nav.style.body.grad_color   = nav.style.body.main_color;
++	nav.style.body.opa          = LV_OPA_COVER;
++
++	// An invisible button lies over a picture, there the color must let it through.
++	if (nav.own_style->body.empty || nav.own_style->body.opa == LV_OPA_TRANSP)
++	{
++		nav.style.body.main_color = look.on ? LV_COLOR_HEX(look.accent) : COLOR_HOS_TURQUOISE_EX(n_cfg.theme_color);
++		nav.style.body.grad_color = nav.style.body.main_color;
++		nav.style.body.opa        = LV_OPA_40;
++	}
++	nav.style.body.empty        = 0;
++	nav.style.body.border.width = 0;
++	nav.style.body.shadow.width = 0;
++	if (look.on)
++		nav.style.text.color = LV_COLOR_HEX(look.text);
++
++	nav.marked       = btn;
++	nav.marked_cell  = -1;
++	nav.marked_style = which;
++	lv_btn_set_style(btn, which, &nav.style);
++}
++
++static void _mark_cell(lv_obj_t *obj, s32 cell)
++{
++	lv_btnm_ext_t *ext = lv_obj_get_ext_attr(obj);
++	if (nav.marked == obj && nav.marked_cell == cell && ext->btn_id_pr == cell)
++		return;
++
++	_unmark();
++	nav.marked      = obj;
++	nav.marked_cell = cell;
++	ext->btn_id_pr  = cell;
++	lv_obj_invalidate(obj);
++}
++
++// Lists, sliders and switches have no such style, they get the color on top.
++static void _mark_area()
++{
++	if (nav.marked)
++		_unmark();
++
 +	if (!nav.frame)
 +	{
-+		lv_style_copy(&nav.style, &lv_style_plain);
-+		nav.style.body.empty = 1;
-+		nav.style.body.border.width = 4;
-+		nav.style.body.border.opa = LV_OPA_COVER;
-+		nav.style.body.border.color = look.on ? LV_COLOR_HEX(look.accent) : COLOR_HOS_TURQUOISE_EX(n_cfg.theme_color);
++		lv_style_copy(&nav.area_style, &lv_style_plain);
++		nav.area_style.body.main_color = look.on ? LV_COLOR_HEX(look.accent) : COLOR_HOS_TURQUOISE_EX(n_cfg.theme_color);
++		nav.area_style.body.grad_color = nav.area_style.body.main_color;
++		nav.area_style.body.opa        = LV_OPA_30;
++		nav.area_style.body.radius     = look.on ? look.radius : 6;
 +
 +		nav.frame = lv_obj_create(lv_layer_top(), NULL);
 +		lv_obj_set_click(nav.frame, false);
-+		lv_obj_set_style(nav.frame, &nav.style);
++		lv_obj_set_style(nav.frame, &nav.area_style);
++		lv_obj_set_hidden(nav.frame, true);
 +	}
 +
-+	// A bit larger than the item, so that it is also visible around filled buttons.
 +	lv_area_t area = nav.focus.area;
-+	s32 gap = nav.focus.kind == KIND_CELL || nav.focus.cell >= 0 ? 0 : 7;
-+	area.x1 = MAX(area.x1 - gap, 1);
-+	area.y1 = MAX(area.y1 - gap, 1);
-+	area.x2 = MIN(area.x2 + gap, LV_HOR_RES - 2);
-+	area.y2 = MIN(area.y2 + gap, LV_VER_RES - 2);
++	area.x1 = MAX(area.x1, 0);
++	area.y1 = MAX(area.y1, 0);
++	area.x2 = MIN(area.x2, LV_HOR_RES - 1);
++	area.y2 = MIN(area.y2, LV_VER_RES - 1);
 +
-+	s32 radius = look.on ? look.radius : 6;
-+	if (nav.focus.kind == KIND_BUTTON)
-+	{
-+		radius = lv_obj_get_style(nav.focus.obj)->body.radius;
-+		if (radius && radius != LV_RADIUS_CIRCLE)
-+			radius += gap;
-+	}
-+	else if (gap && radius)
-+		radius += gap;
-+
-+	bool moved = memcmp(&area, &nav.frame->coords, sizeof(lv_area_t));
-+	if (moved || nav.style.body.radius != radius || lv_obj_get_hidden(nav.frame))
++	if (memcmp(&area, &nav.frame->coords, sizeof(lv_area_t)) || lv_obj_get_hidden(nav.frame))
 +	{
 +		lv_obj_set_hidden(nav.frame, false);
-+		nav.style.body.radius = radius;
 +		lv_obj_set_size(nav.frame, area.x2 - area.x1 + 1, area.y2 - area.y1 + 1);
 +		lv_obj_set_pos(nav.frame, area.x1, area.y1);
-+		lv_obj_invalidate(nav.frame);
 +	}
 +}
 +
-+static void _hide_frame()
++static void _mark()
++{
++	// Buttons in the picture of the home tab.
++	if (look_pick(nav.focus.obj))
++		_unmark();
++	else if (nav.focus.kind == KIND_CELL)
++		_mark_cell(nav.focus.obj, nav.focus.cell);
++	else if (nav.focus.kind != KIND_BUTTON)
++		_mark_area();
++	else
++		_mark_button(nav.focus.obj);
++}
++
++static void _hide_mark()
 +{
 +	nav.focused = false;
-+	if (nav.frame && !lv_obj_get_hidden(nav.frame))
-+		lv_obj_set_hidden(nav.frame, true);
++	_unmark();
 +}
 +
 +static void _hide_cursor()
@@ -1733,7 +2032,7 @@ index 0000000..81471fb
 +	nav.y = _mid_y(&nav.focus.area);
 +	nav.focused = true;
 +	_hide_cursor();
-+	_show_frame();
++	_mark();
 +}
 +
 +// Where to start: safe answers first, then the content, then the bars at the edges.
@@ -1765,7 +2064,7 @@ index 0000000..81471fb
 +	if (best)
 +		_set_focus(best);
 +	else
-+		_hide_frame();
++		_hide_mark();
 +}
 +
 +// Follows the item if it moves and looks for another one if it is gone.
@@ -1846,12 +2145,17 @@ index 0000000..81471fb
 +	const lv_area_t *from = &nav.focus.area;
 +	const nav_item_t *best = NULL;
 +	s32 best_score = 0;
++	lv_obj_t *bar = nav.tabs ? ((lv_tabview_ext_t *)lv_obj_get_ext_attr(nav.tabs))->btns : NULL;
 +
 +	for (u32 i = 0; i < nav.count; i++)
 +	{
 +		const nav_item_t *item = &nav.items[i];
 +		const lv_area_t *to = &item->area;
 +		if (item->obj == nav.focus.obj && item->cell == nav.focus.cell)
++			continue;
++
++		// Into the row of tabs and out of it only with up and down.
++		if (!vertical && (item->obj == bar) != (nav.focus.obj == bar))
 +			continue;
 +
 +		// Distance in the wanted direction, and how far it is off to the side.
@@ -2027,7 +2331,7 @@ index 0000000..81471fb
 +
 +void nav_touched()
 +{
-+	_hide_frame();
++	_hide_mark();
 +	_hide_cursor();
 +}
 +
@@ -2080,7 +2384,7 @@ index 0000000..81471fb
 +	// Free cursor.
 +	if (!only_right && has_right && (rx || ry))
 +	{
-+		_hide_frame();
++		_hide_mark();
 +		if (!nav.pointer)
 +		{
 +			nav.pointer = true;
@@ -2111,13 +2415,16 @@ index 0000000..81471fb
 +		bool before = nav.focused;
 +		_hide_cursor();
 +		_refresh_focus();
-+		// The first press only shows where the frame is.
++		// The first press only shows what is selected, unless the picture of the home tab shows it already.
++		if (nav.focused && !before)
++			before = look_pick(nav.focus.obj);
 +		if (before && nav.focused && step)
 +			_move(dir);
 +		nav.check = now + NAV_CHECK;
 +		data->point.x = nav.x;
 +		data->point.y = nav.y;
-+		return;
++		if (step || !before)
++			return;
 +	}
 +
 +	if (nav.focused && !nav.pointer && (s32)(now - nav.check) >= 0)
@@ -2133,7 +2440,7 @@ index 0000000..81471fb
 +	data->point.y = nav.y;
 +	if (click_down && (nav.focused || nav.pointer))
 +	{
-+		// The cursor may drag, the frame clicks on the spot.
++		// The cursor may drag, a selected item gets the click on the spot.
 +		nav.hold = nav.focused;
 +		data->state = LV_INDEV_STATE_PR;
 +	}
