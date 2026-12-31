@@ -595,15 +595,6 @@
    "move '/config/vela/entpackt/switch/' /switch/"
   ]
  ],
- "DNS-MITM Manager": [
-  "0.2.0",
-  [
-   "delete /config/vela/entpackt/",
-   "download 'https://github.com/sthetix/DNS-MITM_Manager/releases/download/0.2.0/DNS-MITM_Manager.zip' /config/vela/laden.zip",
-   "unzip /config/vela/laden.zip /config/vela/entpackt/",
-   "move '/config/vela/entpackt/switch/.overlays/DNS-MITM_Manager.ovl' '/switch/.overlays/dns-mitm_manager.ovl'"
-  ]
- ],
  "EdiZon Overlay": [
   "v1.0.15",
   [
