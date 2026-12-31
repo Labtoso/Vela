@@ -27,7 +27,7 @@ Du brauchst eine Switch, die Payloads starten kann (ungepatchte Konsole mit RCM-
 3. **Menü.** Nach dem Bootlogo öffnet sich das Menü von hekate.
 4. **Backup anlegen.** Jetzt, vor dem ersten CFW-Start: [Anleitung zum Backup](docs/BACKUP.md).
 5. **emuMMC erstellen.** *Tools → Partition SD Card*: beim Schieber *emuMMC (RAW)* die volle Größe wählen. **Das löscht die SD-Karte**, sichere also vorher Backup und Pack auf den PC und kopiere das Pack danach neu. Dann *emuMMC → Create emuMMC → SD Partition* und im selben Menü über *Change emuMMC* aktivieren.
-6. **CFW starten.** *Launch → CFW-EmuMMC*. Von selbst startet sie nicht. Wer das möchte, schaltet im Vela-Downloader *Mehr → Start der Konsole → Autostart der CFW* ein.
+6. **CFW starten.** *Launch → CFW-EmuMMC*. Von selbst startet sie nicht. Wer das möchte, schaltet im Vela-Downloader *Einstellungen → Start der Konsole → Autostart der CFW* ein.
 7. **Prüfen.** *Systemeinstellungen → Konsole*: Hinter der Version steht ein **E** für emuMMC. Danach im Album den DNS-Tester starten, alle Nintendo-Adressen müssen als gesperrt erscheinen.
 
 Die Uhrzeit stellst du über das Overlay QuickNTP, weil die Konsole sie nicht mehr bei Nintendo abrufen kann.
@@ -78,7 +78,7 @@ Jede Änderung wird sofort gespeichert und bleibt bei Updates erhalten. Ein eing
 
 **Startet die Konsole nicht mehr?** Power zwölf Sekunden halten, einschalten und im Menü *More Configs → CFW-EmuMMC (Kein OC)* wählen. Danach die Werte in Horizon OC senken.
 
-Horizon OC bringt eigene Teile von Atmosphère mit und braucht nach einem großen Firmware-Update oft ein paar Wochen. Der Text jedes Releases nennt die Version, für die es gebaut ist. Bis es passt, startet *CFW-EmuMMC (Kein OC)*. Im Vela-Downloader lässt sich das unter *Mehr → Start der Konsole* auch als Autostart wählen.
+Horizon OC bringt eigene Teile von Atmosphère mit und braucht nach einem großen Firmware-Update oft ein paar Wochen. Der Text jedes Releases nennt die Version, für die es gebaut ist. Bis es passt, startet *CFW-EmuMMC (Kein OC)*. Im Vela-Downloader lässt sich das unter *Einstellungen → Start der Konsole* auch als Autostart wählen.
 
 ## Aktualisieren
 

@@ -34,7 +34,7 @@ Die Datei `Vela-Update.zip` auf der Release-Seite ist nur für den Downloader da
 
 ## Vela oder Stock
 
-*Vela-Downloader*, rechte Seite, *Einstellungen → Vela oder Stock*. Die Konsole startet neu, der Installer stellt alles um und öffnet hekate.
+*Vela-Downloader → Einstellungen → Vela oder Stock*. Die Konsole startet neu, der Installer stellt alles um und öffnet hekate.
 
 | | In Stock |
 | --- | --- |
@@ -71,7 +71,7 @@ Angeboten wird nur, was Atmosphère im Pack kennt. Ältere Versionen liegen unte
 
 ## Aufräumen und Einstellungen
 
-Die rechte Seite (*Mehr*) erreichst du mit dem Steuerkreuz nach rechts.
+*Einstellungen* steht auf der Hauptseite. Aufräumen und Hilfe liegen rechts daneben (*Mehr*, Steuerkreuz rechts).
 
 | Menü | Optionen |
 | --- | --- |
