@@ -206,6 +206,63 @@ for exfat in [n for n, form in enumerate(("fat32", "exfat")) if not ONLY or form
     assert "bootloader/payloads/RepairNX.bin" not in found
     print("Vela Repair ok", flush=True)
 
+    # Vela, Stock, Update in Stock und zurück, auch mit Stromausfällen.
+    menu = "[config]\nautoboot=0\n\n[CFW-EmuMMC]\npkg3=atmosphere/package3\n"
+    listed = ("e bootloader/nyx.ini\ne atmosphere/config/system_settings.ini\ne config/vela/einstellungen.ini\ne config/ultrahand/theme.ini\n"
+              "e atmosphere/contents/0100000000001000\nd atmosphere/package3\nd bootloader/bootlogo.bmp\nd bootloader/ini/x.ini\nd hbmenu.nro\nd switch/.packages/RebootNX\n"
+              "e bootloader/hekate_ipl.ini\n")
+    stock = {"bootloader/hekate_ipl.ini": menu, "bootloader/nyx.ini": NYX + "themecolor=167\n", "atmosphere/package3": rng.randbytes(500_000),
+             "config/vela/einstellungen.ini": "[vela]\ntheme=original\n"}
+    aside, own = "config/vela/modus/vela/", "config/vela/modus/stock_eigen/"
+    fixed = {"config/vela/stock.txt": listed, **{f"config/vela/stock/{k}": v for k, v in stock.items()}}
+    vela = {**wanted, **fixed, "bootloader/bootlogo.bmp": "LOGO", "bootloader/ini/x.ini": "[X]\n", "switch/.packages/RebootNX/package.ini": "P", "switch/.packages/RebootNX/a/b.ini": "B",
+            "atmosphere/contents/0100000000001000/romfs/lyt/a.szs": "THEME", "config/vela/themes/original/config/vela/installer.bin": new["config/vela/installer.bin"]}
+    change = "\n[Umstellung]\npayload=config/ultrahand/payloads/ultrahand_updater.bin\n"
+
+    def ask(files, target):
+        return {**files, f"config/vela/modus/zu_{target}": "", "bootloader/hekate_ipl.ini": files["bootloader/hekate_ipl.ini"] + change}
+
+    def in_stock(files, names):
+        moved = {k: v for k, v in files.items() if any(k == n or k.startswith(n + "/") for n in names)}
+        return {**{k: v for k, v in files.items() if k not in moved}, **{aside + k: v for k, v in moved.items()}, "config/vela/modus/stock": ""}
+
+    def trial(files, keys, want, extra=()):
+        """Einmal am Stück, dann mit Stromausfällen an zufälligen Stellen."""
+        card(files, exfat)
+        original = IMAGE.read_bytes()
+        for attempt in range(25):
+            IMAGE.write_bytes(original)
+            if attempt:
+                subprocess.run([TEST, IMAGE, "run", keys, str(rng.randint(1, 6000))], capture_output=True)
+            left = content()
+            if any(k.startswith("config/vela/modus/zu_") or k == "config/vela/update.zip" for k in left):
+                call("run", keys)
+            check(want, {k: v for k, v in content().items() if not k.endswith(".neu")}, extra)
+
+    names = [line[2:] for line in listed.splitlines()]
+    aside_menu = {aside + "bootloader/hekate_ipl.ini": vela["bootloader/hekate_ipl.ini"] + "\n"}   # Der Eintrag Umstellung ist wieder weg.
+    there = {**in_stock(vela, names), **stock, **aside_menu, aside + "hbmenu.nro.fehlt": ""}
+    trial(ask(vela, "stock"), "-", there)
+    call("run", "a")   # Ohne Update und ohne Auftrag ändert sich nichts.
+    check({**there, "bootloader/hekate_ipl.ini": menu}, content())
+
+    # In Stock geändert und dann aktualisiert: Stock bleibt, die neue Fassung von Vela wartet.
+    used = {**there, "bootloader/nyx.ini": NYX + "themecolor=5\n", "atmosphere/config/system_settings.ini": "[usb]\n"}
+    fresh_stock = {**fixed, "config/vela/stock/atmosphere/package3": b"neues Original"}
+    release = {**new, **fresh_stock, "atmosphere/package3": b"neu von Vela", "bootloader/bootlogo.bmp": "LOGO", "bootloader/ini/x.ini": "[X2]\n", "hbmenu.nro": "H"}
+    pending = {**used, "config/vela/update.zip": package(release), "config/vela/nyx.ini": used["bootloader/nyx.ini"], "bootloader/hekate_ipl.ini": menu + ENTRY}
+    managed = lambda k: k in names
+    after = {**used, **{(aside + k if managed(k) else k): v for k, v in release.items()}, "atmosphere/package3": b"neues Original", "bootloader/hekate_ipl.ini": menu + "\n",
+             aside + "bootloader/hekate_ipl.ini": wanted["bootloader/hekate_ipl.ini"],
+             aside + "atmosphere/config/system_settings.ini": wanted["atmosphere/config/system_settings.ini"]}
+    trial(pending, "a-", after)
+
+    back = {k: v for k, v in after.items() if not k.startswith(aside) and k not in names and k != "config/vela/modus/stock"}
+    back |= {k.removeprefix(aside): v for k, v in after.items() if k.startswith(aside) and not k.endswith(".fehlt")}
+    back |= {own + k: after[k] for k in names if k in after and f"e {k}" in listed}
+    trial(ask(after, "vela"), "-", back | {own + "bootloader/hekate_ipl.ini": menu + "\n\n"})
+    print("Vela und Stock ok", flush=True)
+
 if ONLY == ["exfat"]:
     sys.exit()
 

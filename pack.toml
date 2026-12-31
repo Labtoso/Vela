@@ -7,12 +7,13 @@
 #   pick     Dateiname im ZIP, der nach "copy" gelegt wird (regulärer Ausdruck)
 #   newest   auch Vorabversionen berücksichtigen
 #   exclude  Pfade im ZIP, die weggelassen werden (reguläre Ausdrücke)
+#   stock    Dateien im ZIP, die nur die Einstellung Stock benutzt
 #   repo_dir Ordner aus dem Quellcode-Stand statt eines Release-Assets
 #   expect   Pfade, die danach im Pack vorhanden sein müssen
 
 [pack]
 name = "Vela"
-version = "1.9"
+version = "1.10"
 
 # --- Basis -----------------------------------------------------------------
 
@@ -23,6 +24,8 @@ asset = '^atmosphere-.*\.zip$'
 unzip = ""
 # Sphaira ersetzt das Homebrew-Menü, deshalb kommt hbmenu.nro gar nicht erst mit.
 exclude = ['^hbmenu\.nro$', '^switch/reboot_to_payload\.nro$']
+# Beide gibt es nur, wenn die Konsole auf Stock steht.
+stock = ["hbmenu.nro", "switch/reboot_to_payload.nro"]
 expect = ["atmosphere/package3", "atmosphere/stratosphere.romfs", "atmosphere/hbl.nsp", "switch/daybreak.nro"]
 
 [[source]]

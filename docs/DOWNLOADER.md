@@ -32,6 +32,24 @@ Vorher laufende Spiele schließen.
 
 Die Datei `Vela-Update.zip` auf der Release-Seite ist nur für den Downloader da. Von Hand brauchst du sie nie, zum Installieren gibt es `Vela.zip`.
 
+## Vela oder Stock
+
+*Vela-Downloader*, rechte Seite, *Einstellungen → Vela oder Stock*. Die Konsole startet neu, der Installer stellt alles um und öffnet hekate.
+
+| | In Stock |
+| --- | --- |
+| hekate | Farben, Startbild, Symbole und Einstellungen ab Werk. *Launch* startet ohne Übertaktung, *CFW-EmuMMC (OC)* steht unter *More Configs* |
+| Atmosphère | Startlogos, HOME-Menü und Einstellungen ab Werk, das Album öffnet das normale Homebrew-Menü |
+| Ultrahand | Aussehen, Klänge und Anordnung ab Werk |
+| Funktionen | Tools, Overlays, Pakete, Cheats, Apps und Module bleiben. Nur die App *Vela Themes* pausiert |
+| Updates | wie gewohnt über den *Vela Updater*. Stock bleibt Stock, Vela wird im Hintergrund mit erneuert |
+
+Vela und Stock merken sich ihre Einstellungen getrennt, auch die Nyx Settings und Boot-Einträge. Updates ändern daran in Stock nichts.
+
+*Schutz vor Nintendo* ist auch in Stock an: Nintendo-Server gesperrt, Seriennummer im emuMMC ausgeblendet. Der Schalter auf derselben Seite schaltet beides aus, dann ist auch das wie bei Atmosphère ab Werk. Damit online zu gehen kann zum Bann führen.
+
+Technik: `config/vela/stock.txt` nennt jede Datei, die sich unterscheidet, `update/quelle/modus.c` tauscht sie.
+
 ## Firmware aktualisieren
 
 Das aktualisiert nur das emuMMC, das Original-System bleibt unverändert.
