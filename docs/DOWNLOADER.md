@@ -46,7 +46,7 @@ Die Datei `Vela-Update.zip` auf der Release-Seite ist nur für den Downloader da
 
 Vela und Stock merken sich ihre Einstellungen getrennt, auch die Nyx Settings und Boot-Einträge. Updates ändern daran in Stock nichts.
 
-*Schutz vor Nintendo* ist auch in Stock an: Nintendo-Server gesperrt, Seriennummer im emuMMC ausgeblendet. Der Schalter auf derselben Seite schaltet beides aus, dann ist auch das wie bei Atmosphère ab Werk. Damit online zu gehen kann zum Bann führen.
+Der Schutz vor Nintendo ist in Vela und in Stock immer an: Nintendo-Server gesperrt, Seriennummer im emuMMC ausgeblendet. Jedes Update stellt ihn wieder her.
 
 Technik: `config/vela/stock.txt` nennt jede Datei, die sich unterscheidet, `update/quelle/modus.c` tauscht sie.
 

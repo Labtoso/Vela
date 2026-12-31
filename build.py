@@ -58,6 +58,7 @@ bootprotect=0
 [CFW-EmuMMC]
 pkg3=atmosphere/package3
 emummcforce=1
+cal0blank=1
 
 [OFW]
 payload=bootloader/payloads/OFW.bin
@@ -67,6 +68,7 @@ pkg3=atmosphere/package3
 kip1=atmosphere/kips/hoc.kip
 secmon=atmosphere/exosphere.bin
 emummcforce=1
+cal0blank=1
 """
 STOCK_NYX = """[config]
 themebg=2d2d2d
@@ -321,13 +323,15 @@ def stock_files():
             put(STOCK + after, (SD / before).read_bytes().replace(word, word[5:].ljust(len(word))))
     put(STOCK + "atmosphere/hosts/emummc.txt", (SD / "atmosphere/hosts/emummc.txt").read_bytes())
 
-    own = ["bootloader/nyx.ini", "bootloader/ini/00_emummc.ini", "bootloader/ini/werkzeuge.ini", "config/vela/eigene_eintraege", "exosphere.ini", "atmosphere/hosts/emummc.txt", "atmosphere/config/system_settings.ini",
+    own = ["bootloader/nyx.ini", "bootloader/ini/00_emummc.ini", "bootloader/ini/werkzeuge.ini", "config/vela/eigene_eintraege", "atmosphere/config/system_settings.ini",
            "atmosphere/config/override_config.ini", "config/vela/einstellungen.ini", "config/sphaira/config.ini", "switch/.packages/package.ini",
            *(f"config/ultrahand/{name}" for name in ULTRAHAND_OWN), *SOUNDS,
            # HOME-Menü, Controller, Benutzerseite, Spielerauswahl, Schrift. Alle Titel aus themenapp müssen hier stehen.
            *(f"atmosphere/contents/{title}" for title in ("0100000000001000", "0100000000001003", "0100000000001007", "0100000000001013", "0100000000000811", "0100000000000039"))]
     names = [t.name for t in themen.KOMPLETT] + [themen.ORIGINAL]
     package = [*(path for path in UNCHANGED if path not in own), "hbmenu.nro", "switch/reboot_to_payload.nro",
+               # Der Schutz vor Nintendo gilt auch in Stock, jedes Update stellt ihn wieder her.
+               "exosphere.ini", "atmosphere/hosts/emummc.txt",
                "atmosphere/contents/4200000056454C41",
                *sorted(p.relative_to(SD).as_posix() for p in (SD / "atmosphere/exefs_patches/bootlogo").iterdir()),
                "bootloader/bootlogo.bmp", *(f"bootloader/res/{file}" for file in LOOK), *(f"bootloader/res/{icon}.bmp" for icon, _ in design.icons()),
@@ -356,6 +360,9 @@ def verify_stock():
     for path in shipped & {"switch/.overlays/Cheats.ovl", "bootloader/payloads/Repair.bin"}:
         if re.search(rb"Vela (Cheats|Repair)", (SD / STOCK / path).read_bytes()):
             raise BuildError(f"{path} nennt in Stock noch Vela")
+    if "blank_prodinfo_emummc=1" not in (SD / STOCK / "exosphere.ini").read_text() or not {"d exosphere.ini", "d atmosphere/hosts/emummc.txt"} <= set(lines) \
+            or (SD / STOCK / "atmosphere/hosts/emummc.txt").read_bytes() != (SD / "atmosphere/hosts/emummc.txt").read_bytes():
+        raise BuildError("Der Schutz vor Nintendo fehlt in Stock")
     hidden = tuple(path + "/" for path in paths)
     allowed = ("config/vela/", "switch/.packages/Vela-Downloader/")
     seen = [p for p in (f.relative_to(SD).as_posix() for f in SD.rglob("*") if f.is_file())
