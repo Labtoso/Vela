@@ -15,7 +15,7 @@ check() {
     python3 "$here/archiv.py" vergleichen "$work/alt.bfsar" "$work/$1.bfsar" "$root/dist/klaenge/$1" | tail -n 1
 }
 jobs=()
-for theme in vela pulsar fjell iris mosaik zwei; do
+for theme in vela pulsar fjell iris mosaik zwei krokus samt flut vinyl mobile; do
     check "$theme" &
     jobs+=($!)
 done

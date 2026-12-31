@@ -7,8 +7,10 @@ import base64
 import json
 
 # Farben aus der Palette der Konsole (dunkles Design). Elemente mit mehreren Zuständen nehmen nur diese Nummern an.
-PALETTE = {"vela": 89, "pulsar": 92, "fjell": 17, "iris": 88, "mosaik": 90, "zwei": 92}
-ROUND = {"vela": 14, "pulsar": 3, "fjell": 26, "iris": 40, "mosaik": 0, "zwei": 20}
+PALETTE = {"vela": 89, "pulsar": 92, "fjell": 17, "iris": 88, "mosaik": 90, "zwei": 92,
+           "krokus": 90, "samt": 89, "flut": 17, "vinyl": 88, "mobile": 9}
+ROUND = {"vela": 14, "pulsar": 3, "fjell": 26, "iris": 40, "mosaik": 0, "zwei": 20,
+         "krokus": 22, "samt": 8, "flut": 30, "vinyl": 12, "mobile": 4}
 BUTTONS = ("LR", "Ntf", "Shop", "Pvr", "Splay", "Ctrl", "Vgc", "Set", "Pow")
 X, Y, FLIP_X, FLIP_Y, TURN, WIDE, HIGH, ALPHA = 0, 1, 3, 4, 5, 6, 7, 16
 
@@ -110,6 +112,22 @@ PRESS = {
     "mosaik": ([track(WIDE, (0, .8), (6, 1.14), (13, 1), steps=True), track(HIGH, (0, .8), (6, 1.14), (13, 1), steps=True)],
                [track(WIDE, (0, 1.1), (7, 1.35), (14, 1.6), steps=True), track(HIGH, (0, 1.1), (7, 1.35), (14, 1.6), steps=True),
                 track(ALPHA, (0, 140), (7, 90), (14, 45), (21, 0), steps=True)]),
+    # Schließt sich wie eine Knospe und blüht wieder auf.
+    "krokus": ([track(WIDE, (0, 1), (7, .72), (18, 1.08), (26, 1)), track(HIGH, (0, 1), (7, .9), (18, 1.08), (26, 1)),
+                track(TURN, (0, 0), (7, -14), (18, 5), (26, 0))],
+               [track(WIDE, (0, .6), (26, 1.9)), track(HIGH, (0, .6), (26, 1.9)), track(ALPHA, (0, 0), (6, 130), (26, 0))]),
+    # Schwingt aus wie schwerer Stoff.
+    "samt": ([track(TURN, (0, 0), (6, 9), (14, -6), (21, 3), (27, 0))],
+             [track(WIDE, (0, .3), (26, 2.2)), track(HIGH, (0, 1.3), (26, 1.3)), track(ALPHA, (0, 0), (5, 120), (26, 0))]),
+    # Taucht unter und kommt wieder hoch, oben läuft ein Ring auseinander.
+    "flut": ([track(Y, (0, 0), (7, -11), (17, 5), (26, 0))],
+             [track(WIDE, (0, .6), (26, 2.6)), track(HIGH, (0, .3), (26, .9)), track(ALPHA, (0, 0), (6, 130), (26, 0))]),
+    # Kurz an der Platte gezogen.
+    "vinyl": ([track(TURN, (0, 0), (6, 26), (16, -10), (26, 0)), track(WIDE, (0, 1), (6, .92), (26, 1)), track(HIGH, (0, 1), (6, .92), (26, 1))],
+              [track(WIDE, (0, 1), (26, 1.7)), track(HIGH, (0, 1), (26, 1.7)), track(ALPHA, (0, 140), (26, 0))]),
+    # Dreht sich einmal am Faden.
+    "mobile": ([track(WIDE, (0, 1), (6, .1), (13, 1), (19, .55), (26, 1))],
+               [track(WIDE, (0, 1.6), (7, .15), (14, 1.6), (26, 1.9)), track(HIGH, (0, 1.5), (26, 1.7)), track(ALPHA, (0, 0), (5, 120), (26, 0))]),
 }
 
 # Kurz nach unten gedrückt und zurückgefedert, ohne Schein in Farbe.
@@ -124,6 +142,11 @@ WAIT = {
     "iris": (70, [track(WIDE, (0, 1), (35, .08), (70, 1)), track(HIGH, (0, 1), (35, 1), (70, 1))]),
     "mosaik": (48, [track(WIDE, (0, 1), (12, .75), (24, .5), (36, .75), (48, 1), steps=True),
                     track(HIGH, (0, 1), (12, .75), (24, .5), (36, .75), (48, 1), steps=True)]),
+    "krokus": (80, [track(WIDE, (0, .55), (40, 1), (80, .55)), track(HIGH, (0, .8), (40, 1), (80, .8)), track(ALPHA, (0, 140), (40, 255), (80, 140))]),
+    "samt": (90, [track(WIDE, (0, .6), (45, 1.15), (90, .6)), track(ALPHA, (0, 150), (45, 255), (90, 150))]),
+    "flut": (90, [track(Y, (0, -7), (45, 7), (90, -7)), track(HIGH, (0, .8), (45, 1), (90, .8)), track(ALPHA, (0, 160), (45, 255), (90, 160))]),
+    "vinyl": (66, [track(WIDE, (0, .86), (33, 1), (66, .86)), track(HIGH, (0, .86), (33, 1), (66, .86)), track(ALPHA, (0, 120), (33, 255), (66, 120))]),
+    "mobile": (100, [track(WIDE, (0, 1), (25, .08), (50, 1), (75, .08), (100, 1)), track(HIGH, (0, 1), (100, 1))]),
 }
 
 
@@ -157,6 +180,17 @@ LAUNCHER = {
     "fjell": (52, ((0, -30, 88, 9, 0, "accent"), (0, -10, 64, 9, 0, "accent"), (0, 10, 40, 9, 0, "accent"), (0, 30, 16, 9, 0, "text"))),
     # Vier Lamellen um eine Öffnung.
     "iris": (100, ((-13, 25, 46, 15, 0, "accent"), (25, 13, 15, 46, 0, "accent"), (13, -25, 46, 15, 0, "accent"), (-25, -13, 15, 46, 0, "accent"))),
+    # Vier Blätter einer Blüte.
+    "krokus": (100, tuple((x, y, 36, 22, turn, tone) for x, y, turn, tone in (
+        (-17, 17, -45, "accent"), (17, 17, 45, "accent"), (-17, -17, 45, "accent"), (17, -17, -45, "text")))),
+    # Falten, unten der Saum.
+    "samt": (10, ((-27, 7, 18, 58, 0, "line"), (0, 7, 18, 58, 0, "line"), (27, 7, 18, 58, 0, "line"), (0, -30, 72, 8, 0, "accent"))),
+    # Vier Schichten Wasser.
+    "flut": (100, ((-6, 27, 44, 10, 0, "text"), (6, 9, 66, 10, 0, "accent"), (-6, -9, 66, 10, 0, "accent"), (6, -27, 44, 10, 0, "accent"))),
+    # Platte, Etikett und Loch.
+    "vinyl": (100, ((0, 0, 82, 82, 0, "bg"), (0, 0, 60, 60, 0, "panel"), (0, 0, 34, 34, 0, "accent"), (0, 0, 8, 8, 0, "bg"))),
+    # Stab mit drei Scheiben.
+    "mobile": (6, ((0, 26, 70, 5, 0, "text"), (-28, -4, 28, 28, 0, "accent"), (4, -18, 22, 22, 0, "text"), (30, 0, 18, 18, 0, "accent"))),
     # Vier Fliesen ohne Fuge.
     # Vier runde Kacheln auf einer Scheibe.
     "zwei": (100, tuple((x, y, 30, 30, 0, "text") for x, y in ((-18, 18), (18, 18), (-18, -18), (18, -18)))),
@@ -167,7 +201,8 @@ LAUNCHER = {
 def launcher(t, item):
     """Knopf „Alle Software“ neben den Spielen."""
     radius, tiles = LAUNCHER[t.name]
-    soft = {"vela": 100, "pulsar": 6, "fjell": 5, "iris": 3, "mosaik": 0, "zwei": 9}[t.name]
+    soft = {"vela": 100, "pulsar": 6, "fjell": 5, "iris": 3, "mosaik": 0, "zwei": 9,
+            "krokus": 100, "samt": 4, "flut": 100, "vinyl": 100, "mobile": 100}[t.name]
     patches = [tint("P_PictBase", t.button, 0xC0, radius)]
     for i, (x, y, wide, high, turn, tone) in enumerate(tiles):
         patches.append(tint(f"P_Pict_{i:02}", getattr(t, tone), 0xC0, soft, Position={"X": x, "Y": y, "Z": 0},

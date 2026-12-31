@@ -1,4 +1,4 @@
-"""Die Themes des Packs: sechs für alles zusammen (KOMPLETT) und fünf nur für hekate (HEKATE).
+"""Die Themes des Packs: elf für alles zusammen (KOMPLETT) und fünf nur für hekate (HEKATE).
 
 Aufruf zum Ansehen: python themen.py [Name ...] -> dist/themes/
 """
@@ -24,6 +24,7 @@ import design
 import klaenge
 import leben
 import menue
+import motive
 import vorrat
 from leinwand import Canvas, fit, font, icon, mix, rgb, width_of
 
@@ -50,6 +51,13 @@ JERSEY_GRID = 56 / 3  # hier ist ein Kästchen der Schrift genau ein Bildpunkt
 ARCHIVO = ("themes/Archivo.ttf", 620, 100)
 ARCHIVO_WIDE = ("themes/Archivo.ttf", 880, 125)
 DOTGOTHIC = ("themes/DotGothic16.ttf",)
+ALICE = ("themes/Alice.ttf",)
+LIMELIGHT = ("themes/Limelight.ttf",)
+FEDERO = ("themes/Federo.ttf",)
+TENOR = ("themes/TenorSans.ttf",)
+RIGHTEOUS = ("themes/Righteous.ttf",)
+JOSEFIN = ("themes/JosefinSans.ttf", 500)
+JOSEFIN_BOLD = ("themes/JosefinSans.ttf", 650)
 
 
 @dataclass
@@ -1067,6 +1075,154 @@ def plakat_boot(c, t, name, version):
         c.text(1252, 92, version, ARCHIVO, 32, t.text, "rs")
 
 
+# ---------------------------------------------------------------- Krokus, Samt, Flut, Vinyl, Mobile
+
+def krokus_home(c, t):
+    motive.krokus(c, t, 938, 350, 268, c.k)
+    c.text(58, 236, "Launch", ALICE, 98, t.text)
+    c.line([(60, 262), (430, 262)], t.accent, 3)
+    areas = choose(c, t, {"launch": (44, 140, 400, 112)})
+    more = rows(c, t, (("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC"), ("tools", "Tools")), ALICE, 38, 60, 324, 66, 330, icons=28)
+    keys = [k for k in FOOT if k[0] != "tools"]
+    return areas | choose(c, t, more) | foot(c, t, ALICE, 24, 630, keys=keys, split=4, right=1224)
+
+
+def krokus_back(c, t):
+    motive.krokus(c, t, 1010, 420, 380, 0, 0.12)
+
+
+def krokus_boot(c, t, name, version):
+    motive.krokus(c, t, 640, 270, 214, 0.3)
+    if name:
+        c.text(640, 626, name, ALICE, 104, t.text, "ms")
+    if version:
+        c.text(1236, 680, version, ALICE, 26, t.hint, "rs")
+
+
+def samt_home(c, t):
+    # Die Bühne in der Mitte bleibt frei, dort stehen die Knöpfe.
+    for x0, x1, k in ((-30, 330, c.k), (950, 1310, c.k + 0.5)):
+        motive.curtain(c, t, x0, x1, 0, 690, 5, k, 0.92)
+    c.text(640, 206, "Launch", LIMELIGHT, 92, t.accent, "ms")
+    c.line([(470, 232), (810, 232)], t.line, 2)
+    areas = choose(c, t, {"launch": (430, 112, 420, 116)}, ink=t.accent)
+    for i, (key, name) in enumerate((("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC"), ("tools", "Tools"))):
+        y = 292 + 66 * i
+        c.text(640, y, name, FEDERO, 40, t.text, "ms")
+        areas[key] = (480, y - 46, 320, 66)
+        choose(c, t, areas, (key,))
+    x = 408
+    for key, label in (("settings", "Settings"), ("reload", "Reload"), ("reboot", "Reboot"), ("off", "Power Off")):
+        icon(c, key, x + 58, 572, 28, t.accent, 2.6)
+        c.text(x + 58, 624, label, FEDERO, 24, t.text, "ms")
+        areas[key] = (x, 548, 116, 96)
+        choose(c, t, areas, (key,), 2)
+        x += 116
+    return areas
+
+
+def samt_back(c, t):
+    motive.curtain(c, t, 760, 1300, 0, 760, 6, 0, 0.26, hem=False)
+
+
+def samt_boot(c, t, name, version):
+    for x0, x1, k in ((-30, 330, 0.1), (950, 1310, 0.6)):
+        motive.curtain(c, t, x0, x1, 0, 690, 5, k)
+    if name:
+        c.text(640, 418, name, LIMELIGHT, 176, t.accent, "ms")
+    if version:
+        c.text(640, 480, version, FEDERO, 30, t.hint, "ms")
+
+
+def flut_home(c, t):
+    motive.sea(c, t, 0, 1280, 372, 720, 640, 30, c.k)
+    c.text(56, 206, "Launch", TENOR, 96, t.text)
+    areas = choose(c, t, {"launch": (40, 108, 400, 122)})
+    x = 56
+    for key, name in (("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC"), ("tools", "Tools")):
+        wide = width_of(name, TENOR, 36)
+        c.text(x, 300, name, TENOR, 36, t.accent)
+        areas[key] = (round(x - 16), 254, round(wide + 32), 66)
+        choose(c, t, areas, (key,), ink=t.accent)
+        x += wide + 58
+    # Die kleinen Knöpfe stehen oben rechts über dem Wasser.
+    x = 1240
+    for key, name in (("off", "Power Off"), ("reboot", "Reboot"), ("reload", "Reload"), ("settings", "Settings")):
+        wide = max(width_of(name, TENOR, 21) + 26, 92)
+        x -= wide
+        icon(c, key, x + wide / 2, 136, 32, t.accent, 2.6)
+        c.text(x + wide / 2, 188, name, TENOR, 21, t.text, "ms")
+        areas[key] = (round(x), 106, round(wide), 98)
+        choose(c, t, areas, (key,), 2)
+    return areas
+
+
+def flut_back(c, t):
+    motive.sea(c, t, 0, 1280, 330, 720, 1280, 44, 0, 0.16)
+
+
+def flut_boot(c, t, name, version):
+    motive.sea(c, t, 0, 1280, 380, 720, 640, 34, 0.1)
+    if name:
+        c.text(640, 316, name, TENOR, 190, t.text, "ms")
+    if version:
+        c.text(1236, 60, version, TENOR, 26, t.hint, "rs")
+
+
+def vinyl_home(c, t):
+    motive.vinyl(c, t, 262, 356, 330, c.k, needle=True)
+    c.text(726, 222, "Launch", RIGHTEOUS, 92, t.accent)
+    areas = choose(c, t, {"launch": (708, 128, 380, 122)}, ink=t.accent)
+    entries = (("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC"), ("tools", "Tools"))
+    for i, (key, name) in enumerate(entries):
+        y = 306 + 68 * i
+        c.text(728, y, f"{i + 1}", RIGHTEOUS, 30, t.accent)
+        c.text(776, y, name, RIGHTEOUS, 38, t.text)
+        c.line([(728, y + 20), (1224, y + 20)], t.line, 1.5)
+        areas[key] = (712, y - 47, 512, 68)
+        choose(c, t, areas, (key,), inset=3)
+    keys = [k for k in FOOT if k[0] != "tools"]
+    return areas | foot(c, t, RIGHTEOUS, 21, 626, keys=keys, split=0, right=1224, height=62)
+
+
+def vinyl_back(c, t):
+    motive.vinyl(c, t, 1080, 470, 430, 0.08, 0.2)
+
+
+def vinyl_boot(c, t, name, version):
+    motive.vinyl(c, t, 400, 360, 270, 0.0, needle=True)
+    if name:
+        c.text(806, 404, name, RIGHTEOUS, 150, t.accent)
+    if version:
+        c.text(1236, 680, version, RIGHTEOUS, 24, t.hint, "rs")
+
+
+def mobile_home(c, t):
+    motive.whole_mobile(c, t, 520, 84, 0.90, c.k)
+    areas, wide = {}, 292
+    for i, (key, name) in enumerate((("launch", "Launch"), ("more", "More Configs"), ("payloads", "Payloads"), ("emummc", "emuMMC"))):
+        x = 56 + i * wide
+        c.line([(x, 500), (x + wide - 28, 500)], t.accent if not i else t.line, 3 if not i else 2)
+        c.text(x, 556, name, JOSEFIN_BOLD if not i else JOSEFIN, 42 if not i else 36, t.text)
+        areas[key] = (x - 14, 506, wide - 8, 74)
+        choose(c, t, areas, (key,), inset=3)
+    keys = [k for k in FOOT if k[0] != "tools"] + [("tools", "Tools")]
+    keys = [keys[0], keys[-1], *keys[1:-1]]
+    return areas | foot(c, t, JOSEFIN, 24, 630, keys=keys, height=58)
+
+
+def mobile_back(c, t):
+    motive.whole_mobile(c, t, 660, 110, 1.0, 0.1, 0.13, above=120)
+
+
+def mobile_boot(c, t, name, version):
+    motive.whole_mobile(c, t, 600, 60, 0.94, 0.05)
+    if name:
+        c.text(640, 640, name, JOSEFIN_BOLD, 130, t.text, "ms")
+    if version:
+        c.text(1236, 680, version, JOSEFIN, 26, t.hint, "rs")
+
+
 # ---------------------------------------------------------------- Zeichen für den Starteintrag, 192 x 192
 
 def vela_mark(c, t):
@@ -1134,6 +1290,16 @@ KOMPLETT = (
           JOST, mosaik_home, mosaik_back, mosaik_boot, radius=0),
     Theme("zwei", "Switch 2", 0x2B2C2F, 0x222326, 0x3B3D41, 0x4C5661, 0x55585E, 0xF6F7F8, 0xB3B6BB, 0x3CC8F0, 0x17181A,
           SCHIBSTED, zwei_home, zwei_back, zwei_boot, radius=20),
+    Theme("krokus", "Krokus", 0x15101C, 0x1F1828, 0x292036, 0x44345A, 0x4A3C5E, 0xF4EFF6, 0xA99DB6, 0xB596E6, 0x15101C,
+          ALICE, krokus_home, krokus_back, krokus_boot, radius=22),
+    Theme("samt", "Samt", 0x13082A, 0x1D0F3C, 0x281752, 0x4A2B82, 0x4B3480, 0xF8F0E6, 0xAEA0C6, 0xFFB68C, 0x13082A,
+          FEDERO, samt_home, samt_back, samt_boot, radius=8),
+    Theme("flut", "Flut", 0x03201F, 0x082B29, 0x0D3835, 0x17574F, 0x23655E, 0xE8F6F1, 0x8AB0A8, 0x48D8B2, 0x03201F,
+          TENOR, flut_home, flut_back, flut_boot, radius=30),
+    Theme("vinyl", "Vinyl", 0x1D1310, 0x281B17, 0x34241F, 0x5A3830, 0x5C443C, 0xF8ECE4, 0xB8A196, 0xF29DB2, 0x1D1310,
+          RIGHTEOUS, vinyl_home, vinyl_back, vinyl_boot, radius=12),
+    Theme("mobile", "Mobile", 0x1C1C1A, 0x262624, 0x32322F, 0x4D4B44, 0x55534C, 0xF5F1E6, 0xAAA79B, 0xF0E3C1, 0x1C1C1A,
+          JOSEFIN, mobile_home, mobile_back, mobile_boot, radius=0),
 )
 HEKATE = (
     Theme("matrix", "Matrix", 0x000000, 0x031208, 0x04190B, 0x0B4A20, 0x0F5A29, 0xD9FFE4, 0x2FA357, 0x1FE668, 0x000000,
@@ -1213,6 +1379,7 @@ def check_areas(t, areas):
 
 # Dauer eines Durchlaufs in Sekunden, Bilder je Sekunde und Zahl der Farben.
 MOTION = {"vela": (10, 30, 256), "pulsar": (8, 30, 64), "fjell": (7, 26, 20), "iris": (10, 30, 64), "mosaik": (8, 30, 64), "zwei": (7, 30, 64),
+          "krokus": (9, 30, 64), "samt": (8, 30, 64), "flut": (8, 30, 64), "vinyl": (8, 30, 64), "mobile": (12, 30, 64),
           "matrix": (6, 30, 16), "blaupause": (10, 30, 64), "papier": (6, 30, 64), "handheld": (10, 20, 16), "plakat": (7, 30, 32)}
 
 
@@ -1278,7 +1445,10 @@ def hekate_files(t, version, move=True):
 def emblem(t, size, width=None, height=None):
     """Das Zeichen des Themes, auf Wunsch mittig in einem größeren Feld."""
     c = Canvas(192, 192, back=t.bg, zoom=max(2, math.ceil(size * 2 / 192)))
-    globals()[f"{t.name}_mark"](c, t)
+    if t.name in motive.MOTIVE:
+        motive.MOTIVE[t.name](c, t, 96, 96, 86, 0.05)
+    else:
+        globals()[f"{t.name}_mark"](c, t)
     mark = c.image.resize((size, size), Image.LANCZOS)
     out = Image.new("RGB", (width or size, height or size), rgb(t.bg))
     out.paste(mark, ((out.width - size) // 2, (out.height - size) // 2))
@@ -1307,6 +1477,26 @@ def fjell_wall(c, t):
 def iris_wall(c, t):
     aperture(c, 640, 360, 760, 300, [mix(t.bg, t.accent, v) for v in (0.09, 0.17, 0.12, 0.21)], t.bg, width=8)
     c.circle(640, 360, 262, line=mix(t.bg, t.accent, 0.3), width=2)
+
+
+def krokus_wall(c, t):
+    motive.krokus(c, t, 640, 372, 452, 0.2, 0.34)
+
+
+def samt_wall(c, t):
+    motive.curtain(c, t, -20, 1300, 0, 760, 12, 0.1, 0.5, hem=False)
+
+
+def flut_wall(c, t):
+    motive.sea(c, t, 0, 1280, 250, 720, 640, 38, 0.1, 0.5)
+
+
+def vinyl_wall(c, t):
+    motive.vinyl(c, t, 400, 330, 420, 0.05, 0.55)
+
+
+def mobile_wall(c, t):
+    motive.whole_mobile(c, t, 560, 72, 1.12, 0.08, 0.5, above=120, longer=205)
 
 
 def zwei_wall(c, t):
@@ -1379,7 +1569,9 @@ HOME_LAYOUT = 2000
 
 # Bewegung des Hintergrunds: Dauer in Sekunden, waagerecht, senkrecht, Grad, Größe, Atmen in der Breite und Höhe.
 DRIFT = {"vela": (48, 26, 12, 7, 1.27, 0.03, 0.03), "pulsar": (22, 44, 0, 0, 1.12, 0, 0.11), "fjell": (30, 78, 38, 0, 1.17, 0.03, 0.03),
-         "iris": (36, 0, 0, 13, 1.46, 0.06, 0.06), "mosaik": (32, 72, 40, 0, 1.14, 0, 0), "zwei": (40, 0, 0, 0, 1.0, 0, 0)}
+         "iris": (36, 0, 0, 13, 1.46, 0.06, 0.06), "mosaik": (32, 72, 40, 0, 1.14, 0, 0), "zwei": (40, 0, 0, 0, 1.0, 0, 0),
+         "krokus": (36, 0, 0, 11, 1.42, 0.05, 0.05), "samt": (26, 30, 0, 0, 1.16, 0.05, 0), "flut": (24, 90, 14, 0, 1.22, 0, 0.03),
+         "vinyl": (40, 40, 22, 6, 1.30, 0, 0), "mobile": (30, 34, 0, 3, 1.16, 0.04, 0)}
 DRIFT_FRAMES = 64000  # Bilder zu je 1/60 Sekunde, mehr fasst das Format nicht
 
 
@@ -1529,6 +1721,12 @@ def _wall_moment(t, k):
         turning_tiles(c, 0, 196, 149.34, "gyc dwd gsa/ywb gyo syc/gsd wyb dwv", {key: mix(t.bg, tone, 0.16) for key, tone in mosaik_colors(t).items()})
     elif t.name == "zwei":
         konsole(c, 224, 440, 330, 22 * _andocken(k), mix(t.bg, AZUR, 0.2), mix(t.bg, KORALLE, 0.2), mix(t.bg, 0, 0.25), mix(t.bg, t.text, 0.05), mix(t.bg, 0, 0.1))
+    elif t.name == "samt":
+        motive.curtain(c, t, -10, 458, 0, 760, 5, k, 0.24, hem=False)
+    elif t.name == "flut":
+        motive.sea(c, t, 0, 448, 300, 700, 448, 16, k, 0.2)
+    elif t.name in motive.MOTIVE:
+        motive.MOTIVE[t.name](c, t, 224, 430, 230, k, 0.2)
     c.rect(0, 648, 448, 72, fill=t.bg)
     return c.finish()
 
@@ -1578,7 +1776,8 @@ highlight_2 = {tone(t.accent)}
 
 
 SPHAIRA_ORIGINAL = b"[meta]\nname=Original\nauthor=Sphaira\nversion=1.0.0\ninherit=romfs:/themes/base_black_theme.ini\n"
-TITLE_FACES = {"pulsar": SOMETYPE_BOLD, "fjell": FAMILJEN_BOLD, "iris": KRONA, "mosaik": JOST_BOLD, "zwei": SCHIBSTED_BOLD}
+TITLE_FACES = {"pulsar": SOMETYPE_BOLD, "fjell": FAMILJEN_BOLD, "iris": KRONA, "mosaik": JOST_BOLD, "zwei": SCHIBSTED_BOLD,
+               "krokus": ALICE, "samt": LIMELIGHT, "flut": TENOR, "vinyl": RIGHTEOUS, "mobile": JOSEFIN_BOLD}
 
 
 LOGO_SECONDS, LOGO_RATE = 6, 60  # so schnell wie der Bildschirm
@@ -1607,6 +1806,8 @@ def _logo_moment(t, k):
         konsole(c, 300, 270, 440, 40 * _andocken(k), body=0x101113)
     elif t.name == "mosaik":
         turning_tiles(c, 90, 60, 140, "gyc dwd gsa/ywb gyo syc/gsd wyb dwv", mosaik_colors(t))
+    else:
+        motive.MOTIVE[t.name](c, t, 300, 270, 240, k)
     return c.finish()
 
 
@@ -1660,7 +1861,7 @@ def original_files(offsets):
 
 
 # Steht in jedem Theme-Ordner. Die App lädt ein Theme neu, wenn ihre eigene Nummer eine andere ist.
-STAND = 14
+STAND = 15
 STAND_FILE = "config/vela/theme_stand"
 
 # Was ein Theme bewegt, für die Infoseite in der App.
@@ -1671,6 +1872,11 @@ ABOUT = {
     "iris": "Die Blende einer Kamera dreht sich und atmet dabei.",
     "zwei": "Die Controller lösen sich von der Konsole und rasten wieder ein. HOME-Menü ruhig und grau, mit runden Kacheln, Kapsel unten und bunten Symbolen.",
     "mosaik": "Geometrische Fliesen drehen sich nacheinander um ein Viertel weiter.",
+    "krokus": "Eine Blüte in Lila öffnet und schließt sich, in der Mitte leuchtet Safran.",
+    "samt": "Ein Vorhang aus violettem Samt schwingt vor der Bühne, der Saum ist apricot.",
+    "flut": "Vier Schichten Wasser in Jadegrün laufen gegeneinander.",
+    "vinyl": "Eine Schallplatte mit Etikett in Rosé dreht sich auf warmem Kakaobraun.",
+    "mobile": "Scheiben in Elfenbein, Ziegel, Petrol und Ocker schweben an dünnen Stäben und drehen sich an ihren Fäden.",
     "original": "Alles wie ab Werk, ohne ein Bild oder eine Farbe von Vela.",
     "matrix": "Grüne Zeichen regnen herab, daneben eine Kommandozeile.",
     "blaupause": "Technische Zeichnung der Switch auf blauem Papier. Der Plotter fährt die Linien ab.",

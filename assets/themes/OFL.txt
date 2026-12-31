@@ -1,16 +1,22 @@
+Alice.ttf: Copyright 2011 The Alice Project Authors (https://github.com/cyrealtype/Alice)
 Archivo.ttf: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
 B612Mono-Bold.ttf: Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612)
 B612Mono.ttf: Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612)
 DotGothic16.ttf: Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16/)
 FamiljenGrotesk.ttf: Copyright 2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk)
+Federo.ttf: Copyright (c) 2011, Cyreal (www.cyreal.org), with Reserved Font Name "Federo"
 Jersey10.ttf: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
+JosefinSans.ttf: Copyright 2010 The Josefin Sans Project Authors (https://github.com/ThomasJockin/JosefinSansFont-master), with Reserved Font Name "Josefin Sans".
 Jost.ttf: Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
 KronaOne.ttf: Copyright (c) 2011, Sorkin Type Co (www.sorkintype.com)
+Limelight.ttf: Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Limelight"
 Newsreader.ttf: Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
+Righteous.ttf: Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI), with Reserved Font Names "Righteous"
 RozhaOne.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
 SchibstedGrotesk.ttf: Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)
 ShareTechMono.ttf: Copyright (c) 2012, Carrois Type Design, Ralph du Carrois (post@carrois.com www.carrois.com), with Reserved Font Name 'Share'
 SometypeMono.ttf: Copyright 2018 The Sometype Mono Project Authors (https://github.com/googlefonts/sometype-mono)
+TenorSans.ttf: Copyright (c) 2011, Denis Masharov <denis.masharov@gmail.com>, with Reserved Font Name "Tenor", "Tenor Sans"
 Voltaire.ttf: Copyright 2011 The Voltaire Project Authors (https://github.com/SorkinType/Voltaire)
 
 

@@ -12,7 +12,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import design
-from leinwand import mix, rgb
+import motive
+from leinwand import Canvas, mix, rgb
 
 SHEET = 1024
 LENGTH = 64000  # so viele Bilder läuft die Animation, mehr fasst das Format nicht. Eine echte Schleife lässt das HOME-Menü nicht zu
@@ -537,4 +538,172 @@ def zwei(t):
     return s
 
 
-SCENES = {"zwei": zwei, "vela": vela, "pulsar": pulsar, "fjell": fjell, "iris": iris, "mosaik": mosaik}
+def inset(s, *names):
+    """Einen Bildpunkt vom Rand weg. Gedrehte Flächen zeigen sonst eine Haarlinie aus dem Nachbarbild."""
+    for name in names:
+        left, top, right, low = s.sheet.cells[name]
+        s.sheet.cells[name] = [left + 1 / SHEET, top + 1 / SHEET, right - 1 / SHEET, low - 1 / SHEET]
+
+
+def krokus(t):
+    """Sechs äußere und sechs innere Blätter, sie öffnen sich versetzt und schwenken gegeneinander."""
+    s, strong, r = Scene(t.bg, 1080), 0.42, 430
+    size, half, long = (156, 312), 74, 306
+
+    def leaf(tone, ink):
+        def draw(d, z, pen):
+            put = lambda points: [((78 + a * half) * z, (309 - b * long) * z) for a, b in points]
+            d.polygon(put(motive.petal(60)), fill=pen(mix(t.bg, tone, strong)))
+            for place, end in motive.VEINS:
+                d.line(put(motive.vein(place, end)), fill=pen(mix(t.bg, mix(tone, ink, 0.28), strong)), width=round(2.2 * z), joint="curve")
+        return draw
+
+    s.sheet.picture("aussen", *paint(size, 1, mix(t.bg, motive.AUSSEN, strong), leaf(motive.AUSSEN, 0x2A1840)))
+    s.sheet.picture("innen", *paint(size, 1, mix(t.bg, motive.BLUETE, strong), leaf(motive.BLUETE, 0xFFFFFF)))
+
+    def heart(d, z, pen):
+        d.ellipse([v * z for v in (56, 56, 104, 104)], fill=pen(mix(t.bg, 0x3A2358, strong)))
+        for i in range(3):
+            a = 2 * math.pi * i / 3
+            x, y = 80 + 56 * math.sin(a), 80 - 56 * math.cos(a)
+            d.line([(80 * z, 80 * z), (x * z, y * z)], fill=pen(mix(t.bg, motive.SAFRAN, strong)), width=round(9 * z))
+            d.ellipse([v * z for v in (x - 11, y - 11, x + 11, y + 11)], fill=pen(mix(t.bg, motive.SAFRAN, strong)))
+
+    s.sheet.picture("narbe", *paint((160, 160), 1, mix(t.bg, motive.SAFRAN, strong), heart))
+    inset(s, "aussen", "innen", "narbe")
+    for ring, cell in ((0, "aussen"), (1, "innen")):
+        long_side = r * (1 if ring == 0 else 0.86)
+        base = s.add(None, 1, 1, r=fit(lambda k: motive.opening(k, ring)[2], s.loop, 0.15))
+        wide, high = (fit(lambda k: motive.opening(k, ring)[i], s.loop, 0.002) for i in (0, 1))
+        for i in range(6):
+            s.add(cell, 0.62 * r * size[0] / (2 * half), long_side * size[1] / long, parent=base, r=60 * i, origin=(0, 2), wide=wide, high=high)
+    s.add("narbe", 332, 332, r=fit(lambda k: -14 * math.sin(2 * math.pi * k), s.loop, 0.15))
+    return s
+
+
+def samt(t):
+    """Falten eines Vorhangs über die ganze Breite, eine nach der anderen schwingt."""
+    s = Scene(mix(t.bg, motive.FALTE, 0.55), 960)
+    wide, count = 32, 14
+    light = Image.new("L", (wide, 16))
+    light.putdata([round(255 * motive.fold((x + 0.5) / wide)) for _ in range(16) for x in range(wide)])
+    s.sheet.picture("falte", Image.new("RGB", (wide, 16), mix(t.bg, motive.STOFF, 0.52)), light)
+    left, top, right, low = s.sheet.cells["falte"]
+    # Einen Bildpunkt vom Rand weg und etwas überlappend, sonst blitzen Nähte auf.
+    s.sheet.cells["falte"] = [left + 1 / SHEET, top + 4 / SHEET, right - 1 / SHEET, low - 4 / SHEET]
+    step = 1400 / count
+    for i in range(count):
+        at = lambda j, k: 0.30 * math.sin(2 * math.pi * k + 0.75 * j)
+        s.add("falte", step + 2, 800, r=fit(lambda k: 0.8 * at(i + 1, k) / 0.30, s.loop, 0.03),
+              x=fit(lambda k: -700 + step * (i + 0.5 + (at(i, k) + at(i + 1, k)) / 2), s.loop, 0.5),
+              wide=fit(lambda k: 1 + at(i + 1, k) - at(i, k), s.loop, 0.005))
+    return s
+
+
+def flut(t):
+    """Vier Schichten Wasser. Jede läuft in einem Durchgang genau eine Welle weit und hebt sich dabei."""
+    s, strong, period, high = Scene(t.bg, 960), 0.5, 640, 40
+    size, z = (516, 112), 640 / 512
+    surface = lambda x: 56 - high / z * motive.crest((x - 2) / 512)
+    slope = lambda x: np.sqrt(1 + (surface(x + 0.5) - surface(x - 0.5)) ** 2)
+    s.sheet.array("wasser", lambda x, y: (y - surface(x)) / slope(x), *size)
+    s.sheet.array("kamm", lambda x, y: 1.5 - abs(y - surface(x) - 1) / slope(x), *size)
+    for name in ("wasser", "kamm"):
+        left, top, right, low = s.sheet.cells[name]
+        s.sheet.cells[name] = [left + 2 / SHEET, top + 2 / SHEET, right - 2 / SHEET, low - 2 / SHEET]
+    tall = (size[1] - 4) * z
+    for j, (way, _, large, deep) in enumerate(motive.LAYERS):
+        base = 300 + 112 * j - 360
+        start = way * -period / 2
+        layer = s.add(None, 1, 1, x=[(0, start, way * period / s.loop), (s.loop, -start, way * period / s.loop)],
+                      y=fit(lambda k: base + 11 * math.sin(2 * math.pi * k + 1.6 * j), s.loop, 0.4))
+        water, foam = mix(t.bg, t.accent, deep * strong), mix(t.bg, t.accent, (0.95 - 0.13 * j) * strong)
+        for i in (-1, 0, 1):
+            s.add("wasser", period, tall, water, x=period * i, parent=layer, high=large * 0.8)
+        # Darunter ist alles Wasser. Die Fläche reicht ein Stück in die Wellen hinein.
+        under = tall / 2 * large * 0.8 - 1
+        s.add("voll", 1960, 500, water, y=under, parent=layer, origin=(0, 1))
+        for i in (-1, 0, 1):
+            s.add("kamm", period, tall, foam, x=period * i, parent=layer, high=large * 0.8)
+    return s
+
+
+def vinyl(t):
+    """Die Platte steht, weil man ihre Drehung nur am Etikett sieht. Glanz und Tonarm bewegen sich wenig."""
+    s, strong, r, x0, y0 = Scene(t.bg, 900), 0.6, 420, -240, -30
+    side = 384
+    whole = Canvas(2 * side, 2 * side, mix(t.bg, motive.LACK, strong), zoom=2)
+    motive.grooves(whole, t, side, side, side - 2, strong)
+    disc = whole.finish().crop((0, 0, side, side))
+    s.sheet.picture("platte", disc, Image.new("L", disc.size))
+    v, u = np.mgrid[0:side * 4, 0:side * 4].astype(np.float32) / 4
+    cover = np.clip((side - 2 - np.hypot(side - u, side - v)) * 4 + 0.5, 0, 1).reshape(side, 4, side, 4).mean((1, 3))
+    at = tuple(round(value * SHEET) for value in s.sheet.cells["platte"][:2])
+    s.sheet.mask.paste(Image.fromarray(np.rint(cover * 255).astype(np.uint8), "L"), at)
+    left, top, right, low = s.sheet.cells["platte"]
+    corner = (round(right * SHEET), round(top * SHEET))
+    # An den Schnittkanten einen Bildpunkt nach innen, dafür überlappen die Viertel in der Mitte.
+    right, low = right - 1 / SHEET, low - 1 / SHEET
+    disc = s.add(None, 1, 1, x=x0, y=y0)
+    for name, cell, x, y in (("platte", (left, top, right, low), -1, -1), ("platte_b", (right, top, left, low), 1, -1),
+                             ("platte_c", (right, low, left, top), 1, 1), ("platte_d", (left, low, right, top), -1, 1)):
+        s.sheet.cells[name] = list(cell)
+        s.sheet.colored.add(name)
+        s.add(name, r + 1, r + 1, x=x * (r - 1) / 2, y=y * (r - 1) / 2, parent=disc)
+    s.sheet.at(*corner)
+
+    def shine(x, y):
+        # Ein Keil um die Mitte, nach außen weich, innen vom Etikett verdeckt.
+        return np.minimum((y - 2) * 0.27 - abs(x - 40), 250 - np.hypot(x - 40, y))
+
+    s.sheet.array("glanz", shine, 80, 256)
+    for turn, wide, alpha in ((38, 1.25, 40), (38, 0.7, 50), (218, 1.25, 40), (218, 0.7, 50)):
+        s.add("glanz", 80 * r / 254, 256 * r / 254, mix(t.bg, motive.GLANZ, 0.9), parent=disc, origin=(0, 1), alpha=alpha, wide=wide,
+              r=fit(lambda k: turn - 180 + 5 * math.sin(2 * math.pi * k), s.loop, 0.1))
+    s.sheet.at(corner[0], corner[1] + 260)
+    paper = Canvas(124, 124, mix(t.bg, t.accent, strong), zoom=4)
+    motive.label(paper, t, 62, 62, 60, 0, strong)
+    mask = Image.new("L", (496, 496))
+    ImageDraw.Draw(mask).ellipse((8, 8, 487, 487), fill=255)
+    s.sheet.picture("etikett", paper.finish(), mask.resize((124, 124), Image.LANCZOS))
+    inset(s, "etikett")
+    s.add("etikett", 122 * 0.335 * r / 60, 122 * 0.335 * r / 60, parent=disc, r=[(0, 0, 360 / s.loop), (s.loop, 360, 360 / s.loop)])
+    s.sheet.at(corner[0] + 128, corner[1])
+    s.sheet.array("kreis", lambda x, y: 30 - np.hypot(x - 32, y - 32), 64)
+    tone = mix(t.bg, t.text, 0.85 * strong)
+    needle = s.add(None, 1, 1, x=x0 + r * 1.12, y=y0 - r * 0.74, r=fit(lambda k: 28 + 1.4 * math.sin(4 * math.pi * k), s.loop, 0.04))
+    s.add("voll", r * 0.026, r * 0.98, tone, parent=needle, origin=(0, 1))
+    s.add("voll", r * 0.07, r * 0.15, tone, parent=needle, origin=(0, 1), y=r * 0.96, r=23)
+    for size, color in ((0.095, mix(t.bg, t.line, strong)), (0.045, tone)):
+        s.add("kreis", 2 * r * size * 32 / 30, 2 * r * size * 32 / 30, color, parent=needle)
+    return s
+
+
+def mobile(t):
+    """Stäbe und Scheiben. Jeder Stab hängt an einem Träger, der mit dem Ende des Stabs darüber wandert."""
+    s, strong, u = Scene(t.bg, 1320), 0.62, 1.12
+    s.sheet.array("scheibe", lambda x, y: 125 - np.hypot(x - 128, y - 128), 256)
+    wire = mix(t.bg, t.text, 0.8 * strong)
+
+    def hang(node, parent):
+        if len(node) == 4:
+            w, h, tone, phase = node
+            s.add("scheibe", 2 * w * u * 128 / 125, 2 * h * u * 128 / 125, mix(t.bg, t.accent if tone is None else tone, strong), y=h * u,
+                  parent=parent, wide=fit(lambda k: motive.spin(k, phase, 68), s.loop, 0.008))
+            return
+        left, right, phase, *sides = node
+        for end, drop, child in zip((-left, right), sides[::2], sides[1::2]):
+            drop += 215 if len(child) == 4 else 0
+            carrier = s.add(None, 1, 1, parent=parent, x=fit(lambda k: end * u * motive.spin(k, phase), s.loop, 0.4))
+            s.add("voll", 1.8, drop * u, wire, parent=carrier, origin=(0, 1))
+            hang(child, s.add(None, 1, 1, parent=carrier, y=drop * u))
+        s.add("voll", (left + right) * u, 3.6, wire, parent=parent, wide=fit(lambda k: motive.spin(k, phase), s.loop, 0.001),
+              x=fit(lambda k: (right - left) / 2 * u * motive.spin(k, phase), s.loop, 0.3))
+
+    top = s.add(None, 1, 1, x=-90, y=-300)
+    s.add("voll", 1.8, 130, wire, parent=top, origin=(0, 2))
+    hang(motive.TREE, top)
+    return s
+
+
+SCENES = {"krokus": krokus, "samt": samt, "flut": flut, "vinyl": vinyl, "mobile": mobile, "zwei": zwei, "vela": vela, "pulsar": pulsar, "fjell": fjell, "iris": iris, "mosaik": mosaik}

@@ -324,11 +324,27 @@ void VelaPage::Render(int X, int Y)
 	size_t touched = Selected;
 
 	// Names on the left. A dot marks what is switched on.
-	float y = 28;
+	const float top = 28, bottom = 632, line = 44;
+	const auto starts = [&](size_t i) { return !i || Looks[i].Whole != Looks[i - 1].Whole; };
+	float place = 0, tall = 0;
+	for (size_t i = 0; i < Looks.size(); i++)
+	{
+		tall += starts(i) ? (i ? 54 : 40) : 0;
+		if (i == Selected)
+			place = tall;
+		tall += line;
+	}
+	// The list is longer than the screen. The selected row stays near the middle.
+	const float aim = std::clamp(place + line / 2 - (bottom - top) / 2, 0.0f, std::max(0.0f, tall - (bottom - top)));
+	Rolled = Rolled < 0 ? aim : Rolled + (aim - Rolled) * std::min(1.0f, ImGui::GetIO().DeltaTime * 14);
+	if (std::abs(aim - Rolled) < 0.5f)
+		Rolled = aim;
+	float y = top - Rolled;
+	ImGui::PushClipRect({ 0, top }, { 360, bottom }, true);
 	for (size_t i = 0; i < Looks.size(); i++)
 	{
 		const auto& row = Looks[i];
-		if (!i || row.Whole != Looks[i - 1].Whole)
+		if (starts(i))
 		{
 			y += i ? 14 : 0;
 			draw->AddText(font25, 23, { 56, y + 8 }, look.Soft, row.Whole ? "Komplett" : "Nur hekate");
@@ -340,10 +356,16 @@ void VelaPage::Render(int X, int Y)
 		draw->AddText(font30, 31, { 56, y + 6 }, on ? look.OnAccent : look.Text, row.Title.c_str());
 		if (active)
 			draw->AddCircleFilled({ 318, y + 22 }, 6, on ? look.OnAccent : look.Accent, 24);
-		if (touch(row.Name, { 40, y }, { 340, y + 43 }))
+		if (y > top - line && y < bottom && touch(row.Name, { 40, y }, { 340, y + 43 }))
 			touched = i;
-		y += 44;
+		y += line;
 	}
+	ImGui::PopClipRect();
+	// More above or below.
+	if (Rolled > 1)
+		draw->AddTriangleFilled({ 182, 20 }, { 198, 20 }, { 190, 11 }, look.Soft);
+	if (tall - Rolled > bottom - top + 1)
+		draw->AddTriangleFilled({ 182, 638 }, { 190, 647 }, { 198, 638 }, look.Soft);
 
 	// Pages of the selected theme.
 	const ImVec2 from{ 380, 88 }, to{ 1240, 571.75f };

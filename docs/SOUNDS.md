@@ -14,7 +14,7 @@ Updates von Vela behalten die Auswahl. Hat sich ein Pack mit dem Update geänder
 
 ## Klänge der Themes
 
-Davon getrennt bringt jedes Komplett-Theme eigene Klänge für das HOME-Menü mit: Vela Vibraphon, Pulsar E-Piano, Fjell Holz und Kalimba, Iris Harfe, Mosaik Balafon, Switch 2 Tropfen und Marimba. Die Symbole unten nutzen die kurzen Töne von Ultrahand, je Symbol ein anderer und je Theme anders gestimmt. Beim Wechsel klingen sie wie der Wechsel zwischen den Spielen, etwas höher. Sie wechseln mit dem Theme, siehe [THEMES.md](THEMES.md). Die Konsole setzt sie in eine Kopie ihrer eigenen Klangdatei ein, von Nintendo liegt nichts im Pack.
+Davon getrennt bringt jedes Komplett-Theme eigene Klänge für das HOME-Menü mit: Vela Vibraphon, Pulsar E-Piano, Fjell Holz und Kalimba, Iris Harfe, Mosaik Balafon, Switch 2 Tropfen und Marimba, Krokus Kalimba mit Harfe, Samt tiefe Harfe, Flut Tropfen und Vibraphon, Vinyl weiches E-Piano, Mobile Vibraphon und Klangholz. Die Symbole unten nutzen die kurzen Töne von Ultrahand, je Symbol ein anderer und je Theme anders gestimmt. Beim Wechsel klingen sie wie der Wechsel zwischen den Spielen, etwas höher. Sie wechseln mit dem Theme, siehe [THEMES.md](THEMES.md). Die Konsole setzt sie in eine Kopie ihrer eigenen Klangdatei ein, von Nintendo liegt nichts im Pack.
 
 ## Eigene Packs
 
