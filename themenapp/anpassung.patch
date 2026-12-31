@@ -66,6 +66,50 @@ index ddfb679..f6a95f7 100644
  	if (FileHasBeenPatched)
  	{
  		fs::theme::CreateStructure(ContentID);
+diff --git a/SwitchThemesNX/source/SwitchTools/hactool.cpp b/SwitchThemesNX/source/SwitchTools/hactool.cpp
+index f4b2e5e..20197f9 100644
+--- a/SwitchThemesNX/source/SwitchTools/hactool.cpp
++++ b/SwitchThemesNX/source/SwitchTools/hactool.cpp
+@@ -174,7 +174,9 @@ private:
+ 		std::string_view path(str);
+ #endif
+ 
+-		return std::find(helper->exactFilter.begin(), helper->exactFilter.end(), path) != helper->exactFilter.end();
++		return std::any_of(helper->exactFilter.begin(), helper->exactFilter.end(), [&path](const std::string& filter) {
++			return filter.ends_with('/') ? path.starts_with(filter) : path == filter;
++		});
+ 	}
+ 
+ 	static void OnFileDumped(void* context, const char* file_name, unsigned char* file_data, size_t length)
+@@ -220,6 +222,15 @@ std::unordered_map<std::string, std::vector<u8>> hactool::ExtractFiles(u64 conte
+ 	return ext.ExtractedFiles;
+ }
+ 
++std::unordered_map<std::string, std::vector<u8>> hactool::ExtractFolder(u64 contentId, const std::string& folder)
++{
++	auto ext = HactoolHelper{ ExtractionTarget::RomFS };
++	ext.ContentID(contentId)
++		.AddFilter(folder.c_str())
++		.Process();
++	return ext.ExtractedFiles;
++}
++
+ std::array<u8, 32> hactool::GetTitleBuildID(u64 contentID)
+ {
+ 	auto extractor = HactoolHelper{ ExtractionTarget::ExeFS };
+diff --git a/SwitchThemesNX/source/SwitchTools/hactool.hpp b/SwitchThemesNX/source/SwitchTools/hactool.hpp
+index 998aacd..8684e79 100644
+--- a/SwitchThemesNX/source/SwitchTools/hactool.hpp
++++ b/SwitchThemesNX/source/SwitchTools/hactool.hpp
+@@ -8,6 +8,8 @@
+ namespace hactool 
+ {
+ 	std::unordered_map<std::string, std::vector<uint8_t>> ExtractFiles(uint64_t contentId, std::vector<std::string> files);
++	// Everything below a folder, which must end with a slash.
++	std::unordered_map<std::string, std::vector<uint8_t>> ExtractFolder(uint64_t contentId, const std::string& folder);
+ 
+ 	std::vector<uint8_t> GetNca(uint64_t contentId);
+ 
 diff --git a/SwitchThemesNX/source/UI/UIManagement.cpp b/SwitchThemesNX/source/UI/UIManagement.cpp
 index 8092d3f..448c630 100644
 --- a/SwitchThemesNX/source/UI/UIManagement.cpp

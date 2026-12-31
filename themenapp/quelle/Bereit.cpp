@@ -10,6 +10,7 @@
 #include "../SwitchTools/hactool.hpp"
 #include "ThemeEntry/ThemeEntry.hpp"
 #include "Klang.hpp"
+#include "Seiten.hpp"
 
 namespace
 {
@@ -46,6 +47,25 @@ void HomeBereiten(const HomeWahl& wahl, const std::string& source, const std::st
 		NxEntry entry(path, fs::OpenFile(path));
 		if (!entry.CanInstall() || !entry.Install(false))
 			throw std::runtime_error(Parts[part] + ": " + entry.CannotInstallReason);
+	}
+
+	// The page for the controllers. Without it the theme still works.
+	if (const auto path = source + wahl.Name + "_controller.nxtheme"; wahl.Kind != "sicher" && fs::Exists(path))
+	{
+		DisplayLoading({ wahl.Title + " wird vorbereitet", "Controller" });
+		const std::string made = folder + "contents/0100000000001003";
+		std::string report;
+		try
+		{
+			SeiteBereiten(0x0100000000001003, path, folder, report);
+		}
+		catch (const std::exception& error)
+		{
+			report += std::string("Fehler: ") + error.what() + "\n";
+			if (fs::Exists(made))
+				fs::DeleteDirectory(made);
+		}
+		fs::WriteFile(SD_PREFIX "/config/vela/home/seiten.txt", { reinterpret_cast<const u8*>(report.data()), report.size() });
 	}
 
 	if (wahl.Sounds)

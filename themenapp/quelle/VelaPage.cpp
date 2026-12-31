@@ -23,7 +23,7 @@ namespace
 	const std::string UltrahandConfig = SD_PREFIX "/config/ultrahand/config.ini";
 	const std::string StandFile = "config/vela/theme_stand"; // Which version of a theme a folder holds.
 	const std::string Original = "original"; // Nintendo's home menu and the look hekate comes with.
-	const std::vector<std::string> Titles = { "0100000000001000", "0100000000001007", "0100000000001013" };
+	const std::vector<std::string> Titles = { "0100000000001000", "0100000000001007", "0100000000001013", "0100000000001003" };
 
 	std::string Firmware()
 	{
@@ -423,7 +423,7 @@ void VelaPage::Render(int X, int Y)
 			draw->AddRect({ first, 588 }, { left, 636 }, look.Soft, 0, 0, 1.5f);
 			return left + 22;
 		};
-		float left = either(0, "Y", from.x, Animated, "Statisch", "Animiert");
+		float left = either(0, "Y", from.x, Animated, "Statisch", "Animiert (experimentell)");
 		left = either(1, "+", left, Offline, "Alle Symbole", "Ohne Online");
 		action(4, "-", Sounds ? "Klänge an" : "Klänge aus", left, 588, false);
 	}

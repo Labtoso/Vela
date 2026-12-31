@@ -85,7 +85,7 @@ namespace
 	const std::string State = Root + "home/zustand";
 	// Only an update brings this file.
 	const std::string Updated = Root + "home/update";
-	const std::vector<std::string> Titles = { "0100000000001000", "0100000000001007", "0100000000001013" };
+	const std::vector<std::string> Titles = { "0100000000001000", "0100000000001007", "0100000000001013", "0100000000001003" };
 
 	std::string Log;
 
@@ -225,6 +225,9 @@ namespace
 		{
 			// Under another name until everything is there, in case the console is switched off meanwhile.
 			const std::string from = folder + "contents/" + id, to = cfw + "contents/" + id;
+			// After a firmware update the pages outside of the home menu still have the files for the old one.
+			if (state.starts_with("eigen ") && id != Titles.front() && fs::Exists(Root + "home/" + state.substr(6) + "/" + name + "/contents/" + id))
+				fs::DeleteDirectory(to + "/romfs");
 			if (!fs::Exists(from + "/romfs") || fs::Exists(to + "/romfs"))
 				continue;
 			fs::DeleteDirectory(to + "/romfs_neu");

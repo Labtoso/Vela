@@ -1471,6 +1471,9 @@ def nxthemes(t):
     for part, kind in HOME_PARTS.items():
         if part != "home":
             yield part, packed(part, kind, **{"layout.json": menue.page(t, part, HOME_LAYOUT)})
+    # Ein eigenes Programm mit wenig Speicher, deshalb das Bild in halber Größe. Eingebaut wird es in Seiten.cpp.
+    pictures["small"] = encoded(images["back"].resize((640, 360), Image.LANCZOS), "DDS", pixel_format="DXT1")
+    yield "controller", packed("news", "small", **{"layout.json": menue.page(t, "controller", HOME_LAYOUT)})
     yield "home_ruhig", packed("home", "wall", **icons)
     for look in LOOKS:
         layout, common = home_layout(t, look)
@@ -1657,7 +1660,7 @@ def original_files(offsets):
 
 
 # Steht in jedem Theme-Ordner. Die App lädt ein Theme neu, wenn ihre eigene Nummer eine andere ist.
-STAND = 13
+STAND = 14
 STAND_FILE = "config/vela/theme_stand"
 
 # Was ein Theme bewegt, für die Infoseite in der App.
@@ -1693,7 +1696,7 @@ def about(t, original=False):
             "Animation", "Y wechselt zwischen Statisch, da treibt das Bild nur leicht, und Animiert wie in hekate. Das wiederholt sich viele Minuten lang ohne Pause. Jede Rückkehr ins HOME-Menü beginnt neu.",
             "Ohne Online", "Plus nimmt eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten heraus. Geht mit beidem.",
             "Sperrbildschirm", "Eigenes Bild über die ganze Breite, ohne Neuigkeiten.",
-            "Unterseiten", "Eigenes Bild, eigene Farben und Formen für Einstellungen, Benutzerauswahl, Profil, Neuigkeiten und Alle Programme. Controller und Album bleiben, wie sie sind.",
+            "Unterseiten", "Eigenes Bild, eigene Farben und Formen für Einstellungen, Benutzerauswahl, Profil, Neuigkeiten, Alle Programme und Controller, dazu für Rückfragen wie „Software beenden?“. Das Album bleibt, wie es ist.",
             "Klänge", "26 eigene Töne für das HOME-Menü, auch für jedes Symbol unten, ab Werk aus. Minus schaltet sie ein.",
             "Außerdem", "hekate, Startbilder, Update-Programm, Ultrahand mit bewegtem Hintergrund und Sphaira."]
 
@@ -1820,7 +1823,7 @@ def home_moment(t, seconds, front=None):
 
 CHOICE = "/config/vela/einstellungen.ini"
 MENUS = "/config/ultrahand"
-HOME_TITLES = ("0100000000001000", "0100000000001007", "0100000000001013")
+HOME_TITLES = ("0100000000001000", "0100000000001007", "0100000000001013", "0100000000001003")
 
 
 def _build(job):

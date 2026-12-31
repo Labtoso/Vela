@@ -2497,7 +2497,7 @@ new file mode 100644
 index 0000000..027c110
 --- /dev/null
 +++ b/nyx/nyx_gui/frontend/rescue.c
-@@ -0,0 +1,210 @@
+@@ -0,0 +1,211 @@
 +/*
 + * Way out when the home menu does not survive its theme, for example after a system update.
 + * Atmosphere leaves a crash report. If it is newer than the theme, the theme is set aside.
@@ -2519,7 +2519,7 @@ index 0000000..027c110
 +#include "../config.h"
 +#include <libs/fatfs/ff.h>
 +
-+// The home menu itself, the user selection and the user page. Each of them has its own crash reports.
++// The home menu itself, the user selection, the user page and the page for the controllers. Each of them has its own crash reports.
 +static const struct
 +{
 +	const char *folder, *layout, *reports;
@@ -2527,6 +2527,7 @@ index 0000000..027c110
 +	{ "atmosphere/contents/0100000000001000/romfs", "atmosphere/contents/0100000000001000/romfs/lyt/ResidentMenu.szs", "*_0100000000001000.log" },
 +	{ "atmosphere/contents/0100000000001007/romfs", "atmosphere/contents/0100000000001007/romfs/lyt/Psl.szs",          "*_0100000000001007.log" },
 +	{ "atmosphere/contents/0100000000001013/romfs", "atmosphere/contents/0100000000001013/romfs/lyt/MyPage.szs",       "*_0100000000001013.log" },
++	{ "atmosphere/contents/0100000000001003/romfs", "atmosphere/contents/0100000000001003/romfs/lyt/vela",             "*_0100000000001003.log" },
 +};
 +
 +static u32 _changed(const FILINFO *info)

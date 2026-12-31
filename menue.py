@@ -231,8 +231,33 @@ def slim(layout):
             pane["Size"] = {"X": 356, "Y": 92}
 
 
+def dialog(t):
+    """Fenster mit Rückfrage wie „Software beenden?“ und Listen, die von unten kommen."""
+    round_ = min(ROUND[t.name], 28)
+    flat = usd("S_BorderSize", 0, kind=2)
+    window, button = tint("P_Base", t.panel, 255, round_), tint("P_BtnBase", t.button, 255, round_)
+    window["UsdPatches"].append(flat)
+    button["UsdPatches"].append(flat)
+    press = [tint(name, t.accent, 90, round_) for name in ("P_BtnDecideKey", "P_BtnTouch")]
+
+    def dim(file, pane, *more, names=()):
+        """Abdunkeln in der Farbe des Themes. Wie stark, steht hier im Material."""
+        item = layer(file, [tint(pane, 0xFFFFFF), *more], names)
+        item.setdefault("Materials", []).append({"MaterialName": pane, "ForegroundColor": color(t.bg, 0), "BackgroundColor": color(t.bg, 190)})
+        return item
+
+    return [
+        layer("DBaseNml", [window], ["P_Base"]),
+        dim("DBtmBaseNml", "P_DummyBgMask", tint("P_Base", t.panel), names=["P_Base"]),
+        dim("BgMask", "P_Mask"),
+        layer("BtnDialogNml", [button, *press, {"PaneName": "P_BtnFocusKeyInv", "UsdPatches": [usd("S_RoundRadius", round_, kind=2)]}], ["P_BtnBase"]),
+        layer("LinePlateDlg", hide("L_Line")),
+        layer("IconGame", [{"PaneName": "P_Icon", "UsdPatches": [usd("S_RoundRadius", min(round_, 20), kind=2)]}]),
+    ]
+
+
 def common(t, layout):
-    layout["Files"].append(cursor(t))
+    layout["Files"] += [cursor(t), *dialog(t), layer("BtnLineNml", hide("P_BtnBase"))]
     more, anims = waiting(t)
     layout["Files"] += more
     layout["Anims"] = layout.get("Anims", []) + anims
@@ -271,6 +296,11 @@ def shared(t):
         layer("BtnIslandNml", [tint("P_BtnBase", t.button, 230, round_)], ["P_BtnBase"]),
         layer("BtnOpt_Root", [tint("P_CheckBaseOn", t.accent), tint("P_Check", t.on_accent)], ["P_CheckBaseOn", "P_Check"]),
     ]
+
+
+def controller(t):
+    """Eigenes Programm mit eigenen Dateien. BgNml ist die Vorlage für jeden Hintergrund darin, siehe Seiten.cpp."""
+    return shared(t) + [layer("BgNml", [tint("P_Bg_00", t.bg)])]
 
 
 def users(t):
@@ -324,12 +354,12 @@ def software(t):
     ]
 
 
-PAGES = {"lock": lock, "psl": users, "set": settings, "user": profile, "apps": software, "news": shared}
+PAGES = {"lock": lock, "psl": users, "set": settings, "user": profile, "apps": software, "news": shared, "controller": controller}
 
 
 def page(t, part, firmware):
     files = {}
-    for item in [cursor(t), *PAGES[part](t)]:
+    for item in [cursor(t), *dialog(t), *PAGES[part](t)]:
         files[item["FileName"]] = item
     more, anims = waiting(t)
     return json.dumps({"PatchName": f"Vela {t.title}", "AuthorName": "Labtoso", "TargetFirmware": firmware,
