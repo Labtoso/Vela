@@ -64,6 +64,12 @@ nro = "switch/Checkpoint/Checkpoint.nro"
 
 [[apps]]
 gruppe = "Homebrew Apps"
+name = "CyberFoil"
+repo = "luketanti/CyberFoil"
+asset = '(?i)^cyberfoil.*\.zip$'
+
+[[apps]]
+gruppe = "Homebrew Apps"
 name = "Daybreak"
 repo = "Atmosphere-NX/Atmosphere"
 newest = true
