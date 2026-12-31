@@ -19,8 +19,8 @@ RECORDINGS = Path(__file__).resolve().parent / "aufnahmen"
 LOUDNESS = {"tick": -17, "hold": -22, "enter": -14, "exit": -15.5, "wall": -19, "on": -14, "off": -16,
             "settings": -15, "main_settings": -15, "move": -14, "notification": -15}
 # Dasselbe für das HOME-Menü: bewegen, Seite wechseln, wählen, zurück, Ende der Liste, Spiel starten,
-# Fenster öffnen, berühren, Taste, entsperren.
-HOME_LOUDNESS = {"fokus": -18, "seite": -18, "wahl": -15, "zurueck": -16, "rand": -18, "start": -14,
+# HOME-Taste und Rückkehr ins HOME-Menü, Fenster öffnen, berühren, Taste, entsperren.
+HOME_LOUDNESS = {"fokus": -18, "seite": -18, "wahl": -15, "zurueck": -17, "rand": -18, "start": -15, "heim": -16,
                  "auf": -16, "tippen": -20, "taste": -16, "entsperrt": -14,
                  # Symbole unten: erst der Wechsel auf ein Symbol, dann das Öffnen
                  "symbol": -18, "neuigkeiten_kurz": -19, "album_kurz": -19, "shop_kurz": -19,
@@ -153,8 +153,8 @@ def shift(ratio, *hits):
 
 
 def symbols(ratio, focus):
-    """Symbole unten und Spielstart: die kurzen Töne von Ultrahand, je Theme anders gestimmt.
-    Der Wechsel auf ein Symbol klingt wie der Wechsel zwischen den Spielen, nur etwas höher."""
+    """Symbole unten: die kurzen Töne von Ultrahand, je Theme anders gestimmt. Der Wechsel auf ein
+    Symbol klingt wie der Wechsel zwischen den Spielen, nur etwas höher. Zurück liegt eine Quinte tiefer."""
     def tone(name, ms=180, at=0, gain=1.0, pitch=1.0):
         return hit(f"standard_{name}", ms, at, gain, pitch)
     sounds = {
@@ -169,21 +169,22 @@ def symbols(ratio, focus):
         "teilen": [tone("tick"), tone("enter", at=50, pitch=0.84)],
         "software": [tone("main_settings")],
         "profil": [tone("move", pitch=1.26)],
-        "start": [tone("main_settings", 90), tone("enter", at=70)],
     }
     return {name: shift(ratio, *hits) for name, hits in sounds.items()} | {
         "symbol": shift(1.122, *focus), "neuigkeiten_kurz": shift(1.26, *focus),
-        "album_kurz": shift(1.335, *focus), "shop_kurz": shift(1.498, *focus)}
+        "zurueck": shift(2 / 3, *focus), "album_kurz": shift(1.335, *focus), "shop_kurz": shift(1.498, *focus)}
 
 
+# HOME und Spielstart sind je ein einziger Anschlag. Zwei Töne nacheinander klappern dort nach.
 THEMES = {
     # Vibraphon
     "vela": {
         **symbols(1.0, [note("vibraphon", "C6", 60)]),
+        "heim": [note("vibraphon", "C5", 130), note("vibraphon", "G5", 90, 0, 0.35)],
+        "start": [note("vibraphon", "G5", 200), note("vibraphon", "C6", 170, 0, 0.7), note("vibraphon", "C5", 150, 0, 0.5)],
         "fokus": [note("vibraphon", "C6", 60)],
         "seite": [note("vibraphon", "G5", 60), note("vibraphon", "C6", 80, 45)],
         "wahl": [note("vibraphon", "G5", 120), note("vibraphon", "D6", 300, 60)],
-        "zurueck": [note("vibraphon", "D6", 100), note("vibraphon", "G5", 260, 60)],
         "rand": [note("vibraphon", "G4", 90)],
         "auf": [note("vibraphon", "D5", 200), note("vibraphon", "A5", 320, 70)],
         "tippen": [note("vibraphon", "G5", 45)],
@@ -193,10 +194,11 @@ THEMES = {
     # Elektrisches Klavier mit einem trockenen Klick davor
     "pulsar": {
         **symbols(1.12, [hit("klick_3", 18)]),
+        "heim": [hit("klick_3", 18, 0, 0.5), note("epiano", "E4", 130), note("epiano", "B4", 90, 0, 0.35)],
+        "start": [hit("klick_3", 18, 0, 0.6), note("epiano", "B4", 200), note("epiano", "E5", 170, 0, 0.7)],
         "fokus": [hit("klick_3", 18)],
         "seite": [hit("klick_3", 18), hit("klick_2", 11, 50)],
         "wahl": [hit("klick_3", 18, 0, 0.6), note("epiano", "E5", 90), note("epiano", "B5", 220, 60)],
-        "zurueck": [hit("klick_3", 18, 0, 0.6), note("epiano", "B5", 80), note("epiano", "E5", 200, 60)],
         "rand": [note("epiano", "E4", 80)],
         "auf": [note("epiano", "G5", 90), note("epiano", "A5", 240, 70)],
         "tippen": [hit("klick_2", 11)],
@@ -206,10 +208,11 @@ THEMES = {
     # Holz und Kalimba
     "fjell": {
         **symbols(0.75, [hit("holzblock_leise", 45)]),
+        "heim": [hit("holzblock_leise", 40, 0, 0.5), note("kalimba", "G4", 140)],
+        "start": [hit("holzblock_leise", 40, 0, 0.5), note("kalimba", "D5", 200), note("kalimba", "G5", 170, 0, 0.7)],
         "fokus": [hit("holzblock_leise", 45)],
         "seite": [hit("holzblock_leise", 45), hit("holzblock", 60, 60, 0.8)],
         "wahl": [hit("holzblock_leise", 40, 0, 0.4), note("kalimba", "G5", 320, 12)],
-        "zurueck": [hit("holzblock_leise", 40, 0, 0.4), note("kalimba", "D5", 280, 12)],
         "rand": [hit("schlitztrommel_tief", 110)],
         "auf": [note("kalimba", "D5", 180), note("kalimba", "G5", 260, 75)],
         "tippen": [hit("holzblock_leise", 28)],
@@ -219,10 +222,11 @@ THEMES = {
     # Harfe
     "iris": {
         **symbols(1.26, [note("harfe", "E6", 65)]),
+        "heim": [note("harfe", "E5", 140), note("harfe", "B5", 90, 0, 0.35)],
+        "start": [note("harfe", "B5", 200), note("harfe", "E6", 170, 0, 0.7), note("harfe", "E5", 150, 0, 0.5)],
         "fokus": [note("harfe", "E6", 65)],
         "seite": [note("harfe", "B5", 60), note("harfe", "E6", 80, 40)],
         "wahl": [note("harfe", "E5", 150), note("harfe", "B5", 350, 55)],
-        "zurueck": [note("harfe", "B5", 120), note("harfe", "E5", 300, 55)],
         "rand": [note("harfe", "D4", 90)],
         "auf": [note("harfe", "A5", 160, 0), note("harfe", "D6", 160, 40), note("harfe", "E6", 300, 80)],
         "tippen": [note("harfe", "E6", 35)],
@@ -233,10 +237,11 @@ THEMES = {
     # Balafon und Klanghölzer
     "mosaik": {
         **symbols(0.89, [hit("klangholz", 40)]),
+        "heim": [hit("klangholz", 40, 0, 0.3), note("balafon", "C5", 120)],
+        "start": [note("balafon", "F5", 180), note("balafon", "C6", 150, 0, 0.7), note("balafon", "C5", 130, 0, 0.5)],
         "fokus": [hit("klangholz", 40)],
         "seite": [hit("klangholz", 40), hit("klangholz_hoch", 50, 50)],
         "wahl": [note("balafon", "C5", 90), note("balafon", "F5", 220, 55)],
-        "zurueck": [note("balafon", "F5", 80), note("balafon", "C5", 200, 55)],
         "rand": [hit("holzblock", 70, ratio=0.7)],
         "auf": [note("balafon", "F5", 100), note("balafon", "G5", 200, 60)],
         "tippen": [hit("klangholz_hoch", 28)],
@@ -246,10 +251,11 @@ THEMES = {
     # Runde Tropfen mit Marimba darunter
     "zwei": {
         **symbols(0.84, [hit("tropfen_1", 45), note("marimba", "A5", 45, 0, 0.35)]),
+        "heim": [hit("tropfen_4", 60, 0, 0.6, 0.85), note("marimba", "E5", 120)],
+        "start": [hit("tropfen_3", 60, 0, 0.5), note("marimba", "B5", 180), note("marimba", "E5", 150, 0, 0.6)],
         "fokus": [hit("tropfen_1", 45), note("marimba", "A5", 45, 0, 0.35)],
         "seite": [hit("tropfen_4", 45), hit("tropfen_1", 50, 45)],
         "wahl": [hit("tropfen_3", 60, 0, 0.7), note("marimba", "E5", 90), note("marimba", "B5", 200, 55)],
-        "zurueck": [hit("tropfen_4", 70, 0, 0.7, 0.85), note("marimba", "B5", 80), note("marimba", "E5", 180, 55)],
         "rand": [hit("bong", 80)],
         "auf": [hit("tropfen_4", 60), hit("tropfen_3", 60, 45), note("marimba", "A5", 220, 60, 0.6)],
         "tippen": [hit("tropfen_1", 28)],

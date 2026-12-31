@@ -120,11 +120,12 @@ WAVES = [(2, 48000, tone(90, 48000), 1, 0), (1, 32000, tone(120, 32000), 2, 0), 
          (2, 44100, tone(70, 44100), 1, 0), (2, 48000, tone(100, 48000), 1, 0), (1, 48000, tone(80, 48000), 1, 0), (2, 48000, tone(120, 48000) * 0, 1, 0)]
 NAMES = ["SeBtnFocus", "SeFooterDecideFinish", "SeKeyError", "SeBtnDecide", "BgmLoop", "SeUnlockLong", "SeSeqDirect", "SeSeqNaviFocus", "SeSeqDialogOpen", "SeSilentBtn"]
 # Die Symbole unten: Name, Welle, Ton danach. Beim Wechsel teilen sich alle Symbole eine Welle.
-ICON_WAVES = [(2, 48000, tone(ms, 48000, hz), 1, 0) for ms, hz in ((80, 700), (500, 600), (300, 500), (520, 650), (310, 550), (540, 620), (320, 520), (450, 480))]
+ICON_WAVES = [(2, 48000, tone(ms, 48000, hz), 1, 0) for ms, hz in ((80, 700), (500, 600), (300, 500), (520, 650), (310, 550), (540, 620), (320, 520), (450, 480), (600, 560), (400, 640), (110, 460))]
 ICONS = [("SeNewsBtnFocus", 0, "neuigkeiten_kurz"), ("SeAppletBtnFocus", 0, "symbol"), ("SeAlbumBtnFocus", 0, "album_kurz"),
          ("SeShopBtnFocus", 0, "shop_kurz"), ("SeNsoBtnFocus", 0, "symbol"), ("StartupShop", 1, "shop"), ("EntShop", 2, "shop"),
          ("StartupAlbum", 3, "album"), ("EntAlbum", 4, "album"), ("StartupSet", 5, "einstellungen"), ("EntSet", 6, "einstellungen"),
-         ("StartupSleep", 7, "standby")]
+         ("StartupSleep", 7, "standby"), ("SeFlcIconDecide", 8, "start"), ("SeGameIconDecide", 8, "start"),
+         ("StartupMenu_Game", 9, "heim"), ("StartupMenu_Applet", 9, "heim"), ("SeFooterDecideBack", 10, "zurueck")]
 
 
 def build():

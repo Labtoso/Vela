@@ -796,7 +796,10 @@ namespace
 		{ "startupnso", "online" }, { "entnso", "online" }, { "startupvgc", "karten" }, { "entvgc", "karten" },
 		{ "startupsplay", "teilen" }, { "entsplay", "teilen" }, { "startupflc", "software" }, { "entflc", "software" },
 		{ "startupmypage", "profil" }, { "entmypage", "profil" },
-		{ "startupmenu", "auf" }, { "gameicondecide", "start" },
+		// Returning to the menu, from a game as well as from an icon. The software list shares its wave with the games.
+		{ "startupmenu", "heim" }, { "gameicondecide", "start" }, { "flcicondecide", "start" },
+		// Plays along with other sounds, a tone of its own would double them.
+		{ "gameiconeffect", "-" },
 		{ "error", "rand" }, { "limit", "rand" }, { "invalid", "rand" },
 		{ "unlockkey", "taste" }, { "unlock", "entsperrt" },
 		{ "finish", "zurueck" }, { "cancel", "zurueck" }, { "back", "zurueck" }, { "close", "zurueck" }, { "return", "zurueck" },
@@ -971,6 +974,11 @@ bool KlangEinbauen(const std::string& source, const std::string& sounds, const s
 					name = archive.Name(i);
 					std::string role = Role(name);
 					// Icons that still share their wave leave it to the tone for all icons.
+					if (role == "-")
+					{
+						note(name, "kept");
+						continue;
+					}
 					const int turn = role.empty() ? 2 : role.ends_with("_kurz") ? 1 : 0;
 					if (turn != round || moved.count(name))
 						continue;

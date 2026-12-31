@@ -1657,7 +1657,7 @@ def original_files(offsets):
 
 
 # Steht in jedem Theme-Ordner. Die App lädt ein Theme neu, wenn ihre eigene Nummer eine andere ist.
-STAND = 12
+STAND = 13
 STAND_FILE = "config/vela/theme_stand"
 
 # Was ein Theme bewegt, für die Infoseite in der App.
@@ -1694,7 +1694,7 @@ def about(t, original=False):
             "Ohne Online", "Plus nimmt eShop, Neuigkeiten, Online, GameShare und virtuelle Spielkarten heraus. Geht mit beidem.",
             "Sperrbildschirm", "Eigenes Bild über die ganze Breite, ohne Neuigkeiten.",
             "Unterseiten", "Eigenes Bild, eigene Farben und Formen für Einstellungen, Benutzerauswahl, Profil, Neuigkeiten und Alle Programme. Controller und Album bleiben, wie sie sind.",
-            "Klänge", "25 eigene Töne für das HOME-Menü, auch für jedes Symbol unten, ab Werk aus. Minus schaltet sie ein.",
+            "Klänge", "26 eigene Töne für das HOME-Menü, auch für jedes Symbol unten, ab Werk aus. Minus schaltet sie ein.",
             "Außerdem", "hekate, Startbilder, Update-Programm, Ultrahand mit bewegtem Hintergrund und Sphaira."]
 
 
