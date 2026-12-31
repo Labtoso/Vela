@@ -610,6 +610,8 @@ def verify():
     found = {path.parent.name for path in (SD / "switch/.packages").glob("*/package.ini")}
     if found != set(PACKAGES):
         raise BuildError(f"Falsche Ultrahand-Pakete: {sorted(found)}")
+    if list((SD / "switch/.overlays").glob("*[mM][iI][tT][mM]*")):
+        raise BuildError("Der Schutz vor Nintendo darf sich nicht ausschalten lassen")
     foreign = [p.relative_to(SD).as_posix() for p in SD.rglob("*") if re.search(r"omninx|niklas", p.name, re.I)]
     if foreign:
         raise BuildError(f"Fremdes Branding im Pack: {foreign}")

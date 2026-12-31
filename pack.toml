@@ -139,13 +139,6 @@ asset = '(?i)^quickntp\.ovl$'
 copy = "switch/.overlays/QuickNTP.ovl"
 
 [[source]]
-name = "DNS-MITM Manager"
-repo = "sthetix/DNS-MITM_Manager"
-asset = '^DNS-MITM_Manager\.zip$'
-pick = '\.ovl$'
-copy = "switch/.overlays/dns-mitm_manager.ovl"
-
-[[source]]
 name = "Alchemist"
 repo = "ppkantorski/Alchemist"
 asset = '^Alchemist\.zip$'

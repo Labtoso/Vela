@@ -96,7 +96,7 @@ Vor einem Firmware-Update der emuMMC immer zuerst das Pack aktualisieren. Die Fi
 | --- | --- |
 | Basis | Atmosphère, hekate mit Nyx, Sphaira |
 | Payloads | Vela Repair, TegraExplorer, Lockpick RCM Pro, modchip_toolbox, HWTest-RCM |
-| Overlays | Ultrahand, Vela Cheats, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP, DNS-MITM Manager |
+| Overlays | Ultrahand, Vela Cheats, Status Monitor, EdiZon, Horizon OC, FPSLocker, ReverseNX-RT, Sysmodules, QuickNTP |
 | Ultrahand-Pakete | Vela-Downloader, RebootNX, Horizon OC (HOC Toolkit), Cool Curves, Alchemist. Alles andere liegt unter *Weitere Pakete* |
 | Homebrew | DBI, ftpd, Breeze, JKSV, Themezer, NXThemes Installer, SimpleModDownloader, SimpleModAlchemist, NXGallery, Furmark-NX, DNS-Tester, AIO-Switch-Updater |
 

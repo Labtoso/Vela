@@ -448,11 +448,6 @@ neustart = true
 
 [[overlays]]
 gruppe = "Ultrahand Overlays"
-name = "DNS-MITM Manager"
-teile = ["DNS-MITM Manager"]
-
-[[overlays]]
-gruppe = "Ultrahand Overlays"
 name = "EdiZon Overlay"
 teile = ["EdiZon Overlay"]
 
