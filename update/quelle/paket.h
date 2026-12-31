@@ -35,6 +35,17 @@ bool ini_get(const char *text, const char *section, const char *key, char *value
 bool ini_set_file(const char *path, const char *section, const char *key, const char *value);
 void restore_settings();
 void rename_repair();
+void menu_remove(const char *title);
+
+// Vela and Stock, see modus.c.
+#define STOCK_ON "config/vela/modus/stock"    // There while Stock is in use.
+#define TO_STOCK "config/vela/modus/zu_stock" // Ultrahand asks for the change with these.
+#define TO_VELA  "config/vela/modus/zu_vela"
+const char *card_path(const char *path);
+bool mode_open(const package_t *package);
+bool mode_set_aside();
+bool mode_provide();
+bool mode_switch(bool stock, progress_t progress, char *failed);
 
 #define THEMES        "config/vela/themes/"
 #define HEKATE_THEMES "config/vela/hekate/"

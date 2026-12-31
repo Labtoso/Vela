@@ -1655,7 +1655,7 @@ def original_files(offsets):
     # Das Update-Programm gibt es nur in Vela, hier in den Farben von hekate.
     grey, turquoise = (45, 45, 45), (0, 255, 200)
     files["config/vela/installer.bin"] = design.installer_assets(grey, (255, 255, 255), (168, 168, 168), turquoise, (74, 74, 74), grey,
-                                                                 colors=((255, 255, 255), turquoise, (0, 160, 126), (90, 90, 90)))
+                                                                 emblem=design.card_picture(grey, (255, 255, 255), turquoise))
     return files
 
 

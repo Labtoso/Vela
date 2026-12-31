@@ -39,8 +39,48 @@ PERSONAL = {"config/ultrahand/config.ini", "config/ultrahand/packages.ini", "swi
             "config/vela/einstellungen.ini", *(f"config/ultrahand/sounds/{sound}.wav" for sound in klaenge.LOUDNESS)}
 # Genau diese Pakete zeigt Ultrahand, in dieser Reihenfolge.
 PACKAGES = ("Vela-Downloader", "RebootNX", "HOC Toolkit", "Cool Curves", "Alchemist")
+LOOK = ("theme.ini", "home.bmp", "home.anim", "background.bmp", "font20.bin", "font30.bin", "fontmono.bin")
 HINT = ("**Zum Installieren `Vela.zip` laden.** `Vela-Update.zip` musst du nie selbst herunterladen, "
         "die holt sich der Vela-Downloader auf der Konsole.\n\n")
+# Was Stock auf der Karte hat, wo Vela etwas Eigenes mitbringt, siehe update/quelle/modus.c.
+STOCK = "config/vela/stock/"
+STOCK_MENU = """[config]
+autoboot=0
+autoboot_list=0
+bootwait=3
+noticker=0
+backlight=100
+autohosoff=1
+autonogc=1
+updater2p=1
+bootprotect=0
+
+[CFW-EmuMMC]
+pkg3=atmosphere/package3
+emummcforce=1
+
+[OFW]
+payload=bootloader/payloads/OFW.bin
+"""
+STOCK_MORE = """[CFW-EmuMMC (OC)]
+pkg3=atmosphere/package3
+kip1=atmosphere/kips/hoc.kip
+secmon=atmosphere/exosphere.bin
+emummcforce=1
+"""
+STOCK_NYX = """[config]
+themebg=2d2d2d
+themecolor=167
+entries5col=0
+timeoffset=0
+timedst=1
+homescreen=0
+verification=1
+umsemmcrw=0
+jcdisable=0
+jcforceright=0
+bpmpclock=0
+"""
 ZIP_TIME = (2020, 1, 1, 0, 0, 0)
 
 
@@ -152,6 +192,9 @@ def install(source, found):
         required = source.get("expect", [source["copy"]])
     elif "unzip" in source:
         unpack(data, source["unzip"], source.get("exclude", ()))
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for path in source.get("stock", ()):
+                put(STOCK + path, archive.read(path))
         required = source.get("expect", [])
     else:
         if "pick" in source and found["url"].endswith(".zip"):
@@ -237,7 +280,92 @@ def built(name, required=True):
     return None
 
 
+ULTRAHAND_OWN = ("config.ini", "theme.ini", "wallpaper.ini", "wallpaper.rgba", "packages.ini", "overlays.ini")
+SOUNDS = [f"config/ultrahand/sounds/{sound}.wav" for sound in klaenge.LOUDNESS]
+UNCHANGED = ("atmosphere/package3", "switch/.overlays/ovlmenu.ovl", "switch/.packages/package.ini",
+             "config/ultrahand/lang/de.json", "config/ultrahand/lang/en.json", *SOUNDS)
+
+
+def keep_unchanged():
+    """Hebt für Stock auf, was finish() gleich durch die Fassung von Vela ersetzt."""
+    for path in UNCHANGED:
+        if (SD / path).is_file():
+            put(STOCK + path, (SD / path).read_bytes())
+
+
+def stock_files():
+    """Schreibt die Vorgaben von Stock und die Liste für den Installer.
+
+    Aus der Liste darf nie eine Zeile verschwinden: Auf Karten, die auf Stock stehen, käme die Datei von Vela
+    sonst nicht mehr zurück. hekate_ipl.ini steht am Ende, von dort geht es nach einem Stromausfall weiter."""
+    for path, text in {
+        "bootloader/nyx.ini": STOCK_NYX,
+        "config/ultrahand/config.ini": "[ultrahand]\ndefault_lang=de\n",
+        "config/vela/einstellungen.ini": f"[vela]\nautoboot=0\nautoboot_list=0\ntheme={themen.ORIGINAL}\nhekate=komplett\n",
+        # Wie in Atmosphères Vorlage, nur bleibt die Seriennummer im emuMMC ausgeblendet.
+        "exosphere.ini": "[exosphere]\ndebugmode=1\ndebugmode_user=0\ndisable_user_exception_handlers=0\nenable_user_pmu_access=0\n"
+                         "enable_mem_mode=0\nblank_prodinfo_sysmmc=0\nblank_prodinfo_emummc=1\nallow_writing_to_cal_sysmmc=0\n"
+                         "log_port=0\nlog_baud_rate=115200\nlog_inverted=0\n",
+    }.items():
+        put(STOCK + path, text.encode())
+    # Werkzeuge ohne Symbole und Namen von Vela. Auch "Restore Originals" in hekate holt in Stock diese Einträge.
+    tools = (SD / "bootloader/ini/werkzeuge.ini").read_text(encoding="utf-8").replace("Vela Repair", "Repair").replace("Vela-Repair", "Repair")
+    entries = {"hekate_ipl.ini": STOCK_MENU, "ini/00_emummc.ini": STOCK_MORE, "ini/werkzeuge.ini": re.sub(r"^(icon=.*|#.*)\n", "", tools, flags=re.M)}
+    for path, text in entries.items():
+        put(f"{STOCK}bootloader/{path}", text.encode())
+        put(f"{STOCK}config/vela/boot_defaults/{path}", text.encode())
+    # Dieselben Programme ohne den Namen. Gleich lang, damit im Programm nichts verrutscht.
+    for before, after, word in (("bootloader/payloads/Vela-Repair.bin", "bootloader/payloads/Repair.bin", b"Vela Repair"),
+                                ("switch/.overlays/Vela-Cheats.ovl", "switch/.overlays/Cheats.ovl", b"Vela Cheats")):
+        if (SD / before).exists():
+            put(STOCK + after, (SD / before).read_bytes().replace(word, word[5:].ljust(len(word))))
+    put(STOCK + "atmosphere/hosts/emummc.txt", (SD / "atmosphere/hosts/emummc.txt").read_bytes())
+
+    own = ["bootloader/nyx.ini", "bootloader/ini/00_emummc.ini", "bootloader/ini/werkzeuge.ini", "config/vela/eigene_eintraege", "exosphere.ini", "atmosphere/hosts/emummc.txt", "atmosphere/config/system_settings.ini",
+           "atmosphere/config/override_config.ini", "config/vela/einstellungen.ini", "config/sphaira/config.ini", "switch/.packages/package.ini",
+           *(f"config/ultrahand/{name}" for name in ULTRAHAND_OWN), *SOUNDS,
+           # HOME-Menü, Benutzerseite, Spielerauswahl, Schrift
+           *(f"atmosphere/contents/{title}" for title in ("0100000000001000", "0100000000001007", "0100000000001013", "0100000000000811", "0100000000000039"))]
+    names = [t.name for t in themen.KOMPLETT] + [themen.ORIGINAL]
+    package = [*(path for path in UNCHANGED if path not in own), "hbmenu.nro", "switch/reboot_to_payload.nro",
+               "atmosphere/contents/4200000056454C41",
+               *sorted(p.relative_to(SD).as_posix() for p in (SD / "atmosphere/exefs_patches/bootlogo").iterdir()),
+               "bootloader/bootlogo.bmp", *(f"bootloader/res/{file}" for file in LOOK), *(f"bootloader/res/{icon}.bmp" for icon, _ in design.icons()),
+               *(f"config/vela/boot_defaults/{path}" for path in entries),
+               "bootloader/payloads/Vela-Repair.bin", "bootloader/payloads/Repair.bin", "bootloader/payloads/Vela-Installer.bin",
+               "switch/.overlays/Vela-Cheats.ovl", "switch/.overlays/Cheats.ovl",
+               *(f"config/ultrahand/themes/{name}.ini" for name in names), *(f"config/ultrahand/wallpapers/{name}.uaw" for name in names),
+               *(f"config/sphaira/themes/{name}.ini" for name in names),
+               "config/aio-switch-updater/custom_packs.json", "switch/Vela-Themes"]
+    lines = [f"e {path}" for path in own] + [f"d {path}" for path in package] + ["e bootloader/hekate_ipl.ini"]
+    put("config/vela/stock.txt", ("\n".join(lines) + "\n").encode())
+
+
+def verify_stock():
+    """In Stock darf außer dem Vela-Downloader nichts von Vela zu sehen sein."""
+    lines = (SD / "config/vela/stock.txt").read_text().splitlines()
+    paths = [line[2:] for line in lines]
+    if len(set(paths)) != len(paths) or any(a != b and a.startswith(b + "/") for a in paths for b in paths):
+        raise BuildError("stock.txt nennt etwas doppelt")
+    shipped = {p.relative_to(SD / STOCK).as_posix() for p in (SD / STOCK).rglob("*") if p.is_file()}
+    if shipped - set(paths):
+        raise BuildError(f"Stock hat Dateien, die nicht in der Liste stehen: {sorted(shipped - set(paths))}")
+    needed = {"atmosphere/package3", "switch/.overlays/ovlmenu.ovl", "hbmenu.nro", "bootloader/hekate_ipl.ini"}
+    if needed - shipped:
+        raise BuildError(f"Für Stock fehlt: {sorted(needed - shipped)}")
+    for path in shipped & {"switch/.overlays/Cheats.ovl", "bootloader/payloads/Repair.bin"}:
+        if re.search(rb"Vela (Cheats|Repair)", (SD / STOCK / path).read_bytes()):
+            raise BuildError(f"{path} nennt in Stock noch Vela")
+    hidden = tuple(path + "/" for path in paths)
+    allowed = ("config/vela/", "switch/.packages/Vela-Downloader/")
+    seen = [p for p in (f.relative_to(SD).as_posix() for f in SD.rglob("*") if f.is_file())
+            if "vela" in p.lower() and p not in paths and not p.startswith(hidden + allowed)]
+    if seen:
+        raise BuildError(f"In Stock noch zu sehen: {seen}")
+
+
 def finish(name, version, repo):
+    keep_unchanged()
     shutil.copytree(ROOT / "sd", SD, dirs_exist_ok=True)
 
     # hekate liegt dreifach: Einstieg, eigener Update-Mechanismus, Neustart aus dem System.
@@ -379,6 +507,7 @@ def finish(name, version, repo):
     link = f"https://github.com/{repo}/releases/latest/download/{name}.zip"
     packs = {"ams": {f"[PACK] {name}": link}, "misc": {}}
     put("config/aio-switch-updater/custom_packs.json", json.dumps(packs, indent=4).encode())
+    stock_files()
 
 
 def verify_downloader():
@@ -405,7 +534,7 @@ def verify_downloader():
 def verify_themes():
     """Im Pack liegen genau Vela und Original, alle anderen Themes als vollständige ZIP-Dateien daneben."""
     whole, single = [t.name for t in themen.KOMPLETT], [t.name for t in themen.HEKATE]
-    look = {"bootlogo.bmp", *(f"res/{file}" for file in ("theme.ini", "home.bmp", "home.anim", "background.bmp", "font20.bin", "font30.bin", "fontmono.bin"))}
+    look = {"bootlogo.bmp", *(f"res/{file}" for file in LOOK)}
     look |= {f"res/{icon}.bmp" for icon, _ in design.icons()}
     for name in whole + single:
         folder = f"config/vela/{'themes' if name in whole else 'hekate'}/{name}/"
@@ -547,6 +676,7 @@ def main():
         verify_downloader()
         verify_themes()
         verify_sounds()
+        verify_stock()
     except (BuildError, ValueError) as error:
         sys.exit(f"Fehler: {error}")
     archive = DIST / f"{name}.zip"

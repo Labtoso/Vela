@@ -135,6 +135,18 @@ def _glyphs(face, stroke, start):
     return struct.pack("<HH", len(letters), 0) + table + pixels
 
 
+def card_picture(back, line, accent):
+    """Eine SD-Karte statt der Galaxie, für das Update-Programm ohne Theme."""
+    z = 3
+    image = Image.new("RGB", (600 * z, 540 * z), back)
+    draw = ImageDraw.Draw(image)
+    shape = [(190, 110), (350, 110), (410, 170), (410, 430), (190, 430)]
+    draw.line([(x * z, y * z) for x, y in shape + shape[:2]], fill=line, width=8 * z, joint="curve")
+    for x in (225, 260, 295, 330):
+        draw.rectangle((x * z, 140 * z, (x + 14) * z, 190 * z), fill=accent)
+    return image.resize((600, 540), Image.LANCZOS)
+
+
 def installer_assets(back=NIGHT, text=BONE, soft=ASH, accent=EMBER, track=(42, 38, 35), on_accent=NIGHT, colors=(CORE, EMBER, CLAY, WIRE),
                      emblem=None, faces=None, motion=None):
     """Alles, was update/quelle/oberflaeche.c zum Zeichnen braucht: Farben, Logo, Schriften und Formen."""

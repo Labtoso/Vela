@@ -19,7 +19,7 @@
 #define VERSION  "config/vela/version.ini"
 #define NYX      "bootloader/nyx.ini"
 #define NYX_OWN  "config/vela/nyx.ini"
-#define MENU     "bootloader/hekate_ipl.ini"
+#define NEUTRAL  THEMES "original/" ASSETS
 #define ENTRY    "Update/Install"
 
 #define COLUMN   650
@@ -173,23 +173,6 @@ static void _clean_up()
 	f_unlink("atmosphere/stratosphere.romfs.ultra");
 }
 
-// Removes the entry from the start menu, there is nothing to install any more.
-static void _remove_entry()
-{
-	char *text = (char *)file_load(MENU, NULL);
-	char *entry = text ? strstr(text, "[" ENTRY "]") : NULL;
-	if (entry)
-	{
-		char *next = strstr(entry + 1, "\n[");
-		if (next)
-			memmove(entry, next + 1, strlen(next + 1) + 1);
-		else
-			*entry = 0;
-		file_store(MENU, text, strlen(text));
-	}
-	free(text);
-}
-
 static u8 *_load_assets(const package_t *package, bool has_package, u32 *size)
 {
 	char path[330];
@@ -214,20 +197,64 @@ static u8 *_load_assets(const package_t *package, bool has_package, u32 *size)
 	return file_load(ASSETS, size);
 }
 
+// Ultrahand has already asked, so this starts right away.
+static void _switch(bool stock, void (*show)())
+{
+	char failed[256];
+	_clean_up();
+	menu_remove(ENTRY);
+	_screen("", 0);
+	show();
+	do
+	{
+		_screen(stock ? "Zu Stock" : "Zu Vela", 0);
+		ui_text(COLUMN, 540, FONT_SMALL, COLOR_SOFT, COLOR_BACK, ALIGN_LEFT, "Bitte nicht ausschalten.");
+		if (mode_switch(stock, _progress, failed))
+		{
+			_screen("Fertig", 100);
+			_line(0, stock ? "Ab jetzt ist alles Stock." : "Vela ist wieder wie vorher.");
+			_line(1, "Es geht gleich in hekate weiter.");
+			_button(COLUMN, "A", "Zu hekate", true);
+			_wait(false, 4000);
+			return;
+		}
+		_screen("Nicht fertig", 100);
+		_line(0, "Diese Datei macht Probleme:");
+		if (strlen(failed) > 44)
+			strcpy(failed + 41, "...");
+		ui_text(COLUMN, 340, FONT_SMALL, COLOR_TEXT, COLOR_BACK, ALIGN_LEFT, failed);
+		_line(2, "Ist die Karte voll? Später geht es hier weiter.");
+		_button(COLUMN, "A", "Noch einmal", true);
+		_button(SECOND_X, "B", "Zu hekate", false);
+	}
+	while (_wait(true, 0) == PRESS_YES);
+}
+
 void installer_run(u32 *framebuffer, void (*show)(), void (*hide)())
 {
 	package_t package;
 	u32 size = 0, asset_size = 0;
-	bool loaded = file_exists(UPDATE);
+	bool to_stock = file_exists(TO_STOCK), change = to_stock || file_exists(TO_VELA);
+	bool loaded = !change && file_exists(UPDATE);
 	u8 *data = loaded ? file_load(UPDATE, &size) : NULL;
 	bool valid = data && package_open(&package, data, size);
 
-	u8 *assets = _load_assets(&package, valid, &asset_size);
+	u8 *assets = to_stock ? file_load(NEUTRAL, &asset_size) : NULL;
+	if (!assets)
+		assets = _load_assets(&package, valid, &asset_size);
 	if (!ui_init(framebuffer, assets, asset_size))
 		return;
 
 	package_work = takt_work;
 	jc_init_hw();
+	if (change)
+	{
+		_input_ready = touch_power_on();
+		_switch(to_stock, show);
+		takt_stop();
+		hide();
+		return;
+	}
 	if (!valid)
 	{
 		_input_ready = touch_power_on();
@@ -238,7 +265,7 @@ void installer_run(u32 *framebuffer, void (*show)(), void (*hide)())
 		_button(COLUMN, "A", "Zu hekate", true);
 		show();
 		_clean_up();
-		_remove_entry();
+		menu_remove(ENTRY);
 		_wait(false, 0);
 		takt_stop();
 		hide();
@@ -275,12 +302,22 @@ void installer_run(u32 *framebuffer, void (*show)(), void (*hide)())
 	{
 		_screen("Installiere", 0);
 		ui_text(COLUMN, 540, FONT_SMALL, COLOR_SOFT, COLOR_BACK, ALIGN_LEFT, "Bitte nicht ausschalten.");
-		install_result_t result = package_install(&package, _progress, failed);
+		// In Stock only the part of Vela is new that Stock uses too, the rest waits for the way back.
+		strcpy(failed, "config/vela/modus");
+		install_result_t result = mode_open(&package) && mode_set_aside() ? package_install(&package, _progress, failed) : INSTALL_WRITE;
 		if (result == INSTALL_OK)
 		{
 			restore_settings();
+			if (!mode_provide())
+			{
+				strcpy(failed, "config/vela/stock");
+				result = INSTALL_WRITE;
+			}
+		}
+		if (result == INSTALL_OK)
+		{
 			rename_repair();
-			_remove_entry();
+			menu_remove(ENTRY);
 			_clean_up();
 			_screen("Fertig", 100);
 			ui_text(COLUMN, 300, FONT_TEXT, COLOR_SOFT, COLOR_BACK, ALIGN_LEFT, "Installiert ist jetzt");

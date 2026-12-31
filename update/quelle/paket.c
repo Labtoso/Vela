@@ -332,13 +332,13 @@ static void _check_look(const package_t *package, const char *path, char sources
 
 	if (_is_own(path) || strlen(path) >= sizeof(_own_look[0]) || _own_count == ARRAY_SIZE(_own_look))
 		return;
-	strcpy(other, path);
+	strcpy(other, card_path(path));
 	strcat(other, ".neu");
 	if (file_exists(other))
 		return;
-	if (file_exists(path))
+	if (file_exists(card_path(path)))
 	{
-		if (!_file_crc(path, &size, &crc))
+		if (!_file_crc(card_path(path), &size, &crc))
 			return;
 		if (package_find(package, path, &entry) && entry.size == size && entry.crc == crc)
 			return;
@@ -386,7 +386,7 @@ static void _find_own_look(const package_t *package)
 					if (check)
 						_check_look(package, path, sources, count, any);
 					else
-						any |= file_exists(path);
+						any |= file_exists(card_path(path));
 				}
 				f_closedir(&dir);
 			}
@@ -431,7 +431,7 @@ install_result_t package_install(const package_t *package, progress_t progress, 
 		capacity = MAX(capacity, entry.size);
 	}
 	u8 *buffer = malloc(capacity + 1);
-	bool own_entries = file_exists(OWN_ENTRIES);
+	bool own_entries = file_exists(card_path(OWN_ENTRIES));
 	_find_own_look(package);
 
 	install_result_t result = INSTALL_OK;
@@ -449,8 +449,14 @@ install_result_t package_install(const package_t *package, progress_t progress, 
 				progress(shown = percent, entry.name);
 			if (_is_own(entry.name))
 				result = INSTALL_OK;
-			else if (!own_entries || !file_exists(entry.name) || (!last && strncmp(entry.name, MENU_FOLDER, strlen(MENU_FOLDER))))
+			else if (!own_entries || !file_exists(card_path(entry.name)) || (!last && strncmp(entry.name, MENU_FOLDER, strlen(MENU_FOLDER))))
+			{
+				// While Stock is in use, Vela's version of a file waits in another place.
+				const char *place = card_path(entry.name);
+				if (place != entry.name)
+					strcpy(entry.name, place);
 				result = _install_entry(&entry, buffer, capacity);
+			}
 			if (result != INSTALL_OK)
 				strcpy(failed, entry.name);
 			done += entry.size;
@@ -581,11 +587,12 @@ static void _copy_over(char *folder, u32 root)
 		strcpy(folder + length + 1, info.fname);
 		if (info.fattrib & AM_DIR)
 		{
-			f_mkdir(folder + root);
+			if (card_path(folder + root) == folder + root)
+				f_mkdir(folder + root);
 			_copy_over(folder, root);
 		}
 		else if (!_is_own(folder + root))
-			_copy_file(folder, folder + root);
+			_copy_file(folder, card_path(folder + root));
 		folder[length] = 0;
 	}
 	f_closedir(&dir);
@@ -595,7 +602,7 @@ static void _copy_over(char *folder, u32 root)
 bool theme_folder(const char *key, const char *place, char *folder)
 {
 	char name[64];
-	char *own = (char *)file_load("config/vela/einstellungen.ini", NULL);
+	char *own = (char *)file_load(card_path("config/vela/einstellungen.ini"), NULL);
 	bool found = ini_get(own, "vela", key, name, sizeof(name)) && !strchr(name, '/') && name[0] != '.';
 	free(own);
 	if (!found)
@@ -670,11 +677,11 @@ void restore_settings()
 	};
 	char value[64];
 
-	char *own = (char *)file_load("config/vela/einstellungen.ini", NULL);
-	bool own_entries = file_exists(OWN_ENTRIES);
+	char *own = (char *)file_load(card_path("config/vela/einstellungen.ini"), NULL);
+	bool own_entries = file_exists(card_path(OWN_ENTRIES));
 	for (u32 i = own_entries ? 2 : 0; own && i < ARRAY_SIZE(settings); i++) // The first two are about the entries.
 		if (ini_get(own, "vela", settings[i].name, value, sizeof(value)))
-			ini_set_file(settings[i].path, settings[i].section, settings[i].key, value);
+			ini_set_file(card_path(settings[i].path), settings[i].section, settings[i].key, value);
 	free(own);
 
 	char folder[270];
@@ -690,14 +697,34 @@ void restore_settings()
 	}
 
 	// The selected theme of Ultrahand can have new colors. Foreign themes stay as they are.
-	char *config = (char *)file_load("config/ultrahand/config.ini", NULL);
+	char *config = (char *)file_load(card_path("config/ultrahand/config.ini"), NULL);
 	if (ini_get(config, "ultrahand", "current_theme", value, sizeof(value)) && !strchr(value, '/'))
 	{
 		strcpy(folder, "config/ultrahand/themes/");
 		strcat(folder, value);
 		strcat(folder, ".ini");
 		if (file_exists(folder))
-			_copy_file(folder, "config/ultrahand/theme.ini");
+			_copy_file(folder, card_path("config/ultrahand/theme.ini"));
 	}
 	free(config);
+}
+
+// Removes an entry from the start menu.
+void menu_remove(const char *title)
+{
+	char *text = (char *)file_load(LAST_FILE, NULL);
+	char name[64] = "[";
+	strcat(name, title);
+	strcat(name, "]");
+	char *entry = text ? strstr(text, name) : NULL;
+	if (entry)
+	{
+		char *next = strstr(entry + 1, "\n[");
+		if (next)
+			memmove(entry, next + 1, strlen(next + 1) + 1);
+		else
+			*entry = 0;
+		file_store(LAST_FILE, text, strlen(text));
+	}
+	free(text);
 }
