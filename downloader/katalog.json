@@ -47,6 +47,15 @@
    "download 'https://github.com/BernardoGiordano/Checkpoint/releases/download/v5.3.0/Checkpoint.nro' '/switch/Checkpoint/Checkpoint.nro'"
   ]
  ],
+ "CyberFoil": [
+  "1.5.1",
+  [
+   "delete /config/vela/entpackt/",
+   "download 'https://github.com/luketanti/CyberFoil/releases/download/1.5.1/cyberfoil.zip' /config/vela/laden.zip",
+   "unzip /config/vela/laden.zip /config/vela/entpackt/",
+   "move '/config/vela/entpackt/switch/' /switch/"
+  ]
+ ],
  "Daybreak": [
   "1.12.3",
   [
