@@ -156,10 +156,10 @@
   ]
  ],
  "Sphaira": [
-  "1.1.7",
+  "1.1.8",
   [
    "delete /config/vela/entpackt/",
-   "download 'https://github.com/NaGaa95/sphaira/releases/download/1.1.7/sphaira.zip' /config/vela/laden.zip",
+   "download 'https://github.com/NaGaa95/sphaira/releases/download/1.1.8/sphaira.zip' /config/vela/laden.zip",
    "unzip /config/vela/laden.zip /config/vela/entpackt/",
    "move '/config/vela/entpackt/config/' /config/",
    "move '/config/vela/entpackt/switch/' /switch/"
@@ -394,7 +394,7 @@
   ]
  ],
  "Vanilla": [
-  "2026-12-31",
+  "2027-01-01",
   [
    "delete /config/vela/entpackt/",
    "download 'https://github.com/vanilla-wiiu/vanilla/releases/download/continuous/vanilla-nintendoswitch-image.zip' /config/vela/laden.zip",
