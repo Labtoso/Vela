@@ -394,7 +394,7 @@
   ]
  ],
  "Vanilla": [
-  "2027-01-01",
+  "2027-01-02",
   [
    "delete /config/vela/entpackt/",
    "download 'https://github.com/vanilla-wiiu/vanilla/releases/download/continuous/vanilla-nintendoswitch-image.zip' /config/vela/laden.zip",
@@ -432,9 +432,9 @@
   ]
  ],
  "PPSSPP": [
-  "1.2.3",
+  "1.2.4",
   [
-   "download 'https://github.com/NaGaa95/ppsspp-nx/releases/download/1.2.3/PPSSPP.nro' '/switch/ppsspp-nx/PPSSPP.nro'"
+   "download 'https://github.com/NaGaa95/ppsspp-nx/releases/download/1.2.4/PPSSPP.nro' '/switch/ppsspp-nx/PPSSPP.nro'"
   ]
  ],
  "RetroArch": [
